@@ -213,6 +213,76 @@ This timing experiment does not extend the 128-output selected-token logprob
 proof to 512 outputs. Source006 B1 measurements remain historical results and
 must not be relabelled as source017 B4 performance.
 
+| Source017 arm | Complete HTTP mean TBT (ms) | Stable scheduler interval (ms) | Named cache + backend (MiB) |
+|---|---:|---:|---:|
+| baseline | 22.029824 | 19.031 | 9720.441841 |
+| fused | 25.123049 | 22.113 | 9337.582470 |
+| bounds-on-demand | 25.352181 | 22.320 | 9625.207577 |
+| bounds-prefetch | 23.759868 | 20.731 | 9625.207577 |
+| combined | 27.027065 | 23.922 | 9242.348206 |
+| combined-protected | 27.149111 | 24.125 | 9242.348206 |
+
+Fusion increases complete HTTP mean TBT by 14.04134%; its paired reduction
+95% interval is [-15.10833%, -12.97435%]. Lookahead reduces mean TBT relative
+to on-demand by 6.28020%, interval [5.36162%, 7.19878%]. These percentages use
+three paired repetitions, not token gaps as independent samples. The reported
+P99 is calculated from the 2,044 gaps pooled across the four requests in each
+case, then averaged over three case P99 values; it is neither the mean of
+per-request P99s nor a single P99 pooled over all repetitions.
+
+Unique named cache/backend savings are 382.859371 MiB for fusion,
+95.234264 MiB for summary offload and 478.093636 MiB for both. Offload adds
+99.375 MiB pinned-DDR summaries and retains 4.140625 MiB for two GPU layer
+stages. The 384 MiB separate backend workspace becomes 1.046875 MiB; its
+98,308-byte plan is already in the cache ledger and is counted once. The
+98,304 usable GPU slots are 9 GiB of logical KV; the actual GPU buffers occupy
+9.005859 GiB including a 64-token padding page. DDR KV occupies
+72.000092 GiB including one extra token slot. Named storage savings do not
+establish NVML total-memory reductions or an admission/concurrency frontier.
+
+## Independent source017 B4 Nsight diagnosis
+
+All six captures and independent raw SQLite reviews completed. Each uses
+16K input, four requests, 256 output tokens, a 67,072-slot pool, ratio 8,
+Graph and a complete cohort. The capture contains 33 main decode Graphs:
+32 requested steps plus one capture-boundary step. Each original producer
+retains its failed post-validator/exit 2, caused by the frozen scope recipe
+omitting the declared cohort flag. A separately frozen, CPU-only adapter
+supplied the proven flag to that one recipe call and reran every original
+source, native, input, ordinal, SQLite and role gate on the unchanged capture.
+The corrected receipts do not overwrite the original failed receipts.
+
+| Arm | Main Graph envelope (ms) | Layer23 score-start to attention-end span (us) |
+|---|---:|---:|
+| baseline | 17.129 | 124.538 |
+| fused | 20.309 | 189.329 |
+| bounds-on-demand | 20.536 | 122.622 |
+| bounds-prefetch | 19.220 | 138.487 |
+| combined | 22.334 | 203.103 |
+| combined-protected | 22.553 | 203.915 |
+
+Baseline layer23 contains 51.978 us selection, 44.034 us plan/swap,
+5.127 us packing and 23.400 us attention including merge. Fused layer23 contains 53.914 us
+selection, 20.360 us plan-only and 115.056 us fused retrieval/TMA,
+attention and merge. In fused arms, the similarly named
+`load_cache_to_device_buffer_kernel` only builds the plan: it is not a KV
+copy. The fused 115.056 us includes retrieval and cannot be compared to
+baseline's 23.400 us attention/merge span as a pure attention-compute ratio.
+
+On-demand summary wait kernels have 48 invocations per main Graph and
+2,816.819 us summed activity; lookahead has the same count and 127.616 us.
+Their launch activity is 440.590 us across 49 invocations and 484.808 us
+across 96 invocations respectively. The score-to-attention span omits
+dependencies before score start, so that local span alone does not determine
+the offload/lookahead direction. Kernel activity sums are not exclusive
+critical-path components. Explicit memcpy events are a whole-capture
+inventory, not identified summary-DMA latency or fabric bandwidth.
+
+These are single independent diagnostic captures, not repeats of the formal
+98,304-slot / 512-output timing experiment. Their 33 Graphs do not constitute
+33 independent repetitions. Full kernel symbols and distributions, Graph
+union/idle intervals, and layer23/38 boundaries remain in the evidence files.
+
 The mixed 16K/32K B2 campaign failed its 32K retract invariance check with a
 65,536-slot physical pool. A separate original-baseline diagnostic reproduced
 the fused path's selected-token logprob difference of 0.0695258975 at
@@ -247,9 +317,10 @@ ten dependencies and raw replay passed after restoration to D. The earlier
 Windows path-sort verification failure remains recorded separately.
 
 Full 32K B4, maximum concurrency and capacity-benefit measurements remain
-unestablished. Independent source017 B4 Nsight captures are running with
-the unchanged correctness-proof pool of 67,072 slots and 256 outputs; they are
-separate diagnostic samples from the 98,304-slot / 512-output timing campaign.
+unestablished. The next capacity controls use the passed 16K scenario and
+explicitly distinguish a named cache-plus-backend 8 GiB budget from total
+GPU memory. Per-forward actual Graph outcomes and complete pressure-run
+token/logprob evidence are required before admitting a capacity result.
 Kernel snapshots, native instructions and synthetic batch tests do not prove
 full greedy generation at other declared contexts/batches.
 Subsequent measurements must retain the exact greedy-token
