@@ -1,0 +1,24 @@
+{
+  "kind": "source017_external_actual_graph_observer031",
+  "schema_version": 1,
+  "source_commit": "3ca21f0089b30e13b254491f2b086f073ad11f10",
+  "source_marker": {
+    "source_commit": "3ca21f0089b30e13b254491f2b086f073ad11f10",
+    "source_archive_sha256": "0398ab41b5220aa08fc083a3668541483bd967638270cea31e06cd45a9368e84",
+    "provenance": "git_archive"
+  },
+  "source_root": "/opt/mpu/ci-stage01/source",
+  "module_sha256": {
+    "sglang.srt.observability.mpu_stage_timing": "68288773553edb9a8c605ea82854aee9289c273a42e035040a46f8ca623ed6a7",
+    "sglang.srt.model_executor.model_runner": "0e7bca3575e6b94b4592624e0cea3945c984f67ce1badd3ca55e6aa8cb35147c"
+  },
+  "observer_sha256": "39242b18e373a3efee7bf19d68ad78df17e08932a95df607e2137ff636b28956",
+  "sitecustomize_sha256": "e714e2ea0a2323df444c2a866252b63d7990b1edaab1259acd81110b0c958f85",
+  "activation": {
+    "PYTHONPATH_prepend": "/results/tools/graph_observer031",
+    "SGLANG_XM_GRAPH_OBSERVER_ENABLED": "1",
+    "SGLANG_XM_GRAPH_OBSERVER_IDENTITY": "/results/tools/graph_observer031/identity.json"
+  },
+  "sidecar": "native trace directory/graphmode-<native forward filename stem>.ndjson",
+  "scope": "CPU-only instrumentation of actual returned Graph flag. Native mathematical core and old traces unchanged. Not a GPU/model gate."
+}
