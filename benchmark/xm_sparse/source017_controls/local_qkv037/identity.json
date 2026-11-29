@@ -1,0 +1,28 @@
+{
+  "kind": "source017_baseline_eager_QKV034_frozen_bootstrap",
+  "source_marker": {
+    "source_commit": "3ca21f0089b30e13b254491f2b086f073ad11f10",
+    "source_archive_sha256": "0398ab41b5220aa08fc083a3668541483bd967638270cea31e06cd45a9368e84",
+    "provenance": "git_archive"
+  },
+  "graph_observer_identity_sha256": "87e5ee5c28ee6e97aa21b5c906c6326cd8dfb9fe4fedc2fd1fb8a0e16a5d3bb3",
+  "backend_module_sha256": "f2aa9b445f2a30e9a2d13ece691929d827667955051a6fbd16ed5d31d57f60bf",
+  "files": {
+    "sitecustomize.py": {
+      "bytes": 1274,
+      "sha256": "d50aeffad66eb71e52a597882827631d1f74b5f242e0e7eb8283cc7816a05bee"
+    },
+    "xm_local_qkv034.py": {
+      "bytes": 11415,
+      "sha256": "da05ab3ff7d372a067706de8ec391e0b90f6251f5251a8d4a1eb9dc7db9631bf"
+    }
+  },
+  "CPU_guards_passed": 31,
+  "new_GPU_execution": false,
+  "supersedes_bootstrap_only": {
+    "original_identity_sha256": "28e3643a6a90e54afff3c0b567f988b0e233fef0ed673d5bc67ffd326af9de86",
+    "original_bootstrap_exceptions_may_be_suppressed_by_Python_site_initialization": true,
+    "new_fail_closed_exitcode": 78,
+    "QKV_core_bytes_unchanged": true
+  }
+}
