@@ -1,0 +1,331 @@
+{
+  "kind": "source017_capacity042_043_v2_CPU_tool_freeze064",
+  "status": "Windows_CPU_passed_Linux_pending",
+  "tool_files": [
+    {
+      "relative_path": "helpers/source017_capacity_raw_review042.py",
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\source017_capacity_raw_review042.py",
+      "bytes": 129596,
+      "sha256": "abe949fd1209b9e2791eb95eaa1d87fec6b9a155867f0891f2c6355cedf30bae"
+    },
+    {
+      "relative_path": "helpers/source017_capacity_report_append043.py",
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\source017_capacity_report_append043.py",
+      "bytes": 27782,
+      "sha256": "00c6a6162601c0d4b8eb54c9bfb5e7ff34174791955b8bd429056fcfc4d96c81"
+    },
+    {
+      "relative_path": "helpers/source017_capacity_schema053.py",
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\source017_capacity_schema053.py",
+      "bytes": 5903,
+      "sha256": "d63d9eb20e3b538be9e9ff7cb94815a8dafca155da75576fedde0cdd9f0bed57"
+    },
+    {
+      "relative_path": "helpers/test_source017_capacity_raw_review042.py",
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\test_source017_capacity_raw_review042.py",
+      "bytes": 32387,
+      "sha256": "a295bd91e1d880bae1fe338590e02c1050eeadafe3f0d69c17ee6f02ea3d80e2"
+    },
+    {
+      "relative_path": "helpers/test_source017_capacity_report_append043.py",
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\test_source017_capacity_report_append043.py",
+      "bytes": 6924,
+      "sha256": "cd05b2788a3104c2d70a4090af5fdb33603ec9dfddba9e8a5e341d64704dfabb"
+    },
+    {
+      "relative_path": "helpers/pressure_native_output_binding029.py",
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\pressure_native_output_binding029.py",
+      "bytes": 12066,
+      "sha256": "2a0b583257b0b7518e629180b218b3b19dba73f98cace6af95d9ad75afb717f3"
+    },
+    {
+      "relative_path": "source017-capacity-raw-review-request-v2-schema053.json",
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\source017-capacity-raw-review-request-v2-schema053.json",
+      "bytes": 22774,
+      "sha256": "93066f103b997651bb1243cc0b190cfda6f94eda8f1066b1441b04d922277250"
+    },
+    {
+      "relative_path": "source017-capacity-append-pending043-v2.json",
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\source017-capacity-append-pending043-v2.json",
+      "bytes": 4193,
+      "sha256": "6bbb007111017ba6bcd80af518b5ad4b8492df7ec956e743ab6a78dda3d0bdc4"
+    },
+    {
+      "relative_path": "report-assembly-source017-current-ready022.json",
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\report-assembly-source017-current-ready022.json",
+      "bytes": 19563,
+      "sha256": "908c278c41704c9e7c7bf4650b9d5a78801f2ce34e72e8d8f1df9c691c76790a"
+    },
+    {
+      "relative_path": "source017-capacity042-043-Windows-CPU063.xml",
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\source017-capacity042-043-Windows-CPU063.xml",
+      "bytes": 18277,
+      "sha256": "9e3f99a330e8dd177feed286c0af362085042e74fc52edae5ebca18d8c8c3bd5"
+    }
+  ],
+  "CPU_fixture_files": [
+    {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\r14q037-custody001\\raw\\results\\localQKV037-R14-B14-control001\\b14-baseline\\evidence\\cpu-eager-ratio8-lifecycle-abort_decode-0.json",
+      "bytes": 166107,
+      "sha256": "b96edf129ae99bcff49dc8e73c0f6d9aaaa4c6704ad8bc8bf418672d54872760",
+      "relative_path": "results/localQKV037-R14-B14-control001/b14-baseline/evidence/cpu-eager-ratio8-lifecycle-abort_decode-0.json",
+      "origin_path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/results/localQKV037-R14-B14-control001/b14-baseline/evidence/cpu-eager-ratio8-lifecycle-abort_decode-0.json"
+    },
+    {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\r14q037-custody001\\raw\\results\\localQKV037-R14-B14-control001\\b14-baseline\\evidence\\cpu-eager-ratio8-lifecycle-abort_prefill-0.json",
+      "bytes": 165433,
+      "sha256": "1c4a1b86da57764960a6fd38191f0c5bdfa2fc079fa84b946a7e470521760886",
+      "relative_path": "results/localQKV037-R14-B14-control001/b14-baseline/evidence/cpu-eager-ratio8-lifecycle-abort_prefill-0.json",
+      "origin_path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/results/localQKV037-R14-B14-control001/b14-baseline/evidence/cpu-eager-ratio8-lifecycle-abort_prefill-0.json"
+    },
+    {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\r14q037-custody001\\raw\\results\\localQKV037-R14-B14-control001\\b14-baseline\\evidence\\cpu-eager-ratio8-lifecycle-abort_prefill-1.json",
+      "bytes": 165571,
+      "sha256": "a479b28192224e87d412ac382c7dd090318038e8ddc2e2ff7347487c71b047cf",
+      "relative_path": "results/localQKV037-R14-B14-control001/b14-baseline/evidence/cpu-eager-ratio8-lifecycle-abort_prefill-1.json",
+      "origin_path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/results/localQKV037-R14-B14-control001/b14-baseline/evidence/cpu-eager-ratio8-lifecycle-abort_prefill-1.json"
+    },
+    {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\r14q037-custody001\\raw\\results\\localQKV037-R14-B14-control001\\b14-baseline\\evidence\\cpu-eager-ratio8-lifecycle-baseline.json",
+      "bytes": 42680,
+      "sha256": "2ccf096b2c530ebce6495f997ede3ef96ef7bb5c81fb40d960d01fdab2059c34",
+      "relative_path": "results/localQKV037-R14-B14-control001/b14-baseline/evidence/cpu-eager-ratio8-lifecycle-baseline.json",
+      "origin_path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/results/localQKV037-R14-B14-control001/b14-baseline/evidence/cpu-eager-ratio8-lifecycle-baseline.json"
+    },
+    {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\r14q037-custody001\\raw\\results\\localQKV037-R14-B14-control001\\b14-baseline\\evidence\\cpu-eager-ratio8-lifecycle-retract_decode-0.json",
+      "bytes": 223117,
+      "sha256": "046bef02c577ceab8569c9f9bf5ec7db33602968b5d70799a4d0d4b82985fdc5",
+      "relative_path": "results/localQKV037-R14-B14-control001/b14-baseline/evidence/cpu-eager-ratio8-lifecycle-retract_decode-0.json",
+      "origin_path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/results/localQKV037-R14-B14-control001/b14-baseline/evidence/cpu-eager-ratio8-lifecycle-retract_decode-0.json"
+    },
+    {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\r14q037-custody001\\raw\\results\\localQKV037-R14-B14-control001\\b14-baseline\\evidence\\cpu-eager-ratio8-round0.json",
+      "bytes": 3411970,
+      "sha256": "3320c221d2022820bf8c4ceea67c8a51eaa0759c9ed961644dd9aa47b621f85d",
+      "relative_path": "results/localQKV037-R14-B14-control001/b14-baseline/evidence/cpu-eager-ratio8-round0.json",
+      "origin_path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/results/localQKV037-R14-B14-control001/b14-baseline/evidence/cpu-eager-ratio8-round0.json"
+    },
+    {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\r14q037-custody001\\raw\\results\\localQKV037-R14-B14-control001\\b14-baseline\\evidence\\cpu-eager-ratio8-round1.json",
+      "bytes": 1085618,
+      "sha256": "0884a2e0e6f33c9b02d1f62538f3c399e11a969d87f1883aaf40defe64e4485c",
+      "relative_path": "results/localQKV037-R14-B14-control001/b14-baseline/evidence/cpu-eager-ratio8-round1.json",
+      "origin_path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/results/localQKV037-R14-B14-control001/b14-baseline/evidence/cpu-eager-ratio8-round1.json"
+    },
+    {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\r14q037-custody001\\raw\\results\\localQKV037-R14-B14-control001\\b14-baseline\\evidence\\cpu-eager-ratio8-round2.json",
+      "bytes": 3411966,
+      "sha256": "c92f04cd283a0b891a4a88b7fa86c1d9156a31a63800e4f32a44d80e4e796018",
+      "relative_path": "results/localQKV037-R14-B14-control001/b14-baseline/evidence/cpu-eager-ratio8-round2.json",
+      "origin_path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/results/localQKV037-R14-B14-control001/b14-baseline/evidence/cpu-eager-ratio8-round2.json"
+    },
+    {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\r14q037-custody001\\raw\\results\\localQKV037-R14-B14-control001\\b14-baseline\\evidence\\cpu-eager-ratio8-server-info.json",
+      "bytes": 29924,
+      "sha256": "f7c2a2de8c0063cc6adf3ff4f0aefa2b1f2de8f54a8fc7983c35c0cea59ee307",
+      "relative_path": "results/localQKV037-R14-B14-control001/b14-baseline/evidence/cpu-eager-ratio8-server-info.json",
+      "origin_path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/results/localQKV037-R14-B14-control001/b14-baseline/evidence/cpu-eager-ratio8-server-info.json"
+    },
+    {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\r14q037-custody001\\raw\\results\\localQKV037-R14-B14-control001\\b14-baseline\\evidence\\cpu-eager-ratio8-trace\\forward-tp0-pp0-dpNone-pid279.jsonl",
+      "bytes": 2690671,
+      "sha256": "96a8892e7fe5e82e871a8c392626e0c0e455eb00e055b23df01478bb71b8579b",
+      "relative_path": "results/localQKV037-R14-B14-control001/b14-baseline/evidence/cpu-eager-ratio8-trace/forward-tp0-pp0-dpNone-pid279.jsonl",
+      "origin_path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/results/localQKV037-R14-B14-control001/b14-baseline/evidence/cpu-eager-ratio8-trace/forward-tp0-pp0-dpNone-pid279.jsonl"
+    },
+    {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\r14q037-custody001\\raw\\results\\localQKV037-R14-B14-control001\\b14-baseline\\evidence\\cpu-eager-ratio8-trace\\graphmode-forward-tp0-pp0-dpNone-pid279.ndjson",
+      "bytes": 2188671,
+      "sha256": "f9588b55f800ace8d445eb67c672e2ebdc3be7267e2146915dcd88ce1b501b4d",
+      "relative_path": "results/localQKV037-R14-B14-control001/b14-baseline/evidence/cpu-eager-ratio8-trace/graphmode-forward-tp0-pp0-dpNone-pid279.ndjson",
+      "origin_path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/results/localQKV037-R14-B14-control001/b14-baseline/evidence/cpu-eager-ratio8-trace/graphmode-forward-tp0-pp0-dpNone-pid279.ndjson"
+    },
+    {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\r14q037-custody001\\raw\\results\\localQKV037-R14-B14-control001\\b14-baseline\\evidence\\manifest.json",
+      "bytes": 1603247,
+      "sha256": "6e5cf9043bd9eeab462443cef7e9fff19594cde0dba0a18702d35fc7a0137155",
+      "relative_path": "results/localQKV037-R14-B14-control001/b14-baseline/evidence/manifest.json",
+      "origin_path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/results/localQKV037-R14-B14-control001/b14-baseline/evidence/manifest.json"
+    },
+    {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\r14q037-custody001\\raw\\results\\localQKV037-R14-B14-control001\\inputs-baseline\\request-0000-beforeHTTP.json",
+      "bytes": 3073382,
+      "sha256": "575f27b0d5f715df8b8d15b4deb9e38eb0c8e60f6ea37dfc018c16145b35aaf9",
+      "relative_path": "results/localQKV037-R14-B14-control001/inputs-baseline/request-0000-beforeHTTP.json",
+      "origin_path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/results/localQKV037-R14-B14-control001/inputs-baseline/request-0000-beforeHTTP.json"
+    },
+    {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\r14q037-custody001\\raw\\results\\localQKV037-R14-B14-control001\\inputs-baseline\\request-0000-response-binding.json",
+      "bytes": 885,
+      "sha256": "d37cf048d63cfefa34b348ff95ee1979bc338ab41bedc8115d2ff77a53584c1c",
+      "relative_path": "results/localQKV037-R14-B14-control001/inputs-baseline/request-0000-response-binding.json",
+      "origin_path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/results/localQKV037-R14-B14-control001/inputs-baseline/request-0000-response-binding.json"
+    },
+    {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\r14q037-custody001\\raw\\results\\localQKV037-R14-B14-control001\\inputs-baseline\\request-0001-beforeHTTP.json",
+      "bytes": 370322,
+      "sha256": "d9012fe629bfe4296e6a624736a7d95ee832d4655bfc83c87af5a49022cc0337",
+      "relative_path": "results/localQKV037-R14-B14-control001/inputs-baseline/request-0001-beforeHTTP.json",
+      "origin_path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/results/localQKV037-R14-B14-control001/inputs-baseline/request-0001-beforeHTTP.json"
+    },
+    {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\r14q037-custody001\\raw\\results\\localQKV037-R14-B14-control001\\inputs-baseline\\request-0001-response-binding.json",
+      "bytes": 884,
+      "sha256": "57cd065ea4ff7424d50c2a04411b8ca01c056047aac917bb45b6a298dce6b43a",
+      "relative_path": "results/localQKV037-R14-B14-control001/inputs-baseline/request-0001-response-binding.json",
+      "origin_path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/results/localQKV037-R14-B14-control001/inputs-baseline/request-0001-response-binding.json"
+    },
+    {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\r14q037-custody001\\raw\\results\\localQKV037-R14-B14-control001\\inputs-baseline\\request-0002-beforeHTTP.json",
+      "bytes": 3073382,
+      "sha256": "575f27b0d5f715df8b8d15b4deb9e38eb0c8e60f6ea37dfc018c16145b35aaf9",
+      "relative_path": "results/localQKV037-R14-B14-control001/inputs-baseline/request-0002-beforeHTTP.json",
+      "origin_path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/results/localQKV037-R14-B14-control001/inputs-baseline/request-0002-beforeHTTP.json"
+    },
+    {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\r14q037-custody001\\raw\\results\\localQKV037-R14-B14-control001\\inputs-baseline\\request-0002-response-binding.json",
+      "bytes": 885,
+      "sha256": "e9538838edebb27e14f7b4a3f4ecbb1243353c9384f2ad7a9027fccf8046ecca",
+      "relative_path": "results/localQKV037-R14-B14-control001/inputs-baseline/request-0002-response-binding.json",
+      "origin_path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/results/localQKV037-R14-B14-control001/inputs-baseline/request-0002-response-binding.json"
+    },
+    {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\r14q037-custody001\\raw\\results\\localQKV037-R14-B14-control001\\largeCPU-control033.json",
+      "bytes": 1789546,
+      "sha256": "344eed828c25affec4ab6ffa2a3679de404df9db26a56e4952ce98e8d9b73b86",
+      "relative_path": "results/localQKV037-R14-B14-control001/largeCPU-control033.json",
+      "origin_path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/results/localQKV037-R14-B14-control001/largeCPU-control033.json"
+    }
+  ],
+  "Windows_CPU": {
+    "methods": 82,
+    "testcase_names": [
+      "test_NUMA_gate_recomputed_from_original_observed_nodes_and_cgroup[bool]",
+      "test_NUMA_gate_recomputed_from_original_observed_nodes_and_cgroup[cgroup]",
+      "test_NUMA_gate_recomputed_from_original_observed_nodes_and_cgroup[derived]",
+      "test_NUMA_gate_recomputed_from_original_observed_nodes_and_cgroup[free]",
+      "test_NUMA_gate_recomputed_from_original_observed_nodes_and_cgroup[node]",
+      "test_NUMA_gate_recomputed_from_original_observed_nodes_and_cgroup[none]",
+      "test_NUMA_gate_recomputed_from_original_observed_nodes_and_cgroup[status]",
+      "test_actual_server_source_startup_and_cache_settings_are_bound[argv]",
+      "test_actual_server_source_startup_and_cache_settings_are_bound[hicache]",
+      "test_actual_server_source_startup_and_cache_settings_are_bound[none]",
+      "test_actual_server_source_startup_and_cache_settings_are_bound[prefix]",
+      "test_actual_server_source_startup_and_cache_settings_are_bound[state_skip_warmup]",
+      "test_actual_server_source_startup_and_cache_settings_are_bound[state_tokenizer]",
+      "test_actual_server_source_startup_and_cache_settings_are_bound[top_skip_warmup]",
+      "test_actual_server_source_startup_and_cache_settings_are_bound[top_warmups]",
+      "test_formal_kind_with_CPU_scope_is_rejected_before_any_artifact_access",
+      "test_full512_raw_SSE_independently_recomputes_HTTP_close_metrics",
+      "test_full512_raw_SSE_rejects_mutated_original_or_normalized_capture[HTTP_status]",
+      "test_full512_raw_SSE_rejects_mutated_original_or_normalized_capture[LP]",
+      "test_full512_raw_SSE_rejects_mutated_original_or_normalized_capture[RID]",
+      "test_full512_raw_SSE_rejects_mutated_original_or_normalized_capture[closed]",
+      "test_full512_raw_SSE_rejects_mutated_original_or_normalized_capture[native_start]",
+      "test_full512_raw_SSE_rejects_mutated_original_or_normalized_capture[normalized_count]",
+      "test_full512_raw_SSE_rejects_mutated_original_or_normalized_capture[prefix]",
+      "test_internal_CPU_shape_does_not_enable_formal_measured_acceptance",
+      "test_native11_details_binding_rejects_finite_metric_rewrite",
+      "test_no_strict_measured_points_cannot_build_report",
+      "test_original_manifest_links_reject_self_consistent_cross_artifact_substitution[RID]",
+      "test_original_manifest_links_reject_self_consistent_cross_artifact_substitution[beforeHTTP]",
+      "test_original_manifest_links_reject_self_consistent_cross_artifact_substitution[binding]",
+      "test_original_manifest_links_reject_self_consistent_cross_artifact_substitution[ordinal]",
+      "test_original_manifest_links_reject_self_consistent_cross_artifact_substitution[round_response]",
+      "test_original_manifest_links_reject_self_consistent_cross_artifact_substitution[server_info]",
+      "test_original_manifest_links_reject_self_consistent_cross_artifact_substitution[sidecar]",
+      "test_original_manifest_links_reject_self_consistent_cross_artifact_substitution[trace]",
+      "test_original_manifest_links_reject_self_consistent_cross_artifact_substitution[trace_directory]",
+      "test_original_manifest_links_reopen_real039_bytes_with_CPU_only_aggregate",
+      "test_owned_proc_identity_reparsed_and_raw_SHA_bound[NUMA1]",
+      "test_owned_proc_identity_reparsed_and_raw_SHA_bound[cmdline_SHA]",
+      "test_owned_proc_identity_reparsed_and_raw_SHA_bound[none]",
+      "test_owned_proc_identity_reparsed_and_raw_SHA_bound[rawstat]",
+      "test_owned_proc_identity_reparsed_and_raw_SHA_bound[session]",
+      "test_owned_proc_identity_reparsed_and_raw_SHA_bound[starttime]",
+      "test_owned_proc_identity_reparsed_and_raw_SHA_bound[status_SHA]",
+      "test_owned_teardown_full_saved_chain_rejects_other_server_or_forged_terminal[GPU_argv]",
+      "test_owned_teardown_full_saved_chain_rejects_other_server_or_forged_terminal[RAM_derived]",
+      "test_owned_teardown_full_saved_chain_rejects_other_server_or_forged_terminal[independent_leader_reuse]",
+      "test_owned_teardown_full_saved_chain_rejects_other_server_or_forged_terminal[mocked_GPU]",
+      "test_owned_teardown_full_saved_chain_rejects_other_server_or_forged_terminal[none]",
+      "test_owned_teardown_full_saved_chain_rejects_other_server_or_forged_terminal[other_point_command]",
+      "test_owned_teardown_full_saved_chain_rejects_other_server_or_forged_terminal[poll_reordered]",
+      "test_owned_teardown_full_saved_chain_rejects_other_server_or_forged_terminal[terminal_live]",
+      "test_owned_teardown_full_saved_chain_rejects_other_server_or_forged_terminal[worker_PID]",
+      "test_pending_v2_keeps_sealed_base_and_zero_results",
+      "test_preparation_or_CPU_kind_cannot_enter_measured_report[source017_capacity_CPU_fixture_raw_review_v2]",
+      "test_preparation_or_CPU_kind_cannot_enter_measured_report[source017_capacity_strict_raw_review]",
+      "test_preparation_or_CPU_kind_cannot_enter_measured_report[source017_named8GiB_R14_direct_pressure_plan041]",
+      "test_preserved_failed_original039_cannot_be_complete_control_or_calibration",
+      "test_real_idle_inventory_rejects_invented_boundary[capacity_future]",
+      "test_real_idle_inventory_rejects_invented_boundary[capacity_reordered]",
+      "test_real_idle_inventory_rejects_invented_boundary[idle_wrong]",
+      "test_real_named_inventory_rejects_alias_dtype_or_padding_changes[alias_bytes]",
+      "test_real_named_inventory_rejects_alias_dtype_or_padding_changes[dtype]",
+      "test_real_named_inventory_rejects_alias_dtype_or_padding_changes[out_of_storage]",
+      "test_real_named_inventory_rejects_alias_dtype_or_padding_changes[padded_KV]",
+      "test_real_original_full_sequence_separates_health_warmup_and_lifecycle",
+      "test_real_original_rounds_keep_long_short_duplicate_and_reuse_scope",
+      "test_startup_auxiliary_rejects_foreign_late_failed_or_malformed_trajectory[bad_health_timestamp]",
+      "test_startup_auxiliary_rejects_foreign_late_failed_or_malformed_trajectory[failed_warmup]",
+      "test_startup_auxiliary_rejects_foreign_late_failed_or_malformed_trajectory[late_health]",
+      "test_startup_auxiliary_rejects_foreign_late_failed_or_malformed_trajectory[late_warmup]",
+      "test_startup_auxiliary_rejects_foreign_late_failed_or_malformed_trajectory[mixed_health]",
+      "test_startup_auxiliary_rejects_foreign_late_failed_or_malformed_trajectory[zero_health_timestamp]",
+      "test_synthetic_request_and_synthetic_raw_cannot_be_formal_measured_evidence",
+      "test_v2_budget_contract_keeps_configured_calibration_and_same_snapshot_separate",
+      "test_v2_schema_runtime_rejects_incomplete_or_misaligned_raw_request[bool_R]",
+      "test_v2_schema_runtime_rejects_incomplete_or_misaligned_raw_request[duplicate_raw_name]",
+      "test_v2_schema_runtime_rejects_incomplete_or_misaligned_raw_request[missing_before_HTTP]",
+      "test_v2_schema_runtime_rejects_incomplete_or_misaligned_raw_request[missing_lifecycle]",
+      "test_v2_schema_runtime_rejects_incomplete_or_misaligned_raw_request[missing_native_output]",
+      "test_v2_schema_runtime_rejects_incomplete_or_misaligned_raw_request[repeat_group]",
+      "test_v2_schema_runtime_rejects_incomplete_or_misaligned_raw_request[unbound_reference]"
+    ],
+    "junit": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\source017-capacity042-043-Windows-CPU063.xml",
+      "bytes": 18277,
+      "sha256": "9e3f99a330e8dd177feed286c0af362085042e74fc52edae5ebca18d8c8c3bd5"
+    }
+  },
+  "source_tree_custody": {
+    "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\source017-capacity042-exact-D-source-custody054.json",
+    "bytes": 2092,
+    "sha256": "8d6a35701a40fcdc339c2d170495f896e74261f9485c8d4ae7984c69e8150d3b"
+  },
+  "dependency_evidence": [
+    {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\source017-named8GiB-pressure060-CPU-tool-freeze061.json",
+      "bytes": 13332,
+      "sha256": "54e9e6bdbb4f938de2643a1b096081259a8f3aa6d271599f51b7d71ccd1a4db2"
+    },
+    {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\source017-named8GiB-pressure060-Linux-CPU-custody062.json",
+      "bytes": 61829,
+      "sha256": "3d809a74502d382b9fa1a34a6b5d16b1029017081cf985ff279914cea6f9772a"
+    },
+    {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\source017-named8GiB-pressure060-Linux-CPU-D-custody063.json",
+      "bytes": 23967,
+      "sha256": "1493157bde96b7a33b7bbc85df729266abc7bf9e43471f44d69ea316211334b8"
+    },
+    {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\source017-owned-teardown043-Linux-CPU-D-custody044.json",
+      "bytes": 9049,
+      "sha256": "902f644a5979722ecaca7c6086894ccf6cf2f439b3ab6f596bb219066a034a95"
+    }
+  ],
+  "GPU_execution": false,
+  "model_execution": false,
+  "capacity_pressure_execution": false,
+  "accepted_points": 0,
+  "performance_result": false,
+  "scope": "82 CPU tests over raw/shape/identity/schema/guard logic. Old failed039 raw inputs stay failed and are only replay fixtures. New producer aggregate tests and owned/RAM/GPU-query objects are explicitly synthetic. No new model output, GPU query, RAM allocation, capacity result, or performance measurement is created.",
+  "helper": {
+    "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\freeze_capacity042_043_CPU064.py",
+    "bytes": 3909,
+    "sha256": "4da9b789ddf049a3fa1032aaf692f791d8ad4a47b284270bb233e0032583c531"
+  }
+}

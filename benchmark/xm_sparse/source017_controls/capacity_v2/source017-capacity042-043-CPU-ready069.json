@@ -1,0 +1,132 @@
+{
+  "kind": "source017_capacity042_043_v2_CPU_ready069",
+  "status": "passed_frozen_CPU_interfaces_and_independent_D_Linux_custody",
+  "tool_files": [
+    {
+      "relative_path": "helpers/source017_capacity_raw_review042.py",
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\source017_capacity_raw_review042.py",
+      "bytes": 129596,
+      "sha256": "abe949fd1209b9e2791eb95eaa1d87fec6b9a155867f0891f2c6355cedf30bae"
+    },
+    {
+      "relative_path": "helpers/source017_capacity_report_append043.py",
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\source017_capacity_report_append043.py",
+      "bytes": 27782,
+      "sha256": "00c6a6162601c0d4b8eb54c9bfb5e7ff34174791955b8bd429056fcfc4d96c81"
+    },
+    {
+      "relative_path": "helpers/source017_capacity_schema053.py",
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\source017_capacity_schema053.py",
+      "bytes": 5903,
+      "sha256": "d63d9eb20e3b538be9e9ff7cb94815a8dafca155da75576fedde0cdd9f0bed57"
+    },
+    {
+      "relative_path": "helpers/test_source017_capacity_raw_review042.py",
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\test_source017_capacity_raw_review042.py",
+      "bytes": 32387,
+      "sha256": "a295bd91e1d880bae1fe338590e02c1050eeadafe3f0d69c17ee6f02ea3d80e2"
+    },
+    {
+      "relative_path": "helpers/test_source017_capacity_report_append043.py",
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\test_source017_capacity_report_append043.py",
+      "bytes": 6924,
+      "sha256": "cd05b2788a3104c2d70a4090af5fdb33603ec9dfddba9e8a5e341d64704dfabb"
+    },
+    {
+      "relative_path": "helpers/pressure_native_output_binding029.py",
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\pressure_native_output_binding029.py",
+      "bytes": 12066,
+      "sha256": "2a0b583257b0b7518e629180b218b3b19dba73f98cace6af95d9ad75afb717f3"
+    },
+    {
+      "relative_path": "source017-capacity-raw-review-request-v2-schema053.json",
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\source017-capacity-raw-review-request-v2-schema053.json",
+      "bytes": 22774,
+      "sha256": "93066f103b997651bb1243cc0b190cfda6f94eda8f1066b1441b04d922277250"
+    },
+    {
+      "relative_path": "source017-capacity-append-pending043-v2.json",
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\source017-capacity-append-pending043-v2.json",
+      "bytes": 4193,
+      "sha256": "6bbb007111017ba6bcd80af518b5ad4b8492df7ec956e743ab6a78dda3d0bdc4"
+    },
+    {
+      "relative_path": "report-assembly-source017-current-ready022.json",
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\report-assembly-source017-current-ready022.json",
+      "bytes": 19563,
+      "sha256": "908c278c41704c9e7c7bf4650b9d5a78801f2ce34e72e8d8f1df9c691c76790a"
+    },
+    {
+      "relative_path": "source017-capacity042-043-Windows-CPU063.xml",
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\source017-capacity042-043-Windows-CPU063.xml",
+      "bytes": 18277,
+      "sha256": "9e3f99a330e8dd177feed286c0af362085042e74fc52edae5ebca18d8c8c3bd5"
+    }
+  ],
+  "evidence": [
+    {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\source017-capacity042-043-CPU-tool-freeze064.json",
+      "bytes": 25040,
+      "sha256": "8d87f58a143a676c0658d1ace696a669826737bd8e5752ae5e73e7f2a8f3403e"
+    },
+    {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\source017-capacity042-043-Windows-CPU063.xml",
+      "bytes": 18277,
+      "sha256": "9e3f99a330e8dd177feed286c0af362085042e74fc52edae5ebca18d8c8c3bd5"
+    },
+    {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\source017-capacity042-043-Linux-CPU-custody066.json",
+      "bytes": 71221,
+      "sha256": "d0360926d5295db4d8c0b33e2c13e213f72035a0e424218f85f5941385e08e11"
+    },
+    {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\source017-capacity042-043-Linux-CPU-D-custody068.json",
+      "bytes": 36902,
+      "sha256": "62cff923857a7770eee7e0ea03b73cb4aee872c15d542ba30a8d8a21e3f7b263"
+    },
+    {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\source017-capacity-raw-review-request-v2-schema053.json",
+      "bytes": 22774,
+      "sha256": "93066f103b997651bb1243cc0b190cfda6f94eda8f1066b1441b04d922277250"
+    },
+    {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\source017-capacity-append-pending043-v2.json",
+      "bytes": 4193,
+      "sha256": "6bbb007111017ba6bcd80af518b5ad4b8492df7ec956e743ab6a78dda3d0bdc4"
+    },
+    {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\source017-capacity042-exact-D-source-custody054.json",
+      "bytes": 2092,
+      "sha256": "8d6a35701a40fcdc339c2d170495f896e74261f9485c8d4ae7984c69e8150d3b"
+    },
+    {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\source017-capacity042-043-v2-interface067.md",
+      "bytes": 4741,
+      "sha256": "4d515834e3b6e99d95ccf643a1762b47e8e24d02e2787354d0f17a604ccaba1e"
+    },
+    {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\source017-named8GiB-frontier-CPU-design065.json",
+      "bytes": 7470,
+      "sha256": "1a3812387f9b61849add76285807dbf412c3a798eaf0d7edd04b14e15e41bb41"
+    }
+  ],
+  "actual_Linux_CPU_methods": 82,
+  "GPU_execution": false,
+  "model_execution": false,
+  "capacity_pressure_execution": false,
+  "accepted_capacity_points": 0,
+  "PDF_append_ready_with_measured_pressure_data": false,
+  "reviewer_kind_for_future_real_points": "source017_capacity_strict_raw_review_v2",
+  "request_kind": "source017_capacity_raw_review_request_v2",
+  "current_exact_R": 14,
+  "current_exact_C": 14,
+  "current_producer_runner_SHA": "cf5268fed34aac1613876c836c456cfc9f1fb201db893b50d8d8958bf02f81d3",
+  "current_producer_actual_Linux45_SHA": "3d809a74502d382b9fa1a34a6b5d16b1029017081cf985ff279914cea6f9772a",
+  "preserved_postprocessing_failure064": {
+    "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\source017-capacity042-043-Linux-CPU-host-postprocessing-failure064.json",
+    "bytes": 2281,
+    "sha256": "b9bf32bb1f8a2419e36a62583cf3278ee138e386a86f2b1f0e6c3624c2b2aebd"
+  },
+  "R15_plus_design_only": true,
+  "scope": "Real Linux CPU guard/schema/raw replay acceptance and independent37-file D custody only. No new model, GPU/P2P, physical capacity, latency or throughput result. Formal042 requires real same-R complete control plus complete pressure raw; append043 consumes only strict reviews. Old failure064 was not relabeled as complete custody."
+}

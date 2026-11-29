@@ -1,0 +1,33 @@
+{
+  "kind": "capacity042_043_CPU_host_postprocessing_failure064",
+  "status": "failed_host_postprocessing_after_test_and_container_removal",
+  "combined_exec_exitcode": 1,
+  "combined_exec_output": "Traceback (most recent call last):\n  File \"/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/tools/capacity042-043-cpu064/source017_capacity042_043_CPU_host064.py\", line 252, in <module>\n    main()\n  File \"/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/tools/capacity042-043-cpu064/source017_capacity042_043_CPU_host064.py\", line 227, in main\n    assert gone.returncode != 0 and \"No such object\" in gone.stderr\nAssertionError\nclose - IO is still pending on closed socket. read:1, write:0, io:000001439A49DE90\n",
+  "actual_live_docker_inspect_after_removal": {
+    "exitcode": 1,
+    "combined_exec_output": "[]\nerror: no such object: source017-capacity042-043-linux-cpu064\nclose - IO is still pending on closed socket. read:1, write:0, io:00000202077F8FE0\n"
+  },
+  "host": {
+    "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\source017_capacity042_043_CPU_host064.py",
+    "bytes": 9044,
+    "sha256": "8bc2e8cf6ead9945b7217def6466d1acdb63b2129246d07d57c7e1e78643ad8e"
+  },
+  "raw_XML": {
+    "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\source017-capacity042-043-Linux-CPU-custody064.xml",
+    "bytes": 13522,
+    "sha256": "797ca62b680b1b1e60771097bde1f60afbfe9714bb8c8a597fb23eb6af5aea94"
+  },
+  "raw_log": {
+    "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\source017-capacity042-043-Linux-CPU-custody064.log",
+    "bytes": 179,
+    "sha256": "a1a5f658f66c9a96e6b78acd88499e49f56acb9b592ceba78c8edaa43a48aba6"
+  },
+  "test_methods": 82,
+  "failures_errors_skips": 0,
+  "complete_custody_pass": false,
+  "before_after_container_inspect_raw_not_persisted": true,
+  "GPU_execution": false,
+  "model_execution": false,
+  "capacity_pressure_execution": false,
+  "scope": "Preserve the exact failed host outcome. XML contains82pass, but the final container custody JSON was not persisted before a case-sensitive gone-error assertion. A new isolated CPU attempt is required for complete custody; no model/pressure result is inferred."
+}

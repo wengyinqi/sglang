@@ -1,0 +1,367 @@
+{
+  "schema_version": 1,
+  "kind": "source_separated_pending_report_assembly",
+  "status": "ready_current_completed_B4_evidence_capacity_pending",
+  "final_assembly_allowed": true,
+  "base": {
+    "pdf": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\pdf-inputs\\priority-report-base-20261126.pdf",
+      "bytes": 1558389,
+      "sha256": "63d4483ef9e0af7e05f2983f450a2a4f42412d07382edc0e8c57a4dbba9f5c36"
+    },
+    "pages": 26,
+    "preservation": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\pdf-inputs\\priority-report-base-20261126-page-preservation003.json",
+      "bytes": 50832,
+      "sha256": "71cf0fd404a7e38638ded0d613ab20e6e5eaa3eb3eb140735256c5634999d759"
+    },
+    "original_file_retained_unchanged": true,
+    "append_after_original_page_26": true
+  },
+  "parts": [
+    {
+      "id": "overview_current_source017_B4_results",
+      "state": "ready",
+      "required": true,
+      "title_zh": "最新source017 B4正式结果与范围",
+      "scope_zh": "当前source017正式B4性能和显存归因；原B1source006独立历史保留，未合并平均。",
+      "pdf": {
+        "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\output\\pdf\\parts\\current-results-overview020.pdf",
+        "bytes": 56123,
+        "sha256": "53c8bed432fd6b72dd384b0053830f928f3c49ba7695ee821075344e73edb241"
+      },
+      "receipt": {
+        "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\output\\pdf\\parts\\current-results-overview020.receipt.json",
+        "bytes": 3321,
+        "sha256": "b571112189a75f4d76d9d4f899fc46b36ce784cba1797aba0d9f1228bd8f6e2b"
+      },
+      "qa": {
+        "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\output\\pdf\\parts\\current-results-overview020.qa.json",
+        "bytes": 1587,
+        "sha256": "b7a1cd88bd9a3c2f3be93455a4838fb2efdba8a8bb30df55ed4b45982d8a9856"
+      },
+      "pages": 2,
+      "model_source_commit": "3ca21f0089b30e13b254491f2b086f073ad11f10",
+      "model_core_fingerprint": "d763476a8bc735c8197a9c0208a49493e0c4a66eb9c34974b46ccd5615fcade0"
+    },
+    {
+      "id": "source006_b1_and_independent_profiles",
+      "state": "ready",
+      "required": true,
+      "pages": 43,
+      "pdf": {
+        "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\output\\pdf\\parts\\source006-b1-profiles-tools015.pdf",
+        "bytes": 365643,
+        "sha256": "76e339ee31fe75554973fc5cdb13e5a0fcfae7eac147bb66498f7455a010820f"
+      },
+      "qa": {
+        "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\output\\pdf\\parts\\source006-b1-profiles-tools015.local-qa.json",
+        "bytes": 7535,
+        "sha256": "4ec6647b5573ad309cf53b9aada9d55c3515890f3a6d7996a3b94f4d97c8b966"
+      },
+      "receipt": {
+        "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\output\\pdf\\parts\\source006-b1-profiles-tools015.receipt.json",
+        "bytes": 598504,
+        "sha256": "8c9b4dcd1ec0fc62b433f77bae1362974a6253864a7d4f33000d45f3fdfc8803"
+      },
+      "model_source_commit": "226df0df3808d529b1123d4e32b2430d4b935b40",
+      "model_core_fingerprint": "b5a039bb272c7aeb2c1dde29c4fd829cc37eadc6e46267382c66b4a7d2131254",
+      "scope": "Historical source006 B1 serving and six independent Nsight profiles; tools015 render."
+    },
+    {
+      "id": "source014_b4_historical_negative_diagnostic",
+      "state": "ready",
+      "required": true,
+      "pages": 6,
+      "pdf": {
+        "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\output\\pdf\\parts\\source014-baseline-fused-diagnostic-review.pdf",
+        "bytes": 225612,
+        "sha256": "d9ab08eb65be45f44b696a94047862926aa07ef343dfe96890338e0b1f17ddc7"
+      },
+      "qa": {
+        "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\output\\pdf\\parts\\source014-baseline-fused-diagnostic-review.local-qa.json",
+        "bytes": 6335,
+        "sha256": "7678798a82e832c2ff7ec3d6511adf5d7b172bb39e3c4ea4d6af649d7d781ed2"
+      },
+      "receipt": {
+        "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\output\\pdf\\parts\\source014-baseline-fused-diagnostic-review.receipt.json",
+        "bytes": 6091,
+        "sha256": "a3ad14aab3dd36092fe8cae9e5b6109ee883b1c2a84f5badda208d4b3fd2a602"
+      },
+      "model_source_commit": "e3e8aa08e303665f39461966c0e6c3f2e56630a4",
+      "model_core_fingerprint": "a50d584cedb5cb609dadaa8e2e528ba99003ea4d3040297e25d5653e3bc37bee",
+      "scope": "Historical source014 baseline, failed fused B4 generation and teacher-forced local probe; no B4 performance or capacity."
+    },
+    {
+      "id": "source017_historical_correctness_and_negative_snapshot",
+      "state": "ready",
+      "required": true,
+      "title_zh": "source017正确性与旧恢复失败历史快照",
+      "scope_zh": "每页明确历史snapshot标识。旧B4性能待测文字属于当时状态；最新数据见正式B4新部分；旧失败门仍失败。",
+      "pdf": {
+        "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\output\\pdf\\parts\\source017-correctness-negative-historical-snapshot014.pdf",
+        "bytes": 120486,
+        "sha256": "c6156d354084ff7105db2c787be482ed854466e7dbd64a9a8fc512b9ff24d059"
+      },
+      "receipt": {
+        "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\output\\pdf\\parts\\source017-correctness-negative-historical-snapshot014.receipt.json",
+        "bytes": 1626,
+        "sha256": "41f87ffe8dcd414b3e620f9df90aab6594c90727d1cebe0436225e680510fc7c"
+      },
+      "qa": {
+        "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\output\\pdf\\parts\\source017-correctness-negative-historical-snapshot014.qa.json",
+        "bytes": 1809,
+        "sha256": "f5430b7f2bec1014795593790965b652d2a0a361f5e0c1cd0290dde5b17ccf1b"
+      },
+      "pages": 3,
+      "model_source_commit": "3ca21f0089b30e13b254491f2b086f073ad11f10",
+      "model_core_fingerprint": "d763476a8bc735c8197a9c0208a49493e0c4a66eb9c34974b46ccd5615fcade0"
+    },
+    {
+      "id": "source017_formal_B4_complete_HTTP_and_memory",
+      "state": "ready",
+      "required": true,
+      "title_zh": "source017 B4正式性能、配对CI与显存归因",
+      "scope_zh": "18case/72完整请求；O512正式timing，不是O512 token-ID/LP证明；samebatch scheduler与完整HTTP另表。",
+      "reviewed_inputs": [
+        {
+          "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\source017-b4-performance-canonical-analysis011\\analysis.json",
+          "bytes": 1416549,
+          "sha256": "f4b81786074e109d899da37aa2c00bdc7fdfca46ae9f5e16326ac2dff62c1f22"
+        },
+        {
+          "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\source017-b4-complete-http-paired-effects011.json",
+          "bytes": 58850,
+          "sha256": "fbe45e22d7260c87a34417838742ce263b82711f5888521209f940f4011510a2"
+        },
+        {
+          "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\source017-b4-performance-independent-cpu-review011.json",
+          "bytes": 50184,
+          "sha256": "2650b47a993270abb96a4641995eb2ebbfdd3a10483298afa0d279c8f3286080"
+        }
+      ],
+      "pdf": {
+        "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\output\\pdf\\parts\\source017-b4-performance020.pdf",
+        "bytes": 212573,
+        "sha256": "53b04d7d6d65e11d5bba2336b331dd74b9d3d1b1e294813e7b015bcede00021e"
+      },
+      "receipt": {
+        "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\output\\pdf\\parts\\source017-b4-performance020.receipt.json",
+        "bytes": 3948,
+        "sha256": "b638465e9cc0d3b78f0451b994a0e1e7ce8d371484169868f6b90708d0359f36"
+      },
+      "qa": {
+        "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\output\\pdf\\parts\\source017-b4-performance020.qa.json",
+        "bytes": 2364,
+        "sha256": "312594700b06235e400629cda3bb1297848ee531b398cdf717e250727a63ee2d"
+      },
+      "pages": 5,
+      "model_source_commit": "3ca21f0089b30e13b254491f2b086f073ad11f10",
+      "model_core_fingerprint": "d763476a8bc735c8197a9c0208a49493e0c4a66eb9c34974b46ccd5615fcade0"
+    },
+    {
+      "id": "source017_same_history_new_diagnostic",
+      "state": "ready",
+      "required": true,
+      "scope_zh": "同32771重算历史125tail对照，只判path equivalence，不修改旧32K恢复不变性门。",
+      "pdf": {
+        "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\output\\pdf\\parts\\source017-same-history-actual019.pdf",
+        "bytes": 51464,
+        "sha256": "70d9af0e06df64f4f8606583ff79488284cddd8822942f530235033db339f5eb"
+      },
+      "receipt": {
+        "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\output\\pdf\\parts\\source017-same-history-actual019.receipt.json",
+        "bytes": 2074,
+        "sha256": "a5eff40afddc0d9688a3080e36d1418b01f5dd1cd3cb240936d73768d6a4a6e2"
+      },
+      "qa": {
+        "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\output\\pdf\\parts\\source017-same-history-actual019.qa.json",
+        "bytes": 1549,
+        "sha256": "40c8c7f3ef2582fe73d5d8d2b7690572cca6ac4abbd3677525247ebe1814bf40"
+      },
+      "pages": 2,
+      "model_source_commit": "3ca21f0089b30e13b254491f2b086f073ad11f10",
+      "model_core_fingerprint": "d763476a8bc735c8197a9c0208a49493e0c4a66eb9c34974b46ccd5615fcade0"
+    },
+    {
+      "id": "source017_B4_independent_Nsight",
+      "state": "ready",
+      "required": true,
+      "scope_zh": "pool67072/O256/seed1729，与formal98304/O512分开；完整input observer/255B4ordinal/strictoriginalgate需真实封存审核。",
+      "pdf": {
+        "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\output\\pdf\\parts\\source017-b4-nsight021.pdf",
+        "bytes": 285111,
+        "sha256": "2ea7207c9e9b9d1c8c43a7fd26c9935202a278258d3109d5d9be8025902ecf72"
+      },
+      "receipt": {
+        "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\output\\pdf\\parts\\source017-b4-nsight021.receipt.json",
+        "bytes": 2725,
+        "sha256": "d4f03304c61153820f9aaab5304325ef64aa063636923b2dea544ca1d908baed"
+      },
+      "qa": {
+        "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\output\\pdf\\parts\\source017-b4-nsight021.qa.json",
+        "bytes": 3679,
+        "sha256": "b2502174f3dd0a7bd603a49a2d0ca4fb8e93fe4e6fc798bc9722737530e0f18a"
+      },
+      "pages": 10,
+      "model_source_commit": "3ca21f0089b30e13b254491f2b086f073ad11f10",
+      "model_core_fingerprint": "d763476a8bc735c8197a9c0208a49493e0c4a66eb9c34974b46ccd5615fcade0",
+      "reviewed_inputs": [
+        {
+          "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\source017-b4-nsight-baseline-independent-SQL-review022.json",
+          "bytes": 3793,
+          "sha256": "a44ced244afe53d6bc9015555aa3e2e96b95b3e9fe7cdd627c99884f6a397d32"
+        },
+        {
+          "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\source017-b4-nsight-fused-independent-SQL-review024.json",
+          "bytes": 3695,
+          "sha256": "6624b516aaacff703986fd1bbd73ff008b1bf42f53c4b2f9b34bd78ef23026e2"
+        },
+        {
+          "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\source017-b4-nsight-bounds-on-demand-independent-SQL-review025.json",
+          "bytes": 3953,
+          "sha256": "a365eb8f9307ab60d3747b1778c6e161c5499713d0831ae6e6f2e2067f34d43a"
+        },
+        {
+          "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\source017-b4-nsight-bounds-prefetch-independent-SQL-review028.json",
+          "bytes": 3944,
+          "sha256": "ff61472cb48b944136d10cf99aecafb9acfc95948de28cb5a2c6850c39f292b5"
+        },
+        {
+          "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\source017-b4-nsight-combined-independent-SQL-review030.json",
+          "bytes": 3833,
+          "sha256": "527fe3e59262c51c67f626b1b651b67c3bb96435a78ef45d99faed70f6807b9c"
+        },
+        {
+          "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\source017-b4-nsight-combined-protected-independent-SQL-review032.json",
+          "bytes": 3899,
+          "sha256": "cd55881c2dc1189b133cc8cb8771bf5408370b4731ef2b61e5a04d51f9ecb22b"
+        },
+        {
+          "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\source017-b4-nsight-baseline-kernel-aggregate-review023.json",
+          "bytes": 707,
+          "sha256": "faa3fe78146893a57b3f0ac2f73a48dad7308670aec0dad1e82a1b3e967d4461"
+        },
+        {
+          "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\source017-b4-nsight-fused-kernel-aggregate-review029.json",
+          "bytes": 2525,
+          "sha256": "c35072f68eb32a6fa6731b5133b8b895e7144e4de617cc28b4e5895f0eb170c2"
+        }
+      ]
+    }
+  ],
+  "assembly_policy": {
+    "first_26_pages": "Original UTF-8 extracted text, decoded content stream hashes, boxes/rotation verified unchanged; original PDF SHA and text retained in preservation receipt.",
+    "source_boundaries": "Keep source006 B1 and source014 diagnostics historical; source01716K/B4O128 correctness, O512 formal timing, independent67072/O256 Nsight and B1 synthetic same-history diagnostics remain separate. Original failedproducer/legacyretract gates stay failed.",
+    "pending_parts": "All required current-results PDF parts are independently checked and visually inspected. Future capacity/32K/generalMPU work remains outside the completed-current-results report scope.",
+    "primary_metric": "Full-request HTTP mean TBT for Table3-style software-mechanism comparisons.",
+    "physical_memory": "Named storage net difference is not NVML total memory release.",
+    "original_append_order": [
+      "base26",
+      "current_overview",
+      "source006_historical_B1_profiles",
+      "source014_historical_negative_diagnostic",
+      "source017_current_scoped_correctness_negative",
+      "source017_formal_B4",
+      "source017_same_history_actual",
+      "source017_B4_independent_Nsight"
+    ]
+  },
+  "claims": {
+    "whole_campaign_delivery_complete": false,
+    "b4_performance_benefit": false,
+    "capacity_benefit": false,
+    "MPU_fabric_validated": false,
+    "trained_k_index_prefetch_implemented": false,
+    "source017_model_correctness_verified": false,
+    "source017_full16k_B4_output128_model_correctness_verified": true,
+    "source017_32k_retract_invariance_passed": false,
+    "source017_retract_original_baseline_fused_outputs_match": true,
+    "current_results_report_can_finish_without_future32k": true,
+    "current_source017_B4_formal_performance_independently_replayed": true,
+    "current_source017_B4_Nsight_six_arm_independently_replayed": true,
+    "current_source017_B1_same_history_tail125_path_equivalence": true
+  },
+  "helper": {
+    "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\prepare_report_current_results006.py",
+    "bytes": 9234,
+    "sha256": "8e096b26ec89b1001b3553a0690d0cdc68f7a6c51ae2ab7020dbecc20f8f8e42"
+  },
+  "assembler": {
+    "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\pdf_assembly_cpu.py",
+    "bytes": 9149,
+    "sha256": "056fba7e2ea2d0ab02417c12241ca65b2a7107f52d2a635c2f07076c1c25b4df"
+  },
+  "gpu_execution": false,
+  "historical_evidence_modified": false,
+  "derived_from": {
+    "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\report-assembly-current-results006.json",
+    "bytes": 34423,
+    "sha256": "b287f702ec92e7c05190b70f8e70acfdcac6bd7f1f2605f3f259b731f1bb35af"
+  },
+  "source017_result_template": {
+    "status": "current_scoped_results_complete_future_capacity_pending",
+    "source_commit": "3ca21f0089b30e13b254491f2b086f073ad11f10",
+    "core_fingerprint": "d763476a8bc735c8197a9c0208a49493e0c4a66eb9c34974b46ccd5615fcade0",
+    "rules": [
+      "O128 full16K/B4 model correctness and O512 formal timing are separate.",
+      "Nsight67072/O256 does not replace formal98304/O512 critical-path evidence.",
+      "B1same-history125tail does not pass the legacy32Kretract invariance gate.",
+      "Source006 and source014 remain historical.",
+      "Named memory savings do not prove Table3capacity/MPUbenefit."
+    ]
+  },
+  "current_results_manifest": true,
+  "future_model_campaigns_are_assembly_requirements": false,
+  "future_measurements": {
+    "source017_full16k_B4_output512_performance": "completed_independent_formal_B4_replay",
+    "source017_32k": "legacy_retract_invariance_failed_no_new_pass_claim",
+    "source017_capacity": "pending_exact_budget_admission_controls_and_measurements",
+    "source017_Nsight": "completed_six_arm_independent67072O256_scope_and_SQL",
+    "new_history_matched_diagnostic": "completed_B1_synthetic32K_same_history125tail_only"
+  },
+  "planned_final_output": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\output\\pdf\\xm-sparse-qwen-current-results022.pdf",
+  "part_visual_QA_complete": true,
+  "parent_current009_spec": {
+    "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\report-assembly-current-ready009.json",
+    "bytes": 36407,
+    "sha256": "4da20d0c95041852660e3efa335d4b25d03448f8f3f5a8d149ef5e34c38d26ea"
+  },
+  "current_B4_formal_measurements": {
+    "status": "independently_replayed",
+    "cases": 18,
+    "complete_requests": 72,
+    "same_source": "3ca21f0089b30e13b254491f2b086f073ad11f10",
+    "archive": "0398ab41b5220aa08fc083a3668541483bd967638270cea31e06cd45a9368e84",
+    "capacity_proof": false,
+    "mpu_p2p_proof": false
+  },
+  "parent_pending015_spec": {
+    "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\report-assembly-source017-b4-pending015.json",
+    "bytes": 13557,
+    "sha256": "3d847400de936be1934688ed7577f7b8a081e576bd13270cc3334e4a30c6c5c2"
+  },
+  "completed_current_Nsight": {
+    "summary": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\source017-b4-nsight-six-arm-summary020.json",
+      "bytes": 543095,
+      "sha256": "27559d113aaebc56528df0334ecc74e602d0381ef79c34ad73dd62669f79401e"
+    },
+    "kernels_csv": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\source017-b4-nsight-six-arm-summary020.kernels.csv",
+      "bytes": 18925,
+      "sha256": "16a2e6b509b38c2f980e6aaf9fda72f31039c3f57f4327fff8da2c3b0ddea19e"
+    },
+    "model_source_commit": "3ca21f0089b30e13b254491f2b086f073ad11f10",
+    "capacity_or_MPU_proof": false
+  },
+  "completed_current_same_history": {
+    "independent_raw_review": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\rh017-independent-actual-raw-audit003.json",
+      "bytes": 6041,
+      "sha256": "0619aec6770d5c34026e5f7c8684649b2034f3020cd4c7b83d771b914de68c57"
+    },
+    "legacy_invariance_passed": false
+  },
+  "GPU_execution": false
+}

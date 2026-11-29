@@ -1,0 +1,71 @@
+{
+  "kind": "source017_capacity_append_only_report_manifest_v2",
+  "schema_version": 2,
+  "schema_changes_from_024": "Configured cache budget is8GiB minus original measured backend calibration; each observed pressure cache/backend/total/headroom is separate. Unexposed allocator resolved bytes and active-phase/total-memory peaks remain unknown.",
+  "status": "pending_GPU_strict_results",
+  "base_assembly": {
+    "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\report-assembly-source017-current-ready022.json",
+    "bytes": 19563,
+    "sha256": "908c278c41704c9e7c7bf4650b9d5a78801f2ce34e72e8d8f1df9c691c76790a"
+  },
+  "source": {
+    "commit": "3ca21f0089b30e13b254491f2b086f073ad11f10",
+    "archive_sha256": "0398ab41b5220aa08fc083a3668541483bd967638270cea31e06cd45a9368e84",
+    "core_files": 1973,
+    "core_sha256": "d763476a8bc735c8197a9c0208a49493e0c4a66eb9c34974b46ccd5615fcade0"
+  },
+  "accepted_points": [],
+  "new_GPU_execution": false,
+  "required_input_kind": "source017_capacity_strict_raw_review_v2",
+  "required_raw_gates": [
+    "full_inputs_saved_before_HTTP",
+    "all_requests_completed",
+    "full512_tokens_and_logprobs",
+    "original_baseline_reference",
+    "full_native_sequence_and_request_ordinal",
+    "actual_Graph_sidecar_join",
+    "measured_alias_deduplicated_budget_ledger",
+    "actual_server_layout_R",
+    "complete_singleton_HTTP_streams",
+    "same_source_and_workload",
+    "original_native_output_details_binding",
+    "owned_PGID_teardown_original_RAM_gate",
+    "original_control_calibration_all_raw"
+  ],
+  "required_artifact_roles": [
+    "before_HTTP_inputs",
+    "native_trace",
+    "actual_Graph_sidecar",
+    "full_HTTP_streams",
+    "original_baseline_full512_reference",
+    "budget_inventory",
+    "actual_server_info",
+    "native_manifest",
+    "independent_review_tool"
+  ],
+  "pending_results": {
+    "R_C_actual_B": null,
+    "full512_numeric_reference": null,
+    "same8GiB_measured_ledger": null,
+    "latency_and_throughput": null
+  },
+  "claims": {
+    "capacity_benefit_established": false,
+    "maximum_concurrency_established": false,
+    "MPU_fabric_validated": false,
+    "full_large_HBM_model_proof": false
+  },
+  "scope": "Qwen Quest min/max summary adaptation on H800/CPU DDR. Current capacity arm set baseline/fused/combined;finite one-burst first-R16K/O512,R14..18,C=R by protocol,NoPD/cohortOFF; actual B observed independently. No measured data or empty plots are created by this template. No sustained-arrival QPS or hardware maximum concurrency is inferred.",
+  "metric_contract": {
+    "primary": "Independent raw HTTP monotonic mean/P99 singleton TBT, TTFT, HTTP-close TPOT and completeNoPD output throughput",
+    "native": "Unchanged native perf_counter JSONL metrics separately sourced; not declared equal to HTTP-close metrics",
+    "repeat_unit": "One case is C*511 intervals; three paired cases per arm are the independent repeats, not individual gaps",
+    "decode_proxy": "Only measured pressure-RID prefill CUDA time is subtracted; queue/admission/host/tail effects remain",
+    "pressure_streaming": "All three pressure arms explicitly use return_logprob=True and full cumulative SSE. Their HTTP metrics compare only within this identical numeric pressure configuration; do not merge them with the prior B4 text-only timing curve or label them pure GPU decode."
+  },
+  "attribution_limits": {
+    "fusion_memory": "The observed HBM saving in this implementation primarily replaces the 384MiB FlashInfer backend workspace. It is not Quest metadata storage and is not a universal inherent benefit of fused retrieval/attention.",
+    "summary_adaptation": "Qwen uses 64-token page min/max summaries, substantially smaller than the paper's trained K-index. Capacity results are within an artificial common 8GiB registered cache+backend ceiling, not maximum concurrency of the full H800 card.",
+    "prior_B4_prefetch": "The previously reported +6.28% B4 prefetch result is relative to on-demand summary loading, not the resident-summary baseline. Preserve all absolute values and original timing scopes."
+  }
+}

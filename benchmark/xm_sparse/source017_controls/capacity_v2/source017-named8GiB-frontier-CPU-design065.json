@@ -1,0 +1,96 @@
+{
+  "kind": "source017_named8GiB_frontier_minimal_protocol_CPU_design065",
+  "status": "CPU_design_only_pending_independent_review_and_explicit_root_scope_hash_authorization",
+  "GPU_execution": false,
+  "model_execution": false,
+  "capacity_result": false,
+  "source": {
+    "commit": "3ca21f0089b30e13b254491f2b086f073ad11f10",
+    "archive_sha256": "0398ab41b5220aa08fc083a3668541483bd967638270cea31e06cd45a9368e84",
+    "core_files": 1973,
+    "core_sha256": "d763476a8bc735c8197a9c0208a49493e0c4a66eb9c34974b46ccd5615fcade0",
+    "benchmark_files": 174,
+    "benchmark_sha256": "3564e58dcd85ffbf8d787f7531442a42559cea5ff87a3c9f1d29d1c6295508d2"
+  },
+  "proposed_request_slots_R": [15, 16, 17],
+  "additional_R18_requires_separate_authorization": true,
+  "arms": ["baseline", "fused", "combined"],
+  "per_R_minimum": {
+    "new_R_reference_required": true,
+    "reuse_R14_reference_responses_for_larger_R": false,
+    "original_same_R_baseline_Graph_reference_runs": 1,
+    "same_R_unbudgeted_Graph_calibration_runs_per_arm": 1,
+    "same_R_calibration_runs_total": 3,
+    "pressure_runs_per_arm": 3,
+    "pressure_runs_total": 9,
+    "paired_pressure_orders": [
+      ["baseline", "fused", "combined"],
+      ["fused", "combined", "baseline"],
+      ["combined", "baseline", "fused"]
+    ],
+    "six_eager_Graph_three_round_control_repeat_required": false,
+    "reason": "R14 full original six-mode long/short/reuse/lifecycle and eight-QKV mechanism gates remain immutable prerequisites. Larger-R correctness is established by its own original-FI same-R full512 reference and direct full512 token/logprob comparison of every new calibration and every pressure trajectory. No per-B output equivalence or larger-R QKV arithmetic result is inferred from R14. Each actually observed B is independently bound to full native/Graph traces."
+  },
+  "same_R_calibration_contract": {
+    "baseline": "Original FlashInfer CPU-DDR Quest resident-summary path, actual source017 and same R/context/layout; its full512 output is this R's unique reference.",
+    "fused_and_combined": "Same R and full frozen first-R inputs; all512 greedy IDs exact and selected-token logprob max error <=0.02 against that R's baseline reference.",
+    "physical_KV_slots": 98304,
+    "xm_cache_hbm_budget_bytes": null,
+    "metadata_context_tokens": 16902,
+    "summary_pages": 265,
+    "requested_Graph": true,
+    "cuda_graph_bs": "Explicit all1..R, independently joined with actual native/sidecar forwards.",
+    "original_source_startup": "Keep built-in unique first8forward I6/O8 warmup and finite-positive-timestamp single I1/O1 HEALTH_CHECK before first measured forward; no skip flag change. Keep all native rows, exclude only these bound startup RIDs from measured512/pre-fill costs.",
+    "all_idle_observations_required": true,
+    "backend_calibration": "Maximum independently deduplicated registered persistent backend bytes over every actual same-R calibration idle observation, per arm. A pressure backend observation above this ceiling rejects the point and requires new explicit calibration authorization."
+  },
+  "pressure_contract": {
+    "NoPD": true,
+    "cohort_barrier": false,
+    "client_concurrency_C": "C=R is protocol; actual decode B comes only from complete raw trace.",
+    "load": "Finite single burst, frozen first-R unique real16K documents, O512, deterministic seed1729/temperature0/ignore_eos.",
+    "input_json_sha256": "868559735e958776c93e9d9627148581c39084a694748f2015753d8e031091b5",
+    "return_logprob": true,
+    "streaming": "Full cumulative original native SSE, singleton token intervals required for strict TBT. Retain tail HTTP close and all native11fields.",
+    "hot_tokens": 4096,
+    "topK_tokens": 2048,
+    "page_size": 64,
+    "CPU_DDR_ratio": 8,
+    "prefill_max_requests": 1,
+    "chunked_prefill_size": 4096,
+    "named_cache_plus_backend_ceiling_bytes": 8589934592,
+    "configured_cache_budget": "8GiB minus new same-R arm-specific calibrated backend maximum; never use R14 backend by assumption.",
+    "per_point_gates": [
+      "New same-R baseline reference raw bytes, same-R originalsource/model/input/512 identities",
+      "Every full512 greedy ID exact; selected-token logprob max absolute error <=0.02",
+      "Original native JSONL11fields and rawSSE/HTTP clocks, each RID and actual request order",
+      "Complete global sequence/session/clock/success plus actual measured RID prefill16384/decode511 accounting",
+      "Complete native-to-Graph sidecar join; measured requested Graph executions and actual B distribution",
+      "R-specific named Quest/plan/cache ownership shapes, storage bounds, alias deduplication and64-token KV padding",
+      "Every actual idle observation: cache<=configured, backend<=calibrated, cache+backend<=8GiB with same-observation headroom",
+      "Start-time owned Popen/PGID/leader command/stat/status/starttime, actual workerPID membership, unchanged native stop, full terminal polls and original NUMA0/GPUempty gate",
+      "Linux raw evidence restored to D with complete bytes/SHA custody, independent final raw reviewer"
+    ]
+  },
+  "new_R_RAM_contract": {
+    "effective_allowed_nodes": [0],
+    "planned_backing_bytes": 77315702784,
+    "planned_host_summary_bytes": "R*266*98304",
+    "host_reserve_bytes": 12884901888,
+    "formula": "77315702784 + R*266*98304 +12884901888; update exact producer/reviewer contract together for each new R. Do not reuse the old R14 minimum90566688768.",
+    "after_native_stop": "Same new-R original minimum, independently recomputed conservative raw node/cgroup estimate. No cache-drop or budget relaxation."
+  },
+  "required_new_software": {
+    "runner": "A new external frontier protocol version; frozen060 stays exact-R14.",
+    "reviewer": "A new formal schema/version that derives R-specific shapes and RAM contract, anchors the new same-R calibration/reference and direct pressure raw chains; frozen042v2 stays exact-R14.",
+    "CPU_validation": "Positive actual old raw replay where valid; explicit synthetic larger-R fixtures only for shape/guard tests. Reject R14 reference substitution, stale calibration, late/foreign auxiliary RIDs, missing512/Graph/idle/owned provenance and mixed budget observations.",
+    "authorization": "Each R15/R16/R17 requires a fresh reviewed plan and explicit root scope/hash authorization. This design document authorizes no GPU execution."
+  },
+  "conclusion_limits": {
+    "hardware_maximum_concurrency": false,
+    "scope": "Only frontier under an artificial common registered cache+backend8GiB ceiling on single H800/CPU DDR. Model weights, private Graph pools, temporary peaks, allocator resolved budget and total NVML peaks remain separately unknown.",
+    "failure": "Preserve actual OOM/allocation/admission/numeric/Graph/teardown failures separately. A failed run alone does not establish capacity maximum or economic optimum.",
+    "metrics": "Within-R and across-R LP-on pressure points use identical explicit streaming/numeric settings; do not merge their HTTP curve with prior B4 text-only timing. Mean/P99 TBT, HTTP TTFT/close-TPOT and complete NoPD throughput are primary; prefill subtraction remains a proxy including queue/admission/host/tail.",
+    "attribution": "Fused HBM saving here primarily replaces384MiB FlashInfer backend workspace. Qwen page min/max summary is smaller than trained K-index; prefetch +6.28% B4 prior result is relative to on-demand, not resident baseline."
+  }
+}

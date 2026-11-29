@@ -1,0 +1,123 @@
+{
+  "kind": "frozen_capacity_v2_tool_and_CPU_evidence_delivery",
+  "source017_commit": "3ca21f0089b30e13b254491f2b086f073ad11f10",
+  "accepted_capacity_points": 0,
+  "GPU_measurement_proof": false,
+  "files": [
+    {
+      "path": "helpers/source017_capacity_raw_review042.py",
+      "bytes": 129596,
+      "sha256": "abe949fd1209b9e2791eb95eaa1d87fec6b9a155867f0891f2c6355cedf30bae"
+    },
+    {
+      "path": "helpers/source017_capacity_report_append043.py",
+      "bytes": 27782,
+      "sha256": "00c6a6162601c0d4b8eb54c9bfb5e7ff34174791955b8bd429056fcfc4d96c81"
+    },
+    {
+      "path": "helpers/source017_capacity_schema053.py",
+      "bytes": 5903,
+      "sha256": "d63d9eb20e3b538be9e9ff7cb94815a8dafca155da75576fedde0cdd9f0bed57"
+    },
+    {
+      "path": "helpers/test_source017_capacity_raw_review042.py",
+      "bytes": 32387,
+      "sha256": "a295bd91e1d880bae1fe338590e02c1050eeadafe3f0d69c17ee6f02ea3d80e2"
+    },
+    {
+      "path": "helpers/test_source017_capacity_report_append043.py",
+      "bytes": 6924,
+      "sha256": "cd05b2788a3104c2d70a4090af5fdb33603ec9dfddba9e8a5e341d64704dfabb"
+    },
+    {
+      "path": "helpers/pressure_native_output_binding029.py",
+      "bytes": 12066,
+      "sha256": "2a0b583257b0b7518e629180b218b3b19dba73f98cace6af95d9ad75afb717f3"
+    },
+    {
+      "path": "source017-capacity-raw-review-request-v2-schema053.json",
+      "bytes": 22774,
+      "sha256": "93066f103b997651bb1243cc0b190cfda6f94eda8f1066b1441b04d922277250"
+    },
+    {
+      "path": "source017-capacity-append-pending043-v2.json",
+      "bytes": 4193,
+      "sha256": "6bbb007111017ba6bcd80af518b5ad4b8492df7ec956e743ab6a78dda3d0bdc4"
+    },
+    {
+      "path": "report-assembly-source017-current-ready022.json",
+      "bytes": 19563,
+      "sha256": "908c278c41704c9e7c7bf4650b9d5a78801f2ce34e72e8d8f1df9c691c76790a"
+    },
+    {
+      "path": "cpu_evidence/source017-capacity042-043-Windows-CPU063.xml",
+      "bytes": 18277,
+      "sha256": "9e3f99a330e8dd177feed286c0af362085042e74fc52edae5ebca18d8c8c3bd5"
+    },
+    {
+      "path": "source017-capacity042-043-CPU-tool-freeze064.json",
+      "bytes": 25040,
+      "sha256": "8d87f58a143a676c0658d1ace696a669826737bd8e5752ae5e73e7f2a8f3403e"
+    },
+    {
+      "path": "cpu_evidence/source017-capacity042-043-Linux-CPU-custody066.json",
+      "bytes": 71221,
+      "sha256": "d0360926d5295db4d8c0b33e2c13e213f72035a0e424218f85f5941385e08e11"
+    },
+    {
+      "path": "cpu_evidence/source017-capacity042-043-Linux-CPU-D-custody068.json",
+      "bytes": 36902,
+      "sha256": "62cff923857a7770eee7e0ea03b73cb4aee872c15d542ba30a8d8a21e3f7b263"
+    },
+    {
+      "path": "source017-capacity042-exact-D-source-custody054.json",
+      "bytes": 2092,
+      "sha256": "8d6a35701a40fcdc339c2d170495f896e74261f9485c8d4ae7984c69e8150d3b"
+    },
+    {
+      "path": "source017-capacity042-043-v2-interface067.md",
+      "bytes": 4741,
+      "sha256": "4d515834e3b6e99d95ccf643a1762b47e8e24d02e2787354d0f17a604ccaba1e"
+    },
+    {
+      "path": "source017-named8GiB-frontier-CPU-design065.json",
+      "bytes": 7470,
+      "sha256": "1a3812387f9b61849add76285807dbf412c3a798eaf0d7edd04b14e15e41bb41"
+    },
+    {
+      "path": "source017-capacity042-043-CPU-ready069.json",
+      "bytes": 7040,
+      "sha256": "f7acc0f46b51deaf0b1b0b9b65d084e0ae47a0541a5e956ef6d11d6b5c28e8d9"
+    },
+    {
+      "path": "cpu_evidence/source017-capacity042-043-Linux-CPU-host-postprocessing-failure064.json",
+      "bytes": 2281,
+      "sha256": "b9bf32bb1f8a2419e36a62583cf3278ee138e386a86f2b1f0e6c3624c2b2aebd"
+    },
+    {
+      "path": "cpu_evidence/source017-capacity042-043-Linux-CPU-custody066-after-inspect.json",
+      "bytes": 18311,
+      "sha256": "b2a377b5627e5a7697d3f7f9765b0b27e323a37fe9f834b452e0a30bfa30d5d9"
+    },
+    {
+      "path": "cpu_evidence/source017-capacity042-043-Linux-CPU-custody066-before-inspect.json",
+      "bytes": 17750,
+      "sha256": "423c14fea37ab374e29776d4b260a876bb3edc14dc0f89468710375141eb8857"
+    },
+    {
+      "path": "cpu_evidence/source017-capacity042-043-Linux-CPU-custody066-executed-argv.json",
+      "bytes": 3084,
+      "sha256": "ec6bb662cc362eba83cdb2acd790d3f8eab7b39f09b49fbd51add6f08e5dd99d"
+    },
+    {
+      "path": "cpu_evidence/source017-capacity042-043-Linux-CPU-custody066.log",
+      "bytes": 179,
+      "sha256": "26141315b912fca1c863b21fab52ebafca609e8a1d63a01f676fe69de2319026"
+    },
+    {
+      "path": "cpu_evidence/source017-capacity042-043-Linux-CPU-custody066.xml",
+      "bytes": 13522,
+      "sha256": "b8c54903b43fa42b871f01ce0bbc967b4036a69e577d5ab9f3cb231ed10586ae"
+    }
+  ]
+}

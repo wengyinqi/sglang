@@ -1,0 +1,1393 @@
+{
+  "kind": "source017_capacity042_043_v2_actual_Linux_CPU_acceptance066",
+  "status": "passed_CPU_only",
+  "exact_create_argv": [
+    "docker",
+    "create",
+    "--name",
+    "source017-capacity042-043-linux-cpu066",
+    "--pull",
+    "never",
+    "--runtime",
+    "runc",
+    "--network",
+    "none",
+    "--cpuset-cpus",
+    "32-33",
+    "--cpuset-mems",
+    "1",
+    "--memory",
+    "4g",
+    "--memory-swap",
+    "4g",
+    "--mount",
+    "type=bind,src=/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/tools/capacity042-043-cpu066,dst=/results/helpers,readonly",
+    "--mount",
+    "type=bind,src=/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001,dst=/results/r14q037-custody001/raw,readonly",
+    "--mount",
+    "type=bind,src=/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/tools/capacity042-043-cpu066/source017-capacity-raw-review-request-v2-schema053.json,dst=/results/source017-capacity-raw-review-request-v2-schema053.json,readonly",
+    "--mount",
+    "type=bind,src=/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/tools/capacity042-043-cpu066/source017-capacity-append-pending043-v2.json,dst=/results/source017-capacity-append-pending043-v2.json,readonly",
+    "--mount",
+    "type=bind,src=/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/tools/capacity042-043-cpu066/report-assembly-source017-current-ready022.json,dst=/results/report-assembly-source017-current-ready022.json,readonly",
+    "--mount",
+    "type=bind,src=/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/tools/capacity042-043-cpu066/source017-capacity042-043-Windows-CPU063.xml,dst=/results/source017-capacity042-043-Windows-CPU063.xml,readonly",
+    "--mount",
+    "type=bind,src=/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/tools/capacity042-043-cpu066/source017-capacity042-043-CPU-tool-freeze064.json,dst=/results/source017-capacity042-043-CPU-tool-freeze064.json,readonly",
+    "--entrypoint",
+    "/opt/mpu/ci-stage01/runtime/bin/python",
+    "-e",
+    "CUDA_VISIBLE_DEVICES=-1",
+    "-e",
+    "NVIDIA_VISIBLE_DEVICES=void",
+    "-e",
+    "PYTHONDONTWRITEBYTECODE=1",
+    "-e",
+    "PYTHONPATH=/results/helpers",
+    "-e",
+    "OMP_NUM_THREADS=1",
+    "-e",
+    "MKL_NUM_THREADS=1",
+    "-e",
+    "SGLANG_XM_GRAPH_OBSERVER_ENABLED=0",
+    "-e",
+    "SGLANG_XM_LOCAL_QKV_CONFIG=",
+    "sha256:2e5dc318b02a18a16579bb6a9a25119db101108603bbe9a4074ac6e0b6090425",
+    "-m",
+    "pytest",
+    "/results/helpers/test_source017_capacity_raw_review042.py",
+    "/results/helpers/test_source017_capacity_report_append043.py",
+    "-q",
+    "-p",
+    "no:cacheprovider",
+    "--junitxml=/tmp/capacity042-043-cpu066.xml"
+  ],
+  "docker_create_stdout": "913115ed79ffcf7b0990e9ee97c091cb2aee2af34d23c6e519ee89d44d1f4f0c\n",
+  "freeze": {
+    "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/tools/capacity042-043-cpu066/source017-capacity042-043-CPU-tool-freeze064.json",
+    "bytes": 25040,
+    "sha256": "8d87f58a143a676c0658d1ace696a669826737bd8e5752ae5e73e7f2a8f3403e"
+  },
+  "tools_before": {
+    "source017_capacity_raw_review042.py": {
+      "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/tools/capacity042-043-cpu066/source017_capacity_raw_review042.py",
+      "bytes": 129596,
+      "sha256": "abe949fd1209b9e2791eb95eaa1d87fec6b9a155867f0891f2c6355cedf30bae"
+    },
+    "source017_capacity_report_append043.py": {
+      "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/tools/capacity042-043-cpu066/source017_capacity_report_append043.py",
+      "bytes": 27782,
+      "sha256": "00c6a6162601c0d4b8eb54c9bfb5e7ff34174791955b8bd429056fcfc4d96c81"
+    },
+    "source017_capacity_schema053.py": {
+      "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/tools/capacity042-043-cpu066/source017_capacity_schema053.py",
+      "bytes": 5903,
+      "sha256": "d63d9eb20e3b538be9e9ff7cb94815a8dafca155da75576fedde0cdd9f0bed57"
+    },
+    "test_source017_capacity_raw_review042.py": {
+      "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/tools/capacity042-043-cpu066/test_source017_capacity_raw_review042.py",
+      "bytes": 32387,
+      "sha256": "a295bd91e1d880bae1fe338590e02c1050eeadafe3f0d69c17ee6f02ea3d80e2"
+    },
+    "test_source017_capacity_report_append043.py": {
+      "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/tools/capacity042-043-cpu066/test_source017_capacity_report_append043.py",
+      "bytes": 6924,
+      "sha256": "cd05b2788a3104c2d70a4090af5fdb33603ec9dfddba9e8a5e341d64704dfabb"
+    },
+    "pressure_native_output_binding029.py": {
+      "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/tools/capacity042-043-cpu066/pressure_native_output_binding029.py",
+      "bytes": 12066,
+      "sha256": "2a0b583257b0b7518e629180b218b3b19dba73f98cace6af95d9ad75afb717f3"
+    },
+    "source017-capacity-raw-review-request-v2-schema053.json": {
+      "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/tools/capacity042-043-cpu066/source017-capacity-raw-review-request-v2-schema053.json",
+      "bytes": 22774,
+      "sha256": "93066f103b997651bb1243cc0b190cfda6f94eda8f1066b1441b04d922277250"
+    },
+    "source017-capacity-append-pending043-v2.json": {
+      "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/tools/capacity042-043-cpu066/source017-capacity-append-pending043-v2.json",
+      "bytes": 4193,
+      "sha256": "6bbb007111017ba6bcd80af518b5ad4b8492df7ec956e743ab6a78dda3d0bdc4"
+    },
+    "report-assembly-source017-current-ready022.json": {
+      "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/tools/capacity042-043-cpu066/report-assembly-source017-current-ready022.json",
+      "bytes": 19563,
+      "sha256": "908c278c41704c9e7c7bf4650b9d5a78801f2ce34e72e8d8f1df9c691c76790a"
+    },
+    "source017-capacity042-043-Windows-CPU063.xml": {
+      "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/tools/capacity042-043-cpu066/source017-capacity042-043-Windows-CPU063.xml",
+      "bytes": 18277,
+      "sha256": "9e3f99a330e8dd177feed286c0af362085042e74fc52edae5ebca18d8c8c3bd5"
+    }
+  },
+  "fixtures_before": {
+    "results/localQKV037-R14-B14-control001/b14-baseline/evidence/cpu-eager-ratio8-lifecycle-abort_decode-0.json": {
+      "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/results/localQKV037-R14-B14-control001/b14-baseline/evidence/cpu-eager-ratio8-lifecycle-abort_decode-0.json",
+      "bytes": 166107,
+      "sha256": "b96edf129ae99bcff49dc8e73c0f6d9aaaa4c6704ad8bc8bf418672d54872760"
+    },
+    "results/localQKV037-R14-B14-control001/b14-baseline/evidence/cpu-eager-ratio8-lifecycle-abort_prefill-0.json": {
+      "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/results/localQKV037-R14-B14-control001/b14-baseline/evidence/cpu-eager-ratio8-lifecycle-abort_prefill-0.json",
+      "bytes": 165433,
+      "sha256": "1c4a1b86da57764960a6fd38191f0c5bdfa2fc079fa84b946a7e470521760886"
+    },
+    "results/localQKV037-R14-B14-control001/b14-baseline/evidence/cpu-eager-ratio8-lifecycle-abort_prefill-1.json": {
+      "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/results/localQKV037-R14-B14-control001/b14-baseline/evidence/cpu-eager-ratio8-lifecycle-abort_prefill-1.json",
+      "bytes": 165571,
+      "sha256": "a479b28192224e87d412ac382c7dd090318038e8ddc2e2ff7347487c71b047cf"
+    },
+    "results/localQKV037-R14-B14-control001/b14-baseline/evidence/cpu-eager-ratio8-lifecycle-baseline.json": {
+      "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/results/localQKV037-R14-B14-control001/b14-baseline/evidence/cpu-eager-ratio8-lifecycle-baseline.json",
+      "bytes": 42680,
+      "sha256": "2ccf096b2c530ebce6495f997ede3ef96ef7bb5c81fb40d960d01fdab2059c34"
+    },
+    "results/localQKV037-R14-B14-control001/b14-baseline/evidence/cpu-eager-ratio8-lifecycle-retract_decode-0.json": {
+      "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/results/localQKV037-R14-B14-control001/b14-baseline/evidence/cpu-eager-ratio8-lifecycle-retract_decode-0.json",
+      "bytes": 223117,
+      "sha256": "046bef02c577ceab8569c9f9bf5ec7db33602968b5d70799a4d0d4b82985fdc5"
+    },
+    "results/localQKV037-R14-B14-control001/b14-baseline/evidence/cpu-eager-ratio8-round0.json": {
+      "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/results/localQKV037-R14-B14-control001/b14-baseline/evidence/cpu-eager-ratio8-round0.json",
+      "bytes": 3411970,
+      "sha256": "3320c221d2022820bf8c4ceea67c8a51eaa0759c9ed961644dd9aa47b621f85d"
+    },
+    "results/localQKV037-R14-B14-control001/b14-baseline/evidence/cpu-eager-ratio8-round1.json": {
+      "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/results/localQKV037-R14-B14-control001/b14-baseline/evidence/cpu-eager-ratio8-round1.json",
+      "bytes": 1085618,
+      "sha256": "0884a2e0e6f33c9b02d1f62538f3c399e11a969d87f1883aaf40defe64e4485c"
+    },
+    "results/localQKV037-R14-B14-control001/b14-baseline/evidence/cpu-eager-ratio8-round2.json": {
+      "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/results/localQKV037-R14-B14-control001/b14-baseline/evidence/cpu-eager-ratio8-round2.json",
+      "bytes": 3411966,
+      "sha256": "c92f04cd283a0b891a4a88b7fa86c1d9156a31a63800e4f32a44d80e4e796018"
+    },
+    "results/localQKV037-R14-B14-control001/b14-baseline/evidence/cpu-eager-ratio8-server-info.json": {
+      "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/results/localQKV037-R14-B14-control001/b14-baseline/evidence/cpu-eager-ratio8-server-info.json",
+      "bytes": 29924,
+      "sha256": "f7c2a2de8c0063cc6adf3ff4f0aefa2b1f2de8f54a8fc7983c35c0cea59ee307"
+    },
+    "results/localQKV037-R14-B14-control001/b14-baseline/evidence/cpu-eager-ratio8-trace/forward-tp0-pp0-dpNone-pid279.jsonl": {
+      "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/results/localQKV037-R14-B14-control001/b14-baseline/evidence/cpu-eager-ratio8-trace/forward-tp0-pp0-dpNone-pid279.jsonl",
+      "bytes": 2690671,
+      "sha256": "96a8892e7fe5e82e871a8c392626e0c0e455eb00e055b23df01478bb71b8579b"
+    },
+    "results/localQKV037-R14-B14-control001/b14-baseline/evidence/cpu-eager-ratio8-trace/graphmode-forward-tp0-pp0-dpNone-pid279.ndjson": {
+      "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/results/localQKV037-R14-B14-control001/b14-baseline/evidence/cpu-eager-ratio8-trace/graphmode-forward-tp0-pp0-dpNone-pid279.ndjson",
+      "bytes": 2188671,
+      "sha256": "f9588b55f800ace8d445eb67c672e2ebdc3be7267e2146915dcd88ce1b501b4d"
+    },
+    "results/localQKV037-R14-B14-control001/b14-baseline/evidence/manifest.json": {
+      "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/results/localQKV037-R14-B14-control001/b14-baseline/evidence/manifest.json",
+      "bytes": 1603247,
+      "sha256": "6e5cf9043bd9eeab462443cef7e9fff19594cde0dba0a18702d35fc7a0137155"
+    },
+    "results/localQKV037-R14-B14-control001/inputs-baseline/request-0000-beforeHTTP.json": {
+      "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/results/localQKV037-R14-B14-control001/inputs-baseline/request-0000-beforeHTTP.json",
+      "bytes": 3073382,
+      "sha256": "575f27b0d5f715df8b8d15b4deb9e38eb0c8e60f6ea37dfc018c16145b35aaf9"
+    },
+    "results/localQKV037-R14-B14-control001/inputs-baseline/request-0000-response-binding.json": {
+      "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/results/localQKV037-R14-B14-control001/inputs-baseline/request-0000-response-binding.json",
+      "bytes": 885,
+      "sha256": "d37cf048d63cfefa34b348ff95ee1979bc338ab41bedc8115d2ff77a53584c1c"
+    },
+    "results/localQKV037-R14-B14-control001/inputs-baseline/request-0001-beforeHTTP.json": {
+      "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/results/localQKV037-R14-B14-control001/inputs-baseline/request-0001-beforeHTTP.json",
+      "bytes": 370322,
+      "sha256": "d9012fe629bfe4296e6a624736a7d95ee832d4655bfc83c87af5a49022cc0337"
+    },
+    "results/localQKV037-R14-B14-control001/inputs-baseline/request-0001-response-binding.json": {
+      "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/results/localQKV037-R14-B14-control001/inputs-baseline/request-0001-response-binding.json",
+      "bytes": 884,
+      "sha256": "57cd065ea4ff7424d50c2a04411b8ca01c056047aac917bb45b6a298dce6b43a"
+    },
+    "results/localQKV037-R14-B14-control001/inputs-baseline/request-0002-beforeHTTP.json": {
+      "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/results/localQKV037-R14-B14-control001/inputs-baseline/request-0002-beforeHTTP.json",
+      "bytes": 3073382,
+      "sha256": "575f27b0d5f715df8b8d15b4deb9e38eb0c8e60f6ea37dfc018c16145b35aaf9"
+    },
+    "results/localQKV037-R14-B14-control001/inputs-baseline/request-0002-response-binding.json": {
+      "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/results/localQKV037-R14-B14-control001/inputs-baseline/request-0002-response-binding.json",
+      "bytes": 885,
+      "sha256": "e9538838edebb27e14f7b4a3f4ecbb1243353c9384f2ad7a9027fccf8046ecca"
+    },
+    "results/localQKV037-R14-B14-control001/largeCPU-control033.json": {
+      "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/results/localQKV037-R14-B14-control001/largeCPU-control033.json",
+      "bytes": 1789546,
+      "sha256": "344eed828c25affec4ab6ffa2a3679de404df9db26a56e4952ce98e8d9b73b86"
+    }
+  },
+  "helper": {
+    "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/tools/capacity042-043-cpu066/source017_capacity042_043_CPU_host066.py",
+    "bytes": 10246,
+    "sha256": "c5d2db613442e3f60fc05eb5060a4e15b82cd777a561fc73398822f6293f27fe"
+  },
+  "GPU_execution": false,
+  "model_execution": false,
+  "capacity_pressure_execution": false,
+  "accepted_points": 0,
+  "performance_result": false,
+  "scope": "82 Linux CPU raw/identity/shape/schema/guard tests. Original failed039 bytes are read only as preserved fixtures; synthetic producer/owner/NUMA/GPU-query cases are CPU fixtures. No GPU/model, physical RAM allocation, capacity or performance experiment is executed.",
+  "actual_before_inspect_artifact": {
+    "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/source017-capacity042-043-Linux-CPU-custody066-before-inspect.json",
+    "bytes": 17750,
+    "sha256": "423c14fea37ab374e29776d4b260a876bb3edc14dc0f89468710375141eb8857"
+  },
+  "executed_argv_artifact": {
+    "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/source017-capacity042-043-Linux-CPU-custody066-executed-argv.json",
+    "bytes": 3084,
+    "sha256": "ec6bb662cc362eba83cdb2acd790d3f8eab7b39f09b49fbd51add6f08e5dd99d"
+  },
+  "container_inspect_before": {
+    "Id": "913115ed79ffcf7b0990e9ee97c091cb2aee2af34d23c6e519ee89d44d1f4f0c",
+    "Created": "2026-11-29T07:02:14.591170783Z",
+    "Path": "/opt/mpu/ci-stage01/runtime/bin/python",
+    "Args": [
+      "-m",
+      "pytest",
+      "/results/helpers/test_source017_capacity_raw_review042.py",
+      "/results/helpers/test_source017_capacity_report_append043.py",
+      "-q",
+      "-p",
+      "no:cacheprovider",
+      "--junitxml=/tmp/capacity042-043-cpu066.xml"
+    ],
+    "State": {
+      "Status": "created",
+      "Running": false,
+      "Paused": false,
+      "Restarting": false,
+      "OOMKilled": false,
+      "Dead": false,
+      "Pid": 0,
+      "ExitCode": 0,
+      "Error": "",
+      "StartedAt": "0001-01-01T00:00:00Z",
+      "FinishedAt": "0001-01-01T00:00:00Z"
+    },
+    "Image": "sha256:2e5dc318b02a18a16579bb6a9a25119db101108603bbe9a4074ac6e0b6090425",
+    "ResolvConfPath": "",
+    "HostnamePath": "",
+    "HostsPath": "",
+    "LogPath": "",
+    "Name": "/source017-capacity042-043-linux-cpu066",
+    "RestartCount": 0,
+    "Driver": "overlay2",
+    "Platform": "linux",
+    "MountLabel": "",
+    "ProcessLabel": "",
+    "AppArmorProfile": "",
+    "ExecIDs": null,
+    "HostConfig": {
+      "Binds": null,
+      "ContainerIDFile": "",
+      "LogConfig": {
+        "Type": "json-file",
+        "Config": {}
+      },
+      "NetworkMode": "none",
+      "PortBindings": {},
+      "RestartPolicy": {
+        "Name": "no",
+        "MaximumRetryCount": 0
+      },
+      "AutoRemove": false,
+      "VolumeDriver": "",
+      "VolumesFrom": null,
+      "ConsoleSize": [
+        0,
+        0
+      ],
+      "CapAdd": null,
+      "CapDrop": null,
+      "CgroupnsMode": "private",
+      "Dns": null,
+      "DnsOptions": [],
+      "DnsSearch": [],
+      "ExtraHosts": null,
+      "GroupAdd": null,
+      "IpcMode": "private",
+      "Cgroup": "",
+      "Links": null,
+      "OomScoreAdj": 0,
+      "PidMode": "",
+      "Privileged": false,
+      "PublishAllPorts": false,
+      "ReadonlyRootfs": false,
+      "SecurityOpt": null,
+      "UTSMode": "",
+      "UsernsMode": "",
+      "ShmSize": 67108864,
+      "Runtime": "runc",
+      "Isolation": "",
+      "CpuShares": 0,
+      "Memory": 4294967296,
+      "NanoCpus": 0,
+      "CgroupParent": "",
+      "BlkioWeight": 0,
+      "BlkioWeightDevice": [],
+      "BlkioDeviceReadBps": [],
+      "BlkioDeviceWriteBps": [],
+      "BlkioDeviceReadIOps": [],
+      "BlkioDeviceWriteIOps": [],
+      "CpuPeriod": 0,
+      "CpuQuota": 0,
+      "CpuRealtimePeriod": 0,
+      "CpuRealtimeRuntime": 0,
+      "CpusetCpus": "32-33",
+      "CpusetMems": "1",
+      "Devices": [],
+      "DeviceCgroupRules": null,
+      "DeviceRequests": null,
+      "MemoryReservation": 0,
+      "MemorySwap": 4294967296,
+      "MemorySwappiness": null,
+      "OomKillDisable": false,
+      "PidsLimit": null,
+      "Ulimits": [],
+      "CpuCount": 0,
+      "CpuPercent": 0,
+      "IOMaximumIOps": 0,
+      "IOMaximumBandwidth": 0,
+      "Mounts": [
+        {
+          "Type": "bind",
+          "Source": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/tools/capacity042-043-cpu066",
+          "Target": "/results/helpers",
+          "ReadOnly": true
+        },
+        {
+          "Type": "bind",
+          "Source": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001",
+          "Target": "/results/r14q037-custody001/raw",
+          "ReadOnly": true
+        },
+        {
+          "Type": "bind",
+          "Source": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/tools/capacity042-043-cpu066/source017-capacity-raw-review-request-v2-schema053.json",
+          "Target": "/results/source017-capacity-raw-review-request-v2-schema053.json",
+          "ReadOnly": true
+        },
+        {
+          "Type": "bind",
+          "Source": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/tools/capacity042-043-cpu066/source017-capacity-append-pending043-v2.json",
+          "Target": "/results/source017-capacity-append-pending043-v2.json",
+          "ReadOnly": true
+        },
+        {
+          "Type": "bind",
+          "Source": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/tools/capacity042-043-cpu066/report-assembly-source017-current-ready022.json",
+          "Target": "/results/report-assembly-source017-current-ready022.json",
+          "ReadOnly": true
+        },
+        {
+          "Type": "bind",
+          "Source": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/tools/capacity042-043-cpu066/source017-capacity042-043-Windows-CPU063.xml",
+          "Target": "/results/source017-capacity042-043-Windows-CPU063.xml",
+          "ReadOnly": true
+        },
+        {
+          "Type": "bind",
+          "Source": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/tools/capacity042-043-cpu066/source017-capacity042-043-CPU-tool-freeze064.json",
+          "Target": "/results/source017-capacity042-043-CPU-tool-freeze064.json",
+          "ReadOnly": true
+        }
+      ],
+      "MaskedPaths": [
+        "/proc/acpi",
+        "/proc/asound",
+        "/proc/interrupts",
+        "/proc/kcore",
+        "/proc/keys",
+        "/proc/latency_stats",
+        "/proc/sched_debug",
+        "/proc/scsi",
+        "/proc/timer_list",
+        "/proc/timer_stats",
+        "/sys/devices/virtual/powercap",
+        "/sys/firmware",
+        "/sys/devices/system/cpu/cpu0/thermal_throttle",
+        "/sys/devices/system/cpu/cpu1/thermal_throttle",
+        "/sys/devices/system/cpu/cpu2/thermal_throttle",
+        "/sys/devices/system/cpu/cpu3/thermal_throttle",
+        "/sys/devices/system/cpu/cpu4/thermal_throttle",
+        "/sys/devices/system/cpu/cpu5/thermal_throttle",
+        "/sys/devices/system/cpu/cpu6/thermal_throttle",
+        "/sys/devices/system/cpu/cpu7/thermal_throttle",
+        "/sys/devices/system/cpu/cpu8/thermal_throttle",
+        "/sys/devices/system/cpu/cpu9/thermal_throttle",
+        "/sys/devices/system/cpu/cpu10/thermal_throttle",
+        "/sys/devices/system/cpu/cpu11/thermal_throttle",
+        "/sys/devices/system/cpu/cpu12/thermal_throttle",
+        "/sys/devices/system/cpu/cpu13/thermal_throttle",
+        "/sys/devices/system/cpu/cpu14/thermal_throttle",
+        "/sys/devices/system/cpu/cpu15/thermal_throttle",
+        "/sys/devices/system/cpu/cpu16/thermal_throttle",
+        "/sys/devices/system/cpu/cpu17/thermal_throttle",
+        "/sys/devices/system/cpu/cpu18/thermal_throttle",
+        "/sys/devices/system/cpu/cpu19/thermal_throttle",
+        "/sys/devices/system/cpu/cpu20/thermal_throttle",
+        "/sys/devices/system/cpu/cpu21/thermal_throttle",
+        "/sys/devices/system/cpu/cpu22/thermal_throttle",
+        "/sys/devices/system/cpu/cpu23/thermal_throttle",
+        "/sys/devices/system/cpu/cpu24/thermal_throttle",
+        "/sys/devices/system/cpu/cpu25/thermal_throttle",
+        "/sys/devices/system/cpu/cpu26/thermal_throttle",
+        "/sys/devices/system/cpu/cpu27/thermal_throttle",
+        "/sys/devices/system/cpu/cpu28/thermal_throttle",
+        "/sys/devices/system/cpu/cpu29/thermal_throttle",
+        "/sys/devices/system/cpu/cpu30/thermal_throttle",
+        "/sys/devices/system/cpu/cpu31/thermal_throttle",
+        "/sys/devices/system/cpu/cpu32/thermal_throttle",
+        "/sys/devices/system/cpu/cpu33/thermal_throttle",
+        "/sys/devices/system/cpu/cpu34/thermal_throttle",
+        "/sys/devices/system/cpu/cpu35/thermal_throttle",
+        "/sys/devices/system/cpu/cpu36/thermal_throttle",
+        "/sys/devices/system/cpu/cpu37/thermal_throttle",
+        "/sys/devices/system/cpu/cpu38/thermal_throttle",
+        "/sys/devices/system/cpu/cpu39/thermal_throttle",
+        "/sys/devices/system/cpu/cpu40/thermal_throttle",
+        "/sys/devices/system/cpu/cpu41/thermal_throttle",
+        "/sys/devices/system/cpu/cpu42/thermal_throttle",
+        "/sys/devices/system/cpu/cpu43/thermal_throttle",
+        "/sys/devices/system/cpu/cpu44/thermal_throttle",
+        "/sys/devices/system/cpu/cpu45/thermal_throttle",
+        "/sys/devices/system/cpu/cpu46/thermal_throttle",
+        "/sys/devices/system/cpu/cpu47/thermal_throttle",
+        "/sys/devices/system/cpu/cpu48/thermal_throttle",
+        "/sys/devices/system/cpu/cpu49/thermal_throttle",
+        "/sys/devices/system/cpu/cpu50/thermal_throttle",
+        "/sys/devices/system/cpu/cpu51/thermal_throttle",
+        "/sys/devices/system/cpu/cpu52/thermal_throttle",
+        "/sys/devices/system/cpu/cpu53/thermal_throttle",
+        "/sys/devices/system/cpu/cpu54/thermal_throttle",
+        "/sys/devices/system/cpu/cpu55/thermal_throttle",
+        "/sys/devices/system/cpu/cpu56/thermal_throttle",
+        "/sys/devices/system/cpu/cpu57/thermal_throttle",
+        "/sys/devices/system/cpu/cpu58/thermal_throttle",
+        "/sys/devices/system/cpu/cpu59/thermal_throttle",
+        "/sys/devices/system/cpu/cpu60/thermal_throttle",
+        "/sys/devices/system/cpu/cpu61/thermal_throttle",
+        "/sys/devices/system/cpu/cpu62/thermal_throttle",
+        "/sys/devices/system/cpu/cpu63/thermal_throttle",
+        "/sys/devices/system/cpu/cpu64/thermal_throttle",
+        "/sys/devices/system/cpu/cpu65/thermal_throttle",
+        "/sys/devices/system/cpu/cpu66/thermal_throttle",
+        "/sys/devices/system/cpu/cpu67/thermal_throttle",
+        "/sys/devices/system/cpu/cpu68/thermal_throttle",
+        "/sys/devices/system/cpu/cpu69/thermal_throttle",
+        "/sys/devices/system/cpu/cpu70/thermal_throttle",
+        "/sys/devices/system/cpu/cpu71/thermal_throttle",
+        "/sys/devices/system/cpu/cpu72/thermal_throttle",
+        "/sys/devices/system/cpu/cpu73/thermal_throttle",
+        "/sys/devices/system/cpu/cpu74/thermal_throttle",
+        "/sys/devices/system/cpu/cpu75/thermal_throttle",
+        "/sys/devices/system/cpu/cpu76/thermal_throttle",
+        "/sys/devices/system/cpu/cpu77/thermal_throttle",
+        "/sys/devices/system/cpu/cpu78/thermal_throttle",
+        "/sys/devices/system/cpu/cpu79/thermal_throttle",
+        "/sys/devices/system/cpu/cpu80/thermal_throttle",
+        "/sys/devices/system/cpu/cpu81/thermal_throttle",
+        "/sys/devices/system/cpu/cpu82/thermal_throttle",
+        "/sys/devices/system/cpu/cpu83/thermal_throttle",
+        "/sys/devices/system/cpu/cpu84/thermal_throttle",
+        "/sys/devices/system/cpu/cpu85/thermal_throttle",
+        "/sys/devices/system/cpu/cpu86/thermal_throttle",
+        "/sys/devices/system/cpu/cpu87/thermal_throttle",
+        "/sys/devices/system/cpu/cpu88/thermal_throttle",
+        "/sys/devices/system/cpu/cpu89/thermal_throttle",
+        "/sys/devices/system/cpu/cpu90/thermal_throttle",
+        "/sys/devices/system/cpu/cpu91/thermal_throttle",
+        "/sys/devices/system/cpu/cpu92/thermal_throttle",
+        "/sys/devices/system/cpu/cpu93/thermal_throttle",
+        "/sys/devices/system/cpu/cpu94/thermal_throttle",
+        "/sys/devices/system/cpu/cpu95/thermal_throttle",
+        "/sys/devices/system/cpu/cpu96/thermal_throttle",
+        "/sys/devices/system/cpu/cpu97/thermal_throttle",
+        "/sys/devices/system/cpu/cpu98/thermal_throttle",
+        "/sys/devices/system/cpu/cpu99/thermal_throttle",
+        "/sys/devices/system/cpu/cpu100/thermal_throttle",
+        "/sys/devices/system/cpu/cpu101/thermal_throttle",
+        "/sys/devices/system/cpu/cpu102/thermal_throttle",
+        "/sys/devices/system/cpu/cpu103/thermal_throttle",
+        "/sys/devices/system/cpu/cpu104/thermal_throttle",
+        "/sys/devices/system/cpu/cpu105/thermal_throttle",
+        "/sys/devices/system/cpu/cpu106/thermal_throttle",
+        "/sys/devices/system/cpu/cpu107/thermal_throttle",
+        "/sys/devices/system/cpu/cpu108/thermal_throttle",
+        "/sys/devices/system/cpu/cpu109/thermal_throttle",
+        "/sys/devices/system/cpu/cpu110/thermal_throttle",
+        "/sys/devices/system/cpu/cpu111/thermal_throttle",
+        "/sys/devices/system/cpu/cpu112/thermal_throttle",
+        "/sys/devices/system/cpu/cpu113/thermal_throttle",
+        "/sys/devices/system/cpu/cpu114/thermal_throttle",
+        "/sys/devices/system/cpu/cpu115/thermal_throttle",
+        "/sys/devices/system/cpu/cpu116/thermal_throttle",
+        "/sys/devices/system/cpu/cpu117/thermal_throttle",
+        "/sys/devices/system/cpu/cpu118/thermal_throttle",
+        "/sys/devices/system/cpu/cpu119/thermal_throttle",
+        "/sys/devices/system/cpu/cpu120/thermal_throttle",
+        "/sys/devices/system/cpu/cpu121/thermal_throttle",
+        "/sys/devices/system/cpu/cpu122/thermal_throttle",
+        "/sys/devices/system/cpu/cpu123/thermal_throttle",
+        "/sys/devices/system/cpu/cpu124/thermal_throttle",
+        "/sys/devices/system/cpu/cpu125/thermal_throttle",
+        "/sys/devices/system/cpu/cpu126/thermal_throttle",
+        "/sys/devices/system/cpu/cpu127/thermal_throttle"
+      ],
+      "ReadonlyPaths": [
+        "/proc/bus",
+        "/proc/fs",
+        "/proc/irq",
+        "/proc/sys",
+        "/proc/sysrq-trigger"
+      ]
+    },
+    "GraphDriver": {
+      "Data": {
+        "ID": "913115ed79ffcf7b0990e9ee97c091cb2aee2af34d23c6e519ee89d44d1f4f0c",
+        "LowerDir": "/var/lib/docker/overlay2/843d91f83b60ff3d44c2824236034dc5432995d23c0f03c08ad59dcf87e38034-init/diff:/var/lib/docker/overlay2/c07449a8a5419cc678a815d880e330bd6d784a7815dd9f54c7e516beb7d39372/diff:/var/lib/docker/overlay2/51e6052ff95e30e8df87fe0d22247ed1e526fdce65c86d1ee8d9d84366fc3442/diff:/var/lib/docker/overlay2/6f377a24acfb43428a8a4501185da55d80ba27986d2656790d3c30f17c697584/diff:/var/lib/docker/overlay2/fbdd7aa1b54a9dc5405a8fd0b4f3061d3615205056531e21c2884f95e38d6655/diff:/var/lib/docker/overlay2/d9efc9c7c0f4b759c628a66d2a5b58b56966d672a543574c3f30568cd46e4d5c/diff:/var/lib/docker/overlay2/f99fe0cd98baff8abdc6201107b14f2d3482b7466a48b9d6b7c2c940e3ad5615/diff",
+        "MergedDir": "/var/lib/docker/overlay2/843d91f83b60ff3d44c2824236034dc5432995d23c0f03c08ad59dcf87e38034/merged",
+        "UpperDir": "/var/lib/docker/overlay2/843d91f83b60ff3d44c2824236034dc5432995d23c0f03c08ad59dcf87e38034/diff",
+        "WorkDir": "/var/lib/docker/overlay2/843d91f83b60ff3d44c2824236034dc5432995d23c0f03c08ad59dcf87e38034/work"
+      },
+      "Name": "overlay2"
+    },
+    "Mounts": [
+      {
+        "Type": "bind",
+        "Source": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/tools/capacity042-043-cpu066/source017-capacity042-043-CPU-tool-freeze064.json",
+        "Destination": "/results/source017-capacity042-043-CPU-tool-freeze064.json",
+        "Mode": "",
+        "RW": false,
+        "Propagation": "rprivate"
+      },
+      {
+        "Type": "bind",
+        "Source": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/tools/capacity042-043-cpu066",
+        "Destination": "/results/helpers",
+        "Mode": "",
+        "RW": false,
+        "Propagation": "rprivate"
+      },
+      {
+        "Type": "bind",
+        "Source": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001",
+        "Destination": "/results/r14q037-custody001/raw",
+        "Mode": "",
+        "RW": false,
+        "Propagation": "rprivate"
+      },
+      {
+        "Type": "bind",
+        "Source": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/tools/capacity042-043-cpu066/source017-capacity-raw-review-request-v2-schema053.json",
+        "Destination": "/results/source017-capacity-raw-review-request-v2-schema053.json",
+        "Mode": "",
+        "RW": false,
+        "Propagation": "rprivate"
+      },
+      {
+        "Type": "bind",
+        "Source": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/tools/capacity042-043-cpu066/source017-capacity-append-pending043-v2.json",
+        "Destination": "/results/source017-capacity-append-pending043-v2.json",
+        "Mode": "",
+        "RW": false,
+        "Propagation": "rprivate"
+      },
+      {
+        "Type": "bind",
+        "Source": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/tools/capacity042-043-cpu066/report-assembly-source017-current-ready022.json",
+        "Destination": "/results/report-assembly-source017-current-ready022.json",
+        "Mode": "",
+        "RW": false,
+        "Propagation": "rprivate"
+      },
+      {
+        "Type": "bind",
+        "Source": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/tools/capacity042-043-cpu066/source017-capacity042-043-Windows-CPU063.xml",
+        "Destination": "/results/source017-capacity042-043-Windows-CPU063.xml",
+        "Mode": "",
+        "RW": false,
+        "Propagation": "rprivate"
+      }
+    ],
+    "Config": {
+      "Hostname": "913115ed79ff",
+      "Domainname": "",
+      "User": "",
+      "AttachStdin": false,
+      "AttachStdout": true,
+      "AttachStderr": true,
+      "Tty": false,
+      "OpenStdin": false,
+      "StdinOnce": false,
+      "Env": [
+        "SGLANG_XM_GRAPH_OBSERVER_ENABLED=0",
+        "SGLANG_XM_LOCAL_QKV_CONFIG=",
+        "CUDA_VISIBLE_DEVICES=-1",
+        "NVIDIA_VISIBLE_DEVICES=void",
+        "PYTHONDONTWRITEBYTECODE=1",
+        "PYTHONPATH=/results/helpers",
+        "OMP_NUM_THREADS=1",
+        "MKL_NUM_THREADS=1",
+        "PATH=/opt/mpu/ci-stage01/runtime/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+        "LD_LIBRARY_PATH=/usr/local/cuda-13.0/compat",
+        "CUDA_HOME=/opt/mpu/ci-stage01/toolchain/lib/python3.12/site-packages/nvidia/cu13",
+        "CXX=/usr/bin/g++-13",
+        "MAX_JOBS=1"
+      ],
+      "Cmd": [
+        "-m",
+        "pytest",
+        "/results/helpers/test_source017_capacity_raw_review042.py",
+        "/results/helpers/test_source017_capacity_report_append043.py",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "--junitxml=/tmp/capacity042-043-cpu066.xml"
+      ],
+      "Image": "sha256:2e5dc318b02a18a16579bb6a9a25119db101108603bbe9a4074ac6e0b6090425",
+      "Volumes": null,
+      "WorkingDir": "/opt/mpu/ci-stage01/source",
+      "Entrypoint": [
+        "/opt/mpu/ci-stage01/runtime/bin/python"
+      ],
+      "Labels": {
+        "ai.sglang.mpu.build_route": "verified-native-runtime",
+        "org.opencontainers.image.revision": "a0cf8dc78a79fc8ed908ba5689917e18c0818d16",
+        "org.opencontainers.image.version": "24.04"
+      }
+    },
+    "NetworkSettings": {
+      "SandboxID": "",
+      "SandboxKey": "",
+      "Ports": {},
+      "Networks": {
+        "none": {
+          "IPAMConfig": null,
+          "Links": null,
+          "Aliases": null,
+          "DriverOpts": null,
+          "GwPriority": 0,
+          "NetworkID": "",
+          "EndpointID": "",
+          "Gateway": "",
+          "IPAddress": "",
+          "MacAddress": "",
+          "IPPrefixLen": 0,
+          "IPv6Gateway": "",
+          "GlobalIPv6Address": "",
+          "GlobalIPv6PrefixLen": 0,
+          "DNSNames": null
+        }
+      }
+    }
+  },
+  "container_exitcode": 0,
+  "test_methods": 82,
+  "testcase_names": [
+    "test_NUMA_gate_recomputed_from_original_observed_nodes_and_cgroup[bool]",
+    "test_NUMA_gate_recomputed_from_original_observed_nodes_and_cgroup[cgroup]",
+    "test_NUMA_gate_recomputed_from_original_observed_nodes_and_cgroup[derived]",
+    "test_NUMA_gate_recomputed_from_original_observed_nodes_and_cgroup[free]",
+    "test_NUMA_gate_recomputed_from_original_observed_nodes_and_cgroup[node]",
+    "test_NUMA_gate_recomputed_from_original_observed_nodes_and_cgroup[none]",
+    "test_NUMA_gate_recomputed_from_original_observed_nodes_and_cgroup[status]",
+    "test_actual_server_source_startup_and_cache_settings_are_bound[argv]",
+    "test_actual_server_source_startup_and_cache_settings_are_bound[hicache]",
+    "test_actual_server_source_startup_and_cache_settings_are_bound[none]",
+    "test_actual_server_source_startup_and_cache_settings_are_bound[prefix]",
+    "test_actual_server_source_startup_and_cache_settings_are_bound[state_skip_warmup]",
+    "test_actual_server_source_startup_and_cache_settings_are_bound[state_tokenizer]",
+    "test_actual_server_source_startup_and_cache_settings_are_bound[top_skip_warmup]",
+    "test_actual_server_source_startup_and_cache_settings_are_bound[top_warmups]",
+    "test_formal_kind_with_CPU_scope_is_rejected_before_any_artifact_access",
+    "test_full512_raw_SSE_independently_recomputes_HTTP_close_metrics",
+    "test_full512_raw_SSE_rejects_mutated_original_or_normalized_capture[HTTP_status]",
+    "test_full512_raw_SSE_rejects_mutated_original_or_normalized_capture[LP]",
+    "test_full512_raw_SSE_rejects_mutated_original_or_normalized_capture[RID]",
+    "test_full512_raw_SSE_rejects_mutated_original_or_normalized_capture[closed]",
+    "test_full512_raw_SSE_rejects_mutated_original_or_normalized_capture[native_start]",
+    "test_full512_raw_SSE_rejects_mutated_original_or_normalized_capture[normalized_count]",
+    "test_full512_raw_SSE_rejects_mutated_original_or_normalized_capture[prefix]",
+    "test_internal_CPU_shape_does_not_enable_formal_measured_acceptance",
+    "test_native11_details_binding_rejects_finite_metric_rewrite",
+    "test_no_strict_measured_points_cannot_build_report",
+    "test_original_manifest_links_reject_self_consistent_cross_artifact_substitution[RID]",
+    "test_original_manifest_links_reject_self_consistent_cross_artifact_substitution[beforeHTTP]",
+    "test_original_manifest_links_reject_self_consistent_cross_artifact_substitution[binding]",
+    "test_original_manifest_links_reject_self_consistent_cross_artifact_substitution[ordinal]",
+    "test_original_manifest_links_reject_self_consistent_cross_artifact_substitution[round_response]",
+    "test_original_manifest_links_reject_self_consistent_cross_artifact_substitution[server_info]",
+    "test_original_manifest_links_reject_self_consistent_cross_artifact_substitution[sidecar]",
+    "test_original_manifest_links_reject_self_consistent_cross_artifact_substitution[trace]",
+    "test_original_manifest_links_reject_self_consistent_cross_artifact_substitution[trace_directory]",
+    "test_original_manifest_links_reopen_real039_bytes_with_CPU_only_aggregate",
+    "test_owned_proc_identity_reparsed_and_raw_SHA_bound[NUMA1]",
+    "test_owned_proc_identity_reparsed_and_raw_SHA_bound[cmdline_SHA]",
+    "test_owned_proc_identity_reparsed_and_raw_SHA_bound[none]",
+    "test_owned_proc_identity_reparsed_and_raw_SHA_bound[rawstat]",
+    "test_owned_proc_identity_reparsed_and_raw_SHA_bound[session]",
+    "test_owned_proc_identity_reparsed_and_raw_SHA_bound[starttime]",
+    "test_owned_proc_identity_reparsed_and_raw_SHA_bound[status_SHA]",
+    "test_owned_teardown_full_saved_chain_rejects_other_server_or_forged_terminal[GPU_argv]",
+    "test_owned_teardown_full_saved_chain_rejects_other_server_or_forged_terminal[RAM_derived]",
+    "test_owned_teardown_full_saved_chain_rejects_other_server_or_forged_terminal[independent_leader_reuse]",
+    "test_owned_teardown_full_saved_chain_rejects_other_server_or_forged_terminal[mocked_GPU]",
+    "test_owned_teardown_full_saved_chain_rejects_other_server_or_forged_terminal[none]",
+    "test_owned_teardown_full_saved_chain_rejects_other_server_or_forged_terminal[other_point_command]",
+    "test_owned_teardown_full_saved_chain_rejects_other_server_or_forged_terminal[poll_reordered]",
+    "test_owned_teardown_full_saved_chain_rejects_other_server_or_forged_terminal[terminal_live]",
+    "test_owned_teardown_full_saved_chain_rejects_other_server_or_forged_terminal[worker_PID]",
+    "test_pending_v2_keeps_sealed_base_and_zero_results",
+    "test_preparation_or_CPU_kind_cannot_enter_measured_report[source017_capacity_CPU_fixture_raw_review_v2]",
+    "test_preparation_or_CPU_kind_cannot_enter_measured_report[source017_capacity_strict_raw_review]",
+    "test_preparation_or_CPU_kind_cannot_enter_measured_report[source017_named8GiB_R14_direct_pressure_plan041]",
+    "test_preserved_failed_original039_cannot_be_complete_control_or_calibration",
+    "test_real_idle_inventory_rejects_invented_boundary[capacity_future]",
+    "test_real_idle_inventory_rejects_invented_boundary[capacity_reordered]",
+    "test_real_idle_inventory_rejects_invented_boundary[idle_wrong]",
+    "test_real_named_inventory_rejects_alias_dtype_or_padding_changes[alias_bytes]",
+    "test_real_named_inventory_rejects_alias_dtype_or_padding_changes[dtype]",
+    "test_real_named_inventory_rejects_alias_dtype_or_padding_changes[out_of_storage]",
+    "test_real_named_inventory_rejects_alias_dtype_or_padding_changes[padded_KV]",
+    "test_real_original_full_sequence_separates_health_warmup_and_lifecycle",
+    "test_real_original_rounds_keep_long_short_duplicate_and_reuse_scope",
+    "test_startup_auxiliary_rejects_foreign_late_failed_or_malformed_trajectory[bad_health_timestamp]",
+    "test_startup_auxiliary_rejects_foreign_late_failed_or_malformed_trajectory[failed_warmup]",
+    "test_startup_auxiliary_rejects_foreign_late_failed_or_malformed_trajectory[late_health]",
+    "test_startup_auxiliary_rejects_foreign_late_failed_or_malformed_trajectory[late_warmup]",
+    "test_startup_auxiliary_rejects_foreign_late_failed_or_malformed_trajectory[mixed_health]",
+    "test_startup_auxiliary_rejects_foreign_late_failed_or_malformed_trajectory[zero_health_timestamp]",
+    "test_synthetic_request_and_synthetic_raw_cannot_be_formal_measured_evidence",
+    "test_v2_budget_contract_keeps_configured_calibration_and_same_snapshot_separate",
+    "test_v2_schema_runtime_rejects_incomplete_or_misaligned_raw_request[bool_R]",
+    "test_v2_schema_runtime_rejects_incomplete_or_misaligned_raw_request[duplicate_raw_name]",
+    "test_v2_schema_runtime_rejects_incomplete_or_misaligned_raw_request[missing_before_HTTP]",
+    "test_v2_schema_runtime_rejects_incomplete_or_misaligned_raw_request[missing_lifecycle]",
+    "test_v2_schema_runtime_rejects_incomplete_or_misaligned_raw_request[missing_native_output]",
+    "test_v2_schema_runtime_rejects_incomplete_or_misaligned_raw_request[repeat_group]",
+    "test_v2_schema_runtime_rejects_incomplete_or_misaligned_raw_request[unbound_reference]"
+  ],
+  "actual_after_inspect_artifact": {
+    "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/source017-capacity042-043-Linux-CPU-custody066-after-inspect.json",
+    "bytes": 18311,
+    "sha256": "b2a377b5627e5a7697d3f7f9765b0b27e323a37fe9f834b452e0a30bfa30d5d9"
+  },
+  "container_inspect_after": {
+    "Id": "913115ed79ffcf7b0990e9ee97c091cb2aee2af34d23c6e519ee89d44d1f4f0c",
+    "Created": "2026-11-29T07:02:14.591170783Z",
+    "Path": "/opt/mpu/ci-stage01/runtime/bin/python",
+    "Args": [
+      "-m",
+      "pytest",
+      "/results/helpers/test_source017_capacity_raw_review042.py",
+      "/results/helpers/test_source017_capacity_report_append043.py",
+      "-q",
+      "-p",
+      "no:cacheprovider",
+      "--junitxml=/tmp/capacity042-043-cpu066.xml"
+    ],
+    "State": {
+      "Status": "exited",
+      "Running": false,
+      "Paused": false,
+      "Restarting": false,
+      "OOMKilled": false,
+      "Dead": false,
+      "Pid": 0,
+      "ExitCode": 0,
+      "Error": "",
+      "StartedAt": "2026-11-29T07:02:14.656615708Z",
+      "FinishedAt": "2026-11-29T07:02:21.770993507Z"
+    },
+    "Image": "sha256:2e5dc318b02a18a16579bb6a9a25119db101108603bbe9a4074ac6e0b6090425",
+    "ResolvConfPath": "/var/lib/docker/containers/913115ed79ffcf7b0990e9ee97c091cb2aee2af34d23c6e519ee89d44d1f4f0c/resolv.conf",
+    "HostnamePath": "/var/lib/docker/containers/913115ed79ffcf7b0990e9ee97c091cb2aee2af34d23c6e519ee89d44d1f4f0c/hostname",
+    "HostsPath": "/var/lib/docker/containers/913115ed79ffcf7b0990e9ee97c091cb2aee2af34d23c6e519ee89d44d1f4f0c/hosts",
+    "LogPath": "/var/lib/docker/containers/913115ed79ffcf7b0990e9ee97c091cb2aee2af34d23c6e519ee89d44d1f4f0c/913115ed79ffcf7b0990e9ee97c091cb2aee2af34d23c6e519ee89d44d1f4f0c-json.log",
+    "Name": "/source017-capacity042-043-linux-cpu066",
+    "RestartCount": 0,
+    "Driver": "overlay2",
+    "Platform": "linux",
+    "MountLabel": "",
+    "ProcessLabel": "",
+    "AppArmorProfile": "docker-default",
+    "ExecIDs": null,
+    "HostConfig": {
+      "Binds": null,
+      "ContainerIDFile": "",
+      "LogConfig": {
+        "Type": "json-file",
+        "Config": {}
+      },
+      "NetworkMode": "none",
+      "PortBindings": {},
+      "RestartPolicy": {
+        "Name": "no",
+        "MaximumRetryCount": 0
+      },
+      "AutoRemove": false,
+      "VolumeDriver": "",
+      "VolumesFrom": null,
+      "ConsoleSize": [
+        0,
+        0
+      ],
+      "CapAdd": null,
+      "CapDrop": null,
+      "CgroupnsMode": "private",
+      "Dns": null,
+      "DnsOptions": [],
+      "DnsSearch": [],
+      "ExtraHosts": null,
+      "GroupAdd": null,
+      "IpcMode": "private",
+      "Cgroup": "",
+      "Links": null,
+      "OomScoreAdj": 0,
+      "PidMode": "",
+      "Privileged": false,
+      "PublishAllPorts": false,
+      "ReadonlyRootfs": false,
+      "SecurityOpt": null,
+      "UTSMode": "",
+      "UsernsMode": "",
+      "ShmSize": 67108864,
+      "Runtime": "runc",
+      "Isolation": "",
+      "CpuShares": 0,
+      "Memory": 4294967296,
+      "NanoCpus": 0,
+      "CgroupParent": "",
+      "BlkioWeight": 0,
+      "BlkioWeightDevice": [],
+      "BlkioDeviceReadBps": [],
+      "BlkioDeviceWriteBps": [],
+      "BlkioDeviceReadIOps": [],
+      "BlkioDeviceWriteIOps": [],
+      "CpuPeriod": 0,
+      "CpuQuota": 0,
+      "CpuRealtimePeriod": 0,
+      "CpuRealtimeRuntime": 0,
+      "CpusetCpus": "32-33",
+      "CpusetMems": "1",
+      "Devices": [],
+      "DeviceCgroupRules": null,
+      "DeviceRequests": null,
+      "MemoryReservation": 0,
+      "MemorySwap": 4294967296,
+      "MemorySwappiness": null,
+      "OomKillDisable": null,
+      "PidsLimit": null,
+      "Ulimits": [],
+      "CpuCount": 0,
+      "CpuPercent": 0,
+      "IOMaximumIOps": 0,
+      "IOMaximumBandwidth": 0,
+      "Mounts": [
+        {
+          "Type": "bind",
+          "Source": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/tools/capacity042-043-cpu066",
+          "Target": "/results/helpers",
+          "ReadOnly": true
+        },
+        {
+          "Type": "bind",
+          "Source": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001",
+          "Target": "/results/r14q037-custody001/raw",
+          "ReadOnly": true
+        },
+        {
+          "Type": "bind",
+          "Source": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/tools/capacity042-043-cpu066/source017-capacity-raw-review-request-v2-schema053.json",
+          "Target": "/results/source017-capacity-raw-review-request-v2-schema053.json",
+          "ReadOnly": true
+        },
+        {
+          "Type": "bind",
+          "Source": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/tools/capacity042-043-cpu066/source017-capacity-append-pending043-v2.json",
+          "Target": "/results/source017-capacity-append-pending043-v2.json",
+          "ReadOnly": true
+        },
+        {
+          "Type": "bind",
+          "Source": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/tools/capacity042-043-cpu066/report-assembly-source017-current-ready022.json",
+          "Target": "/results/report-assembly-source017-current-ready022.json",
+          "ReadOnly": true
+        },
+        {
+          "Type": "bind",
+          "Source": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/tools/capacity042-043-cpu066/source017-capacity042-043-Windows-CPU063.xml",
+          "Target": "/results/source017-capacity042-043-Windows-CPU063.xml",
+          "ReadOnly": true
+        },
+        {
+          "Type": "bind",
+          "Source": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/tools/capacity042-043-cpu066/source017-capacity042-043-CPU-tool-freeze064.json",
+          "Target": "/results/source017-capacity042-043-CPU-tool-freeze064.json",
+          "ReadOnly": true
+        }
+      ],
+      "MaskedPaths": [
+        "/proc/acpi",
+        "/proc/asound",
+        "/proc/interrupts",
+        "/proc/kcore",
+        "/proc/keys",
+        "/proc/latency_stats",
+        "/proc/sched_debug",
+        "/proc/scsi",
+        "/proc/timer_list",
+        "/proc/timer_stats",
+        "/sys/devices/virtual/powercap",
+        "/sys/firmware",
+        "/sys/devices/system/cpu/cpu0/thermal_throttle",
+        "/sys/devices/system/cpu/cpu1/thermal_throttle",
+        "/sys/devices/system/cpu/cpu2/thermal_throttle",
+        "/sys/devices/system/cpu/cpu3/thermal_throttle",
+        "/sys/devices/system/cpu/cpu4/thermal_throttle",
+        "/sys/devices/system/cpu/cpu5/thermal_throttle",
+        "/sys/devices/system/cpu/cpu6/thermal_throttle",
+        "/sys/devices/system/cpu/cpu7/thermal_throttle",
+        "/sys/devices/system/cpu/cpu8/thermal_throttle",
+        "/sys/devices/system/cpu/cpu9/thermal_throttle",
+        "/sys/devices/system/cpu/cpu10/thermal_throttle",
+        "/sys/devices/system/cpu/cpu11/thermal_throttle",
+        "/sys/devices/system/cpu/cpu12/thermal_throttle",
+        "/sys/devices/system/cpu/cpu13/thermal_throttle",
+        "/sys/devices/system/cpu/cpu14/thermal_throttle",
+        "/sys/devices/system/cpu/cpu15/thermal_throttle",
+        "/sys/devices/system/cpu/cpu16/thermal_throttle",
+        "/sys/devices/system/cpu/cpu17/thermal_throttle",
+        "/sys/devices/system/cpu/cpu18/thermal_throttle",
+        "/sys/devices/system/cpu/cpu19/thermal_throttle",
+        "/sys/devices/system/cpu/cpu20/thermal_throttle",
+        "/sys/devices/system/cpu/cpu21/thermal_throttle",
+        "/sys/devices/system/cpu/cpu22/thermal_throttle",
+        "/sys/devices/system/cpu/cpu23/thermal_throttle",
+        "/sys/devices/system/cpu/cpu24/thermal_throttle",
+        "/sys/devices/system/cpu/cpu25/thermal_throttle",
+        "/sys/devices/system/cpu/cpu26/thermal_throttle",
+        "/sys/devices/system/cpu/cpu27/thermal_throttle",
+        "/sys/devices/system/cpu/cpu28/thermal_throttle",
+        "/sys/devices/system/cpu/cpu29/thermal_throttle",
+        "/sys/devices/system/cpu/cpu30/thermal_throttle",
+        "/sys/devices/system/cpu/cpu31/thermal_throttle",
+        "/sys/devices/system/cpu/cpu32/thermal_throttle",
+        "/sys/devices/system/cpu/cpu33/thermal_throttle",
+        "/sys/devices/system/cpu/cpu34/thermal_throttle",
+        "/sys/devices/system/cpu/cpu35/thermal_throttle",
+        "/sys/devices/system/cpu/cpu36/thermal_throttle",
+        "/sys/devices/system/cpu/cpu37/thermal_throttle",
+        "/sys/devices/system/cpu/cpu38/thermal_throttle",
+        "/sys/devices/system/cpu/cpu39/thermal_throttle",
+        "/sys/devices/system/cpu/cpu40/thermal_throttle",
+        "/sys/devices/system/cpu/cpu41/thermal_throttle",
+        "/sys/devices/system/cpu/cpu42/thermal_throttle",
+        "/sys/devices/system/cpu/cpu43/thermal_throttle",
+        "/sys/devices/system/cpu/cpu44/thermal_throttle",
+        "/sys/devices/system/cpu/cpu45/thermal_throttle",
+        "/sys/devices/system/cpu/cpu46/thermal_throttle",
+        "/sys/devices/system/cpu/cpu47/thermal_throttle",
+        "/sys/devices/system/cpu/cpu48/thermal_throttle",
+        "/sys/devices/system/cpu/cpu49/thermal_throttle",
+        "/sys/devices/system/cpu/cpu50/thermal_throttle",
+        "/sys/devices/system/cpu/cpu51/thermal_throttle",
+        "/sys/devices/system/cpu/cpu52/thermal_throttle",
+        "/sys/devices/system/cpu/cpu53/thermal_throttle",
+        "/sys/devices/system/cpu/cpu54/thermal_throttle",
+        "/sys/devices/system/cpu/cpu55/thermal_throttle",
+        "/sys/devices/system/cpu/cpu56/thermal_throttle",
+        "/sys/devices/system/cpu/cpu57/thermal_throttle",
+        "/sys/devices/system/cpu/cpu58/thermal_throttle",
+        "/sys/devices/system/cpu/cpu59/thermal_throttle",
+        "/sys/devices/system/cpu/cpu60/thermal_throttle",
+        "/sys/devices/system/cpu/cpu61/thermal_throttle",
+        "/sys/devices/system/cpu/cpu62/thermal_throttle",
+        "/sys/devices/system/cpu/cpu63/thermal_throttle",
+        "/sys/devices/system/cpu/cpu64/thermal_throttle",
+        "/sys/devices/system/cpu/cpu65/thermal_throttle",
+        "/sys/devices/system/cpu/cpu66/thermal_throttle",
+        "/sys/devices/system/cpu/cpu67/thermal_throttle",
+        "/sys/devices/system/cpu/cpu68/thermal_throttle",
+        "/sys/devices/system/cpu/cpu69/thermal_throttle",
+        "/sys/devices/system/cpu/cpu70/thermal_throttle",
+        "/sys/devices/system/cpu/cpu71/thermal_throttle",
+        "/sys/devices/system/cpu/cpu72/thermal_throttle",
+        "/sys/devices/system/cpu/cpu73/thermal_throttle",
+        "/sys/devices/system/cpu/cpu74/thermal_throttle",
+        "/sys/devices/system/cpu/cpu75/thermal_throttle",
+        "/sys/devices/system/cpu/cpu76/thermal_throttle",
+        "/sys/devices/system/cpu/cpu77/thermal_throttle",
+        "/sys/devices/system/cpu/cpu78/thermal_throttle",
+        "/sys/devices/system/cpu/cpu79/thermal_throttle",
+        "/sys/devices/system/cpu/cpu80/thermal_throttle",
+        "/sys/devices/system/cpu/cpu81/thermal_throttle",
+        "/sys/devices/system/cpu/cpu82/thermal_throttle",
+        "/sys/devices/system/cpu/cpu83/thermal_throttle",
+        "/sys/devices/system/cpu/cpu84/thermal_throttle",
+        "/sys/devices/system/cpu/cpu85/thermal_throttle",
+        "/sys/devices/system/cpu/cpu86/thermal_throttle",
+        "/sys/devices/system/cpu/cpu87/thermal_throttle",
+        "/sys/devices/system/cpu/cpu88/thermal_throttle",
+        "/sys/devices/system/cpu/cpu89/thermal_throttle",
+        "/sys/devices/system/cpu/cpu90/thermal_throttle",
+        "/sys/devices/system/cpu/cpu91/thermal_throttle",
+        "/sys/devices/system/cpu/cpu92/thermal_throttle",
+        "/sys/devices/system/cpu/cpu93/thermal_throttle",
+        "/sys/devices/system/cpu/cpu94/thermal_throttle",
+        "/sys/devices/system/cpu/cpu95/thermal_throttle",
+        "/sys/devices/system/cpu/cpu96/thermal_throttle",
+        "/sys/devices/system/cpu/cpu97/thermal_throttle",
+        "/sys/devices/system/cpu/cpu98/thermal_throttle",
+        "/sys/devices/system/cpu/cpu99/thermal_throttle",
+        "/sys/devices/system/cpu/cpu100/thermal_throttle",
+        "/sys/devices/system/cpu/cpu101/thermal_throttle",
+        "/sys/devices/system/cpu/cpu102/thermal_throttle",
+        "/sys/devices/system/cpu/cpu103/thermal_throttle",
+        "/sys/devices/system/cpu/cpu104/thermal_throttle",
+        "/sys/devices/system/cpu/cpu105/thermal_throttle",
+        "/sys/devices/system/cpu/cpu106/thermal_throttle",
+        "/sys/devices/system/cpu/cpu107/thermal_throttle",
+        "/sys/devices/system/cpu/cpu108/thermal_throttle",
+        "/sys/devices/system/cpu/cpu109/thermal_throttle",
+        "/sys/devices/system/cpu/cpu110/thermal_throttle",
+        "/sys/devices/system/cpu/cpu111/thermal_throttle",
+        "/sys/devices/system/cpu/cpu112/thermal_throttle",
+        "/sys/devices/system/cpu/cpu113/thermal_throttle",
+        "/sys/devices/system/cpu/cpu114/thermal_throttle",
+        "/sys/devices/system/cpu/cpu115/thermal_throttle",
+        "/sys/devices/system/cpu/cpu116/thermal_throttle",
+        "/sys/devices/system/cpu/cpu117/thermal_throttle",
+        "/sys/devices/system/cpu/cpu118/thermal_throttle",
+        "/sys/devices/system/cpu/cpu119/thermal_throttle",
+        "/sys/devices/system/cpu/cpu120/thermal_throttle",
+        "/sys/devices/system/cpu/cpu121/thermal_throttle",
+        "/sys/devices/system/cpu/cpu122/thermal_throttle",
+        "/sys/devices/system/cpu/cpu123/thermal_throttle",
+        "/sys/devices/system/cpu/cpu124/thermal_throttle",
+        "/sys/devices/system/cpu/cpu125/thermal_throttle",
+        "/sys/devices/system/cpu/cpu126/thermal_throttle",
+        "/sys/devices/system/cpu/cpu127/thermal_throttle"
+      ],
+      "ReadonlyPaths": [
+        "/proc/bus",
+        "/proc/fs",
+        "/proc/irq",
+        "/proc/sys",
+        "/proc/sysrq-trigger"
+      ]
+    },
+    "GraphDriver": {
+      "Data": {
+        "ID": "913115ed79ffcf7b0990e9ee97c091cb2aee2af34d23c6e519ee89d44d1f4f0c",
+        "LowerDir": "/var/lib/docker/overlay2/843d91f83b60ff3d44c2824236034dc5432995d23c0f03c08ad59dcf87e38034-init/diff:/var/lib/docker/overlay2/c07449a8a5419cc678a815d880e330bd6d784a7815dd9f54c7e516beb7d39372/diff:/var/lib/docker/overlay2/51e6052ff95e30e8df87fe0d22247ed1e526fdce65c86d1ee8d9d84366fc3442/diff:/var/lib/docker/overlay2/6f377a24acfb43428a8a4501185da55d80ba27986d2656790d3c30f17c697584/diff:/var/lib/docker/overlay2/fbdd7aa1b54a9dc5405a8fd0b4f3061d3615205056531e21c2884f95e38d6655/diff:/var/lib/docker/overlay2/d9efc9c7c0f4b759c628a66d2a5b58b56966d672a543574c3f30568cd46e4d5c/diff:/var/lib/docker/overlay2/f99fe0cd98baff8abdc6201107b14f2d3482b7466a48b9d6b7c2c940e3ad5615/diff",
+        "MergedDir": "/var/lib/docker/overlay2/843d91f83b60ff3d44c2824236034dc5432995d23c0f03c08ad59dcf87e38034/merged",
+        "UpperDir": "/var/lib/docker/overlay2/843d91f83b60ff3d44c2824236034dc5432995d23c0f03c08ad59dcf87e38034/diff",
+        "WorkDir": "/var/lib/docker/overlay2/843d91f83b60ff3d44c2824236034dc5432995d23c0f03c08ad59dcf87e38034/work"
+      },
+      "Name": "overlay2"
+    },
+    "Mounts": [
+      {
+        "Type": "bind",
+        "Source": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/tools/capacity042-043-cpu066",
+        "Destination": "/results/helpers",
+        "Mode": "",
+        "RW": false,
+        "Propagation": "rprivate"
+      },
+      {
+        "Type": "bind",
+        "Source": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001",
+        "Destination": "/results/r14q037-custody001/raw",
+        "Mode": "",
+        "RW": false,
+        "Propagation": "rprivate"
+      },
+      {
+        "Type": "bind",
+        "Source": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/tools/capacity042-043-cpu066/source017-capacity-raw-review-request-v2-schema053.json",
+        "Destination": "/results/source017-capacity-raw-review-request-v2-schema053.json",
+        "Mode": "",
+        "RW": false,
+        "Propagation": "rprivate"
+      },
+      {
+        "Type": "bind",
+        "Source": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/tools/capacity042-043-cpu066/source017-capacity-append-pending043-v2.json",
+        "Destination": "/results/source017-capacity-append-pending043-v2.json",
+        "Mode": "",
+        "RW": false,
+        "Propagation": "rprivate"
+      },
+      {
+        "Type": "bind",
+        "Source": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/tools/capacity042-043-cpu066/report-assembly-source017-current-ready022.json",
+        "Destination": "/results/report-assembly-source017-current-ready022.json",
+        "Mode": "",
+        "RW": false,
+        "Propagation": "rprivate"
+      },
+      {
+        "Type": "bind",
+        "Source": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/tools/capacity042-043-cpu066/source017-capacity042-043-Windows-CPU063.xml",
+        "Destination": "/results/source017-capacity042-043-Windows-CPU063.xml",
+        "Mode": "",
+        "RW": false,
+        "Propagation": "rprivate"
+      },
+      {
+        "Type": "bind",
+        "Source": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/tools/capacity042-043-cpu066/source017-capacity042-043-CPU-tool-freeze064.json",
+        "Destination": "/results/source017-capacity042-043-CPU-tool-freeze064.json",
+        "Mode": "",
+        "RW": false,
+        "Propagation": "rprivate"
+      }
+    ],
+    "Config": {
+      "Hostname": "913115ed79ff",
+      "Domainname": "",
+      "User": "",
+      "AttachStdin": false,
+      "AttachStdout": true,
+      "AttachStderr": true,
+      "Tty": false,
+      "OpenStdin": false,
+      "StdinOnce": false,
+      "Env": [
+        "SGLANG_XM_GRAPH_OBSERVER_ENABLED=0",
+        "SGLANG_XM_LOCAL_QKV_CONFIG=",
+        "CUDA_VISIBLE_DEVICES=-1",
+        "NVIDIA_VISIBLE_DEVICES=void",
+        "PYTHONDONTWRITEBYTECODE=1",
+        "PYTHONPATH=/results/helpers",
+        "OMP_NUM_THREADS=1",
+        "MKL_NUM_THREADS=1",
+        "PATH=/opt/mpu/ci-stage01/runtime/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+        "LD_LIBRARY_PATH=/usr/local/cuda-13.0/compat",
+        "CUDA_HOME=/opt/mpu/ci-stage01/toolchain/lib/python3.12/site-packages/nvidia/cu13",
+        "CXX=/usr/bin/g++-13",
+        "MAX_JOBS=1"
+      ],
+      "Cmd": [
+        "-m",
+        "pytest",
+        "/results/helpers/test_source017_capacity_raw_review042.py",
+        "/results/helpers/test_source017_capacity_report_append043.py",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "--junitxml=/tmp/capacity042-043-cpu066.xml"
+      ],
+      "Image": "sha256:2e5dc318b02a18a16579bb6a9a25119db101108603bbe9a4074ac6e0b6090425",
+      "Volumes": null,
+      "WorkingDir": "/opt/mpu/ci-stage01/source",
+      "Entrypoint": [
+        "/opt/mpu/ci-stage01/runtime/bin/python"
+      ],
+      "Labels": {
+        "ai.sglang.mpu.build_route": "verified-native-runtime",
+        "org.opencontainers.image.revision": "a0cf8dc78a79fc8ed908ba5689917e18c0818d16",
+        "org.opencontainers.image.version": "24.04"
+      }
+    },
+    "NetworkSettings": {
+      "SandboxID": "",
+      "SandboxKey": "",
+      "Ports": {},
+      "Networks": {
+        "none": {
+          "IPAMConfig": null,
+          "Links": null,
+          "Aliases": null,
+          "DriverOpts": null,
+          "GwPriority": 0,
+          "NetworkID": "edf9a8a4a9982265910c740f3d55431e1a13eecadfa79e1bd685174efdbc00d3",
+          "EndpointID": "",
+          "Gateway": "",
+          "IPAddress": "",
+          "MacAddress": "",
+          "IPPrefixLen": 0,
+          "IPv6Gateway": "",
+          "GlobalIPv6Address": "",
+          "GlobalIPv6PrefixLen": 0,
+          "DNSNames": null
+        }
+      }
+    }
+  },
+  "tools_before_after_unchanged": {
+    "source017_capacity_raw_review042.py": {
+      "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/tools/capacity042-043-cpu066/source017_capacity_raw_review042.py",
+      "bytes": 129596,
+      "sha256": "abe949fd1209b9e2791eb95eaa1d87fec6b9a155867f0891f2c6355cedf30bae"
+    },
+    "source017_capacity_report_append043.py": {
+      "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/tools/capacity042-043-cpu066/source017_capacity_report_append043.py",
+      "bytes": 27782,
+      "sha256": "00c6a6162601c0d4b8eb54c9bfb5e7ff34174791955b8bd429056fcfc4d96c81"
+    },
+    "source017_capacity_schema053.py": {
+      "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/tools/capacity042-043-cpu066/source017_capacity_schema053.py",
+      "bytes": 5903,
+      "sha256": "d63d9eb20e3b538be9e9ff7cb94815a8dafca155da75576fedde0cdd9f0bed57"
+    },
+    "test_source017_capacity_raw_review042.py": {
+      "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/tools/capacity042-043-cpu066/test_source017_capacity_raw_review042.py",
+      "bytes": 32387,
+      "sha256": "a295bd91e1d880bae1fe338590e02c1050eeadafe3f0d69c17ee6f02ea3d80e2"
+    },
+    "test_source017_capacity_report_append043.py": {
+      "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/tools/capacity042-043-cpu066/test_source017_capacity_report_append043.py",
+      "bytes": 6924,
+      "sha256": "cd05b2788a3104c2d70a4090af5fdb33603ec9dfddba9e8a5e341d64704dfabb"
+    },
+    "pressure_native_output_binding029.py": {
+      "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/tools/capacity042-043-cpu066/pressure_native_output_binding029.py",
+      "bytes": 12066,
+      "sha256": "2a0b583257b0b7518e629180b218b3b19dba73f98cace6af95d9ad75afb717f3"
+    },
+    "source017-capacity-raw-review-request-v2-schema053.json": {
+      "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/tools/capacity042-043-cpu066/source017-capacity-raw-review-request-v2-schema053.json",
+      "bytes": 22774,
+      "sha256": "93066f103b997651bb1243cc0b190cfda6f94eda8f1066b1441b04d922277250"
+    },
+    "source017-capacity-append-pending043-v2.json": {
+      "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/tools/capacity042-043-cpu066/source017-capacity-append-pending043-v2.json",
+      "bytes": 4193,
+      "sha256": "6bbb007111017ba6bcd80af518b5ad4b8492df7ec956e743ab6a78dda3d0bdc4"
+    },
+    "report-assembly-source017-current-ready022.json": {
+      "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/tools/capacity042-043-cpu066/report-assembly-source017-current-ready022.json",
+      "bytes": 19563,
+      "sha256": "908c278c41704c9e7c7bf4650b9d5a78801f2ce34e72e8d8f1df9c691c76790a"
+    },
+    "source017-capacity042-043-Windows-CPU063.xml": {
+      "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/tools/capacity042-043-cpu066/source017-capacity042-043-Windows-CPU063.xml",
+      "bytes": 18277,
+      "sha256": "9e3f99a330e8dd177feed286c0af362085042e74fc52edae5ebca18d8c8c3bd5"
+    }
+  },
+  "fixtures_before_after_unchanged": {
+    "results/localQKV037-R14-B14-control001/b14-baseline/evidence/cpu-eager-ratio8-lifecycle-abort_decode-0.json": {
+      "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/results/localQKV037-R14-B14-control001/b14-baseline/evidence/cpu-eager-ratio8-lifecycle-abort_decode-0.json",
+      "bytes": 166107,
+      "sha256": "b96edf129ae99bcff49dc8e73c0f6d9aaaa4c6704ad8bc8bf418672d54872760"
+    },
+    "results/localQKV037-R14-B14-control001/b14-baseline/evidence/cpu-eager-ratio8-lifecycle-abort_prefill-0.json": {
+      "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/results/localQKV037-R14-B14-control001/b14-baseline/evidence/cpu-eager-ratio8-lifecycle-abort_prefill-0.json",
+      "bytes": 165433,
+      "sha256": "1c4a1b86da57764960a6fd38191f0c5bdfa2fc079fa84b946a7e470521760886"
+    },
+    "results/localQKV037-R14-B14-control001/b14-baseline/evidence/cpu-eager-ratio8-lifecycle-abort_prefill-1.json": {
+      "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/results/localQKV037-R14-B14-control001/b14-baseline/evidence/cpu-eager-ratio8-lifecycle-abort_prefill-1.json",
+      "bytes": 165571,
+      "sha256": "a479b28192224e87d412ac382c7dd090318038e8ddc2e2ff7347487c71b047cf"
+    },
+    "results/localQKV037-R14-B14-control001/b14-baseline/evidence/cpu-eager-ratio8-lifecycle-baseline.json": {
+      "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/results/localQKV037-R14-B14-control001/b14-baseline/evidence/cpu-eager-ratio8-lifecycle-baseline.json",
+      "bytes": 42680,
+      "sha256": "2ccf096b2c530ebce6495f997ede3ef96ef7bb5c81fb40d960d01fdab2059c34"
+    },
+    "results/localQKV037-R14-B14-control001/b14-baseline/evidence/cpu-eager-ratio8-lifecycle-retract_decode-0.json": {
+      "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/results/localQKV037-R14-B14-control001/b14-baseline/evidence/cpu-eager-ratio8-lifecycle-retract_decode-0.json",
+      "bytes": 223117,
+      "sha256": "046bef02c577ceab8569c9f9bf5ec7db33602968b5d70799a4d0d4b82985fdc5"
+    },
+    "results/localQKV037-R14-B14-control001/b14-baseline/evidence/cpu-eager-ratio8-round0.json": {
+      "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/results/localQKV037-R14-B14-control001/b14-baseline/evidence/cpu-eager-ratio8-round0.json",
+      "bytes": 3411970,
+      "sha256": "3320c221d2022820bf8c4ceea67c8a51eaa0759c9ed961644dd9aa47b621f85d"
+    },
+    "results/localQKV037-R14-B14-control001/b14-baseline/evidence/cpu-eager-ratio8-round1.json": {
+      "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/results/localQKV037-R14-B14-control001/b14-baseline/evidence/cpu-eager-ratio8-round1.json",
+      "bytes": 1085618,
+      "sha256": "0884a2e0e6f33c9b02d1f62538f3c399e11a969d87f1883aaf40defe64e4485c"
+    },
+    "results/localQKV037-R14-B14-control001/b14-baseline/evidence/cpu-eager-ratio8-round2.json": {
+      "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/results/localQKV037-R14-B14-control001/b14-baseline/evidence/cpu-eager-ratio8-round2.json",
+      "bytes": 3411966,
+      "sha256": "c92f04cd283a0b891a4a88b7fa86c1d9156a31a63800e4f32a44d80e4e796018"
+    },
+    "results/localQKV037-R14-B14-control001/b14-baseline/evidence/cpu-eager-ratio8-server-info.json": {
+      "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/results/localQKV037-R14-B14-control001/b14-baseline/evidence/cpu-eager-ratio8-server-info.json",
+      "bytes": 29924,
+      "sha256": "f7c2a2de8c0063cc6adf3ff4f0aefa2b1f2de8f54a8fc7983c35c0cea59ee307"
+    },
+    "results/localQKV037-R14-B14-control001/b14-baseline/evidence/cpu-eager-ratio8-trace/forward-tp0-pp0-dpNone-pid279.jsonl": {
+      "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/results/localQKV037-R14-B14-control001/b14-baseline/evidence/cpu-eager-ratio8-trace/forward-tp0-pp0-dpNone-pid279.jsonl",
+      "bytes": 2690671,
+      "sha256": "96a8892e7fe5e82e871a8c392626e0c0e455eb00e055b23df01478bb71b8579b"
+    },
+    "results/localQKV037-R14-B14-control001/b14-baseline/evidence/cpu-eager-ratio8-trace/graphmode-forward-tp0-pp0-dpNone-pid279.ndjson": {
+      "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/results/localQKV037-R14-B14-control001/b14-baseline/evidence/cpu-eager-ratio8-trace/graphmode-forward-tp0-pp0-dpNone-pid279.ndjson",
+      "bytes": 2188671,
+      "sha256": "f9588b55f800ace8d445eb67c672e2ebdc3be7267e2146915dcd88ce1b501b4d"
+    },
+    "results/localQKV037-R14-B14-control001/b14-baseline/evidence/manifest.json": {
+      "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/results/localQKV037-R14-B14-control001/b14-baseline/evidence/manifest.json",
+      "bytes": 1603247,
+      "sha256": "6e5cf9043bd9eeab462443cef7e9fff19594cde0dba0a18702d35fc7a0137155"
+    },
+    "results/localQKV037-R14-B14-control001/inputs-baseline/request-0000-beforeHTTP.json": {
+      "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/results/localQKV037-R14-B14-control001/inputs-baseline/request-0000-beforeHTTP.json",
+      "bytes": 3073382,
+      "sha256": "575f27b0d5f715df8b8d15b4deb9e38eb0c8e60f6ea37dfc018c16145b35aaf9"
+    },
+    "results/localQKV037-R14-B14-control001/inputs-baseline/request-0000-response-binding.json": {
+      "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/results/localQKV037-R14-B14-control001/inputs-baseline/request-0000-response-binding.json",
+      "bytes": 885,
+      "sha256": "d37cf048d63cfefa34b348ff95ee1979bc338ab41bedc8115d2ff77a53584c1c"
+    },
+    "results/localQKV037-R14-B14-control001/inputs-baseline/request-0001-beforeHTTP.json": {
+      "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/results/localQKV037-R14-B14-control001/inputs-baseline/request-0001-beforeHTTP.json",
+      "bytes": 370322,
+      "sha256": "d9012fe629bfe4296e6a624736a7d95ee832d4655bfc83c87af5a49022cc0337"
+    },
+    "results/localQKV037-R14-B14-control001/inputs-baseline/request-0001-response-binding.json": {
+      "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/results/localQKV037-R14-B14-control001/inputs-baseline/request-0001-response-binding.json",
+      "bytes": 884,
+      "sha256": "57cd065ea4ff7424d50c2a04411b8ca01c056047aac917bb45b6a298dce6b43a"
+    },
+    "results/localQKV037-R14-B14-control001/inputs-baseline/request-0002-beforeHTTP.json": {
+      "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/results/localQKV037-R14-B14-control001/inputs-baseline/request-0002-beforeHTTP.json",
+      "bytes": 3073382,
+      "sha256": "575f27b0d5f715df8b8d15b4deb9e38eb0c8e60f6ea37dfc018c16145b35aaf9"
+    },
+    "results/localQKV037-R14-B14-control001/inputs-baseline/request-0002-response-binding.json": {
+      "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/results/localQKV037-R14-B14-control001/inputs-baseline/request-0002-response-binding.json",
+      "bytes": 885,
+      "sha256": "e9538838edebb27e14f7b4a3f4ecbb1243353c9384f2ad7a9027fccf8046ecca"
+    },
+    "results/localQKV037-R14-B14-control001/largeCPU-control033.json": {
+      "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/results/localQKV037-R14-B14-control001/largeCPU-control033.json",
+      "bytes": 1789546,
+      "sha256": "344eed828c25affec4ab6ffa2a3679de404df9db26a56e4952ce98e8d9b73b86"
+    }
+  },
+  "log": {
+    "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/source017-capacity042-043-Linux-CPU-custody066.log",
+    "bytes": 179,
+    "sha256": "26141315b912fca1c863b21fab52ebafca609e8a1d63a01f676fe69de2319026"
+  },
+  "junit": {
+    "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/source017-capacity042-043-Linux-CPU-custody066.xml",
+    "bytes": 13522,
+    "sha256": "b8c54903b43fa42b871f01ce0bbc967b4036a69e577d5ab9f3cb231ed10586ae"
+  },
+  "docker_rm_stdout": "source017-capacity042-043-linux-cpu066\n",
+  "raw_gone_query": {
+    "returncode": 1,
+    "stdout": "[]\n",
+    "stderr": "error: no such object: source017-capacity042-043-linux-cpu066\n"
+  },
+  "container_gone": {
+    "returncode": 1,
+    "stderr": "error: no such object: source017-capacity042-043-linux-cpu066\n"
+  },
+  "container_removed": true,
+  "elapsed_seconds": 7.431806401815265
+}

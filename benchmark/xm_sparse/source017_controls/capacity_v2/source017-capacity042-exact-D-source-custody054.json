@@ -1,0 +1,43 @@
+{
+  "kind": "source017_capacity042_independent_exact_D_source_restore054",
+  "status": "passed_exact_core1973_benchmark174_restore",
+  "source_tree": "D:\\skyler\\source-xm017-capacity054",
+  "archive": {
+    "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\source-xm-017.tar.gz",
+    "bytes": 20204383,
+    "sha256": "0398ab41b5220aa08fc083a3668541483bd967638270cea31e06cd45a9368e84"
+  },
+  "external_marker_source": {
+    "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\r14q037-custody001\\raw\\source-017\\.mpu-source.json",
+    "bytes": 192,
+    "sha256": "353e1e5a396f43e3b4cb1407cc42ed43169d9d0c24464ea0bddc9cd1b8ea038b"
+  },
+  "marker_was_present_in_git_archive": false,
+  "marker_copied_unchanged_from_original_source_custody": true,
+  "source_marker": {
+    "source_commit": "3ca21f0089b30e13b254491f2b086f073ad11f10",
+    "source_archive_sha256": "0398ab41b5220aa08fc083a3668541483bd967638270cea31e06cd45a9368e84",
+    "provenance": "git_archive"
+  },
+  "source_fingerprint": {
+    "files": 1973,
+    "sha256": "d763476a8bc735c8197a9c0208a49493e0c4a66eb9c34974b46ccd5615fcade0"
+  },
+  "benchmark_fingerprint": {
+    "files": 174,
+    "sha256": "3564e58dcd85ffbf8d787f7531442a42559cea5ff87a3c9f1d29d1c6295508d2"
+  },
+  "non_regular_archive_links_not_extracted": [
+    ".dockerignore",
+    "python/sglang/srt/mem_cache/cpp_radix_tree/.clang-format",
+    "sgl-model-gateway/LICENSE"
+  ],
+  "new_GPU_or_model_execution": false,
+  "original_source_or_failed_custody_modified": false,
+  "helper": {
+    "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\prepare_capacity042_exact_source054.py",
+    "bytes": 2845,
+    "sha256": "a542ac5019868404f221a06e22bd8e3cf9c29eea81ed434b85c6da17c11fe05d"
+  },
+  "scope": "New regular-file source tree for independent raw replay. Exact core1973 and benchmark174 rehashed from frozen Git archive; original custody marker copied separately and disclosed. Three archive links outside these verified sets are not materialized."
+}

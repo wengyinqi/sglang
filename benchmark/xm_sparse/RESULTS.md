@@ -342,9 +342,14 @@ descendants to exit, the GPU to become empty and the original NUMA capacity
 gate to pass. Its 31 Linux CPU checks include two real small process-group
 cases; their GPU query was explicitly mocked, so these tests do not prove
 model-memory release. A fresh R14/B14 six-mode run completed the original
-033/036 gates and its twelve comparisons; independent restored raw review
-and same-QKV tensor replay remain pending. These producer results are not
-substituted for independent acceptance or a capacity measurement.
+033/036 gates and its twelve comparisons. Independent review067 accepted
+all six modes, eighteen rounds, twelve comparisons, complete 14-by-512
+generated IDs and finite logprobs, slot reuse, lifecycle faults, Graph/native
+joins, six owned teardowns and eight QKV captures. All cross-arm greedy IDs
+matched, with maximum selected-token logprob error zero. The restored
+2,658-file package also passed size/SHA256 custody. The separate strict
+same-QKV attention tensor replay remains pending; this control is not a
+capacity or performance measurement.
 
 The independently frozen pressure client/output binding passed 43 Linux CPU
 tests, and the initial calibration/orchestration runner passed 27 Linux CPU
@@ -359,6 +364,12 @@ preserves and separately validates those startup rows before all pressure
 forwards, without including them in C*511 counts or timings. It passed 45
 Windows and 45 Linux CPU methods with independent D custody. Historical
 041/052 bytes and their failure evidence remain retained.
+The strict capacity raw-review042/report-append043 v2 interfaces passed 82
+CPU methods on Windows and Linux. Independent custody068 checked 37 remote
+and D files and the removed no-GPU Linux container. These interfaces require
+the actual original control, full pressure SSE/numeric/native/Graph records,
+process ownership and immutable source/tool provenance; CPU fixtures cannot
+be submitted as measured data. No capacity point has yet been accepted.
 Pressure runs remain gated on the complete R14 control, independent raw and
 same-QKV audits, final orchestration review and the exact frozen launch plan.
 The configured cache budget will be 8 GiB minus the control's measured
