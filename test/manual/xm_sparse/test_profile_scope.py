@@ -41,7 +41,7 @@ def scope_fixture(tmp_path):
         }
         write(marker_path, marker)
         fingerprint = S.core_fingerprint(source_root)
-        stage = S.CAMPAIGN.recipe(arm)
+        stage = S.CAMPAIGN.recipe(arm, cohort_barrier=True)
         runtime = {
             "git_commit": "c" * 40,
             "archived_source": marker,
@@ -84,7 +84,12 @@ def scope_fixture(tmp_path):
             "status": "success",
             "source_fingerprint": fingerprint,
             "workload_identity": {"sha256": "b" * 64},
-            "settings": {"model": "/models/qwen", "input_lens": [16384]},
+            "settings": {
+                "model": "/models/qwen",
+                "input_lens": [16384],
+                "xm_correctness_cohort_barrier": True,
+                "xm_correctness_cohort_timeout_seconds": 30.0,
+            },
             "cases": [
                 {"arm": arm, "stage": stage, "status": "success", "returncode": 0}
             ],
@@ -211,6 +216,9 @@ def scope_fixture(tmp_path):
             "server_command": [
                 "--capture-range=cudaProfilerApi",
                 "--cuda-graph-trace=node",
+                "--xm-correctness-cohort-barrier",
+                "--xm-correctness-cohort-timeout-seconds",
+                "30.0",
                 "--hisparse-config",
                 json.dumps(stage["variants"]["cpu"]["hisparse_config"]),
             ],
@@ -461,3 +469,83 @@ def test_rejected_cli_scope_emits_failure_and_never_pass(scope_fixture, tmp_path
     report = S.read(output)
     assert report["status"] == "failed_scope_verification"
     assert report["actual_decode_scope_verified"] is False
+
+
+@pytest.mark.parametrize(
+    "mutation",
+    [
+        "proof_false",
+        "proof_missing",
+        "proof_integer",
+        "proof_timeout_wrong",
+        "proof_timeout_missing",
+        "native_false",
+        "receipt_false",
+        "case_false",
+        "profile_false",
+        "all_false",
+        "command_missing",
+        "command_duplicate",
+        "timeout_wrong",
+        "timeout_missing_value",
+    ],
+)
+def test_cohort_proof_stage_and_actual_command_must_agree(scope_fixture, mutation):
+    args = scope_fixture()
+    profile = S.read(args["profile_path"])
+    proof = S.read(args["correctness_campaign"])
+    receipt = S.read(args["acceptance"])
+    native = S.read(args["native_correctness"])
+    if mutation == "proof_false":
+        proof["settings"]["xm_correctness_cohort_barrier"] = False
+    elif mutation == "proof_missing":
+        del proof["settings"]["xm_correctness_cohort_barrier"]
+    elif mutation == "proof_integer":
+        proof["settings"]["xm_correctness_cohort_barrier"] = 1
+    elif mutation == "proof_timeout_wrong":
+        proof["settings"]["xm_correctness_cohort_timeout_seconds"] = 60.0
+    elif mutation == "proof_timeout_missing":
+        del proof["settings"]["xm_correctness_cohort_timeout_seconds"]
+    elif mutation == "native_false":
+        native["stage"]["server_options"]["xm_correctness_cohort_barrier"] = False
+    elif mutation == "receipt_false":
+        receipt["stage"]["server_options"]["xm_correctness_cohort_barrier"] = False
+    elif mutation == "case_false":
+        proof["cases"][0]["stage"]["server_options"][
+            "xm_correctness_cohort_barrier"
+        ] = False
+    elif mutation == "profile_false":
+        profile["stage"]["server_options"]["xm_correctness_cohort_barrier"] = False
+    elif mutation == "all_false":
+        stage = S.CAMPAIGN.recipe("fused", cohort_barrier=False)
+        proof["settings"]["xm_correctness_cohort_barrier"] = False
+        proof["cases"][0]["stage"] = stage
+        native["stage"] = stage
+        receipt["stage"] = stage
+        receipt["steps"][0]["expected_model_stage"] = stage
+        profile["stage"] = stage
+    elif mutation == "command_missing":
+        profile["server_command"].remove("--xm-correctness-cohort-barrier")
+    elif mutation == "command_duplicate":
+        profile["server_command"].append("--xm-correctness-cohort-barrier")
+    elif mutation == "timeout_wrong":
+        index = profile["server_command"].index(
+            "--xm-correctness-cohort-timeout-seconds"
+        )
+        profile["server_command"][index + 1] = "60.0"
+    elif mutation == "timeout_missing_value":
+        index = profile["server_command"].index(
+            "--xm-correctness-cohort-timeout-seconds"
+        )
+        profile["server_command"] = profile["server_command"][: index + 1]
+    write(args["correctness_campaign"], proof)
+    write(args["native_correctness"], native)
+    receipt["correctness_campaign"] = identity(args["correctness_campaign"])
+    write(args["acceptance"], receipt)
+    profile["acceptance"] = identity(args["acceptance"])
+    profile["correctness_artifact"] = identity(args["native_correctness"])
+    write(args["profile_path"], profile)
+    with pytest.raises(
+        ValueError, match="cohort barrier|exact arm recipe|exact successful"
+    ):
+        S.verify(**args)

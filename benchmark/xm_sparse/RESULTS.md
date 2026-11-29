@@ -7,6 +7,76 @@ and frozen LongBench-v2 document inputs. It is a Qwen adaptation: the offloaded
 index is Quest page min/max bounds, not the paper's trained DeepSeek/GLM K-index.
 There is no MPU fabric, P2P or expert-parallel performance evidence here.
 
+## Current source017 controlled B4 results
+
+The full 16K x 4 / 128-output model gate passed all six arms, CPU-DDR and
+independent HBM Quest, eager and Graph, with exact greedy tokens and zero
+selected-token logprob difference. The separate timing campaign used 512
+outputs, three paired repeats, CUDA Graph, client concurrency C4 and actual B4
+through all 511 decode forwards. It used 98,304 usable physical GPU KV slots
+(9 GiB logical KV), with actual GPU buffers allocating 9.005859 GiB after
+64-token page padding. Ratio-8 DDR backing allocates 72.000092 GiB including
+one extra token slot. These are different padding units. This controlled cohort
+experiment retains prefill, staging, admission and synchronization effects in
+TTFT and complete HTTP gaps, including waits after the first token. Output
+throughput below includes prefill and completion, and is not decode-only
+throughput.
+
+| Arm | Complete HTTP mean TBT (ms) | TPOT (ms) | Cohort TTFT (ms) | Complete output (tokens/s) |
+|---|---:|---:|---:|---:|
+| baseline | 22.030 | 22.030 | 2521.12 | 148.43 |
+| fused | 25.123 | 25.123 | 2581.67 | 132.64 |
+| bounds-on-demand | 25.352 | 25.352 | 2529.46 | 132.08 |
+| bounds-prefetch | 23.760 | 23.760 | 2530.38 | 139.40 |
+| combined | 27.027 | 27.027 | 2593.97 | 124.69 |
+| combined-protected | 27.149 | 27.149 | 2526.13 | 124.73 |
+
+- Fused versus baseline: complete HTTP mean TBT increased 14.04%; the paired
+  reduction 95% interval is [-15.11%, -12.97%]. Fusion saves named HBM storage
+  but does not improve latency at this tested context/batch.
+- Lookahead versus on-demand: mean TBT decreased 6.28%, interval
+  [5.36%, 7.20%]. This isolates cross-layer overlap under the same GPU-initiated
+  copy mechanism. The offloaded lookahead path still trails resident bounds.
+- Combined versus baseline: mean TBT increased 22.68%, interval
+  [-24.45%, -20.92%]. The checkpoint's added effect remains unresolved:
+  reduction -0.45%, interval [-1.41%, 0.50%], with no EP-traffic experiment.
+
+All 18 raw HTTP samples were replayed, including the four complete 512-token
+streams per run, singleton token frames and generated texts. The independent
+canonical analysis SHA256 is
+`f4b81786074e109d899da37aa2c00bdc7fdfca46ae9f5e16326ac2dff62c1f22`;
+complete HTTP paired-effects SHA256 is
+`fbe45e22d7260c87a34417838742ce263b82711f5888521209f940f4011510a2`.
+Intervals use three paired-repeat percentages, df=2; token intervals are not
+independent repeats. These are source017 B4 results, separate from the older
+source006 B1 measurements below. No larger-batch or capacity benefit follows
+from the latency measurements or saved allocation bytes.
+
+The separate matched stable windows retain 502 scheduler launch intervals per
+run after edge trimming. Their mean gaps are 19.031 / 22.113 / 22.320 / 20.731 /
+23.922 / 24.125 ms in the table's arm order. Fusion increases this gap by
+16.19%; lookahead reduces it by 7.12% versus on-demand. These are sustained
+same-batch/cohort costs, including scheduling and device waits, and are
+different from full-request HTTP TBT or individual kernel durations.
+
+The three repeats per arm have identical alias-deduplicated named inventories
+before and after their requests. Under this B4 allocation, storage deltas are:
+
+| Path versus baseline | Named cache/backend HBM reduction (MiB) | Added DDR summary backing (MiB) |
+|---|---:|---:|
+| fused | 382.859371 | 0 |
+| summary offload, on-demand or lookahead | 95.234264 | 99.375000 |
+| fused plus summary offload | 478.093636 | 99.375000 |
+
+The original backend workspace is 384 MiB. The B4 fused output and split
+workspace total 1.046875 MiB, with its 98,308-byte plan counted only once in
+the cache inventory. Offloaded bounds retain 4.140625 MiB of layer staging
+plus running/control state. Named inventory excludes model weights,
+activations, private Graph/driver allocations and NVML process-total sampling.
+Idle allocator allocated/reserved snapshots are retained separately and are
+not a complete phase-by-phase memory attribution. The larger B4 summary delta
+must not be confused with the older B1 delta below.
+
 ## Mechanisms and attribution
 
 Six arms separately enable fused retrieval/attention, summary offload, cross-layer
@@ -129,13 +199,62 @@ was restored and every payload size and SHA256 verified. Its SHA256 is
 `f036e4409a3b35a4415f0572b73fea897947e05f39739312e102f085554d10ad`;
 the independent full raw/cohort/cross-arm acceptance SHA256 is
 `fdf607609871d9eeb69cc2656a25c0597e98b82e203b1eb25941a5210be5c1fc`.
-This establishes the declared 16K x 4 / 128-output model gate. The mixed
-16K/32K B2 campaign is now running with an explicit 65,536-slot physical pool;
-full 32K B4 and source017 performance/capacity remain pending.
+This establishes the declared 16K x 4 / 128-output model gate.
+
+The separate source017 controlled timing campaign completed all 18 native runs:
+six arms, three repetitions, 16K input, client concurrency C4, actual B4,
+512 output tokens, a 98,304-slot physical pool, ratio 8 and CUDA Graph.
+The external watcher verified 511 complete, synchronized B4 decode forwards
+per run, starting at ordinal 1. The 290-payload archive was restored to D and
+every size and SHA256 verified; its SHA256 is
+`90e518a0798baa7e14c12960718970b260fbfed0867657e4ace3d2d61fa3761b`.
+Full HTTP paired-repeat replay and independent canonical analysis passed.
+This timing experiment does not extend the 128-output selected-token logprob
+proof to 512 outputs. Source006 B1 measurements remain historical results and
+must not be relabelled as source017 B4 performance.
+
+The mixed 16K/32K B2 campaign failed its 32K retract invariance check with a
+65,536-slot physical pool. A separate original-baseline diagnostic reproduced
+the fused path's selected-token logprob difference of 0.0695258975 at
+zero-based output index 90, above the unchanged 0.02 threshold. All 128 greedy
+tokens matched. Original baseline and fused outputs/logprobs were exactly equal
+to each other, including the recovered request; a fresh post-recovery request
+also matched its uninterrupted reference. These observations do not pass the
+failed invariance gate or prove full 32K B4 correctness.
+
+The retained trace has a 32,768-token dense prefill, two sparse decode forwards,
+then a 32,771-token dense re-prefill and 124 sparse decode forwards. Three
+generated tokens were retained, including the prefill-generated first token.
+The original lifecycle package did not save the actual submitted prompt IDs.
+The new diagnostic saved those IDs before submission and compared the
+recovered tail with a fresh original-baseline run using the identical
+recomputed prompt plus three retained tokens. Both baseline and fused paths
+matched all 125 tail token IDs and selected-token logprobs exactly, including
+the first output generated by the 32,771-token dense re-prefill. The fresh
+reference used original FlashInfer attention, CPU-DDR KV and resident Quest
+bounds; its trace had 124 subsequent sparse decode forwards at actual B1.
+The independent raw audit did not import the protocol's result calculator.
+
+This establishes same-history path equivalence only. The original
+uninterrupted-to-retracted invariance check still fails at index 90 in both
+paths. The new experiment does not pass full 32K model, performance or capacity
+gates. The 2,046-payload archive SHA256 is
+`7d2bc2d459e02994546a1af075250b11d16cbd16f918878a5e384abbd9a4d0a6`;
+independent actual raw audit SHA256 is
+`0619aec6770d5c34026e5f7c8684649b2034f3020cd4c7b83d771b914de68c57`.
+Every payload size/SHA256, the 1,973-file POSIX-ordered source fingerprint,
+ten dependencies and raw replay passed after restoration to D. The earlier
+Windows path-sort verification failure remains recorded separately.
+
+Full 32K B4, maximum concurrency and capacity-benefit measurements remain
+unestablished. Independent source017 B4 Nsight captures are running with
+the unchanged correctness-proof pool of 67,072 slots and 256 outputs; they are
+separate diagnostic samples from the 98,304-slot / 512-output timing campaign.
 Kernel snapshots, native instructions and synthetic batch tests do not prove
 full greedy generation at other declared contexts/batches.
 Subsequent measurements must retain the exact greedy-token
 and 0.02 logprob gate, record actual batch/cohort and separate source revisions.
-Controlled cohort TTFT includes the prefill/staging barrier; capacity scans
-use ordinary NoPD admission with the barrier off. Subtracting prefill time
-does not remove admission, queue or cold-prefill memory effects.
+Controlled-cohort TTFT and complete HTTP gaps retain prefill, staging,
+admission and synchronization effects; capacity scans use ordinary NoPD
+admission with the barrier off. Subtracting prefill time does not remove
+admission, queue or cold-prefill memory effects.

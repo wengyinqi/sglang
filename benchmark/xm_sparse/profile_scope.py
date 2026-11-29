@@ -315,8 +315,26 @@ def verify_provenance(
     arm = stage.get("xm_adaptation", {}).get("arm")
     require(arm in CAMPAIGN.ARMS, "Missing known XM adaptation arm")
     config = stage.get("variants", {}).get("cpu", {}).get("hisparse_config", {})
+    require(
+        proof.get("settings", {}).get("xm_correctness_cohort_barrier") is True
+        and proof.get("settings", {}).get("xm_correctness_cohort_timeout_seconds")
+        == CAMPAIGN.COHORT_TIMEOUT_SECONDS,
+        "Actual correctness proof lacks the controlled cohort barrier/timeout",
+    )
+    command = profile.get("server_command", [])
+    require(
+        isinstance(command, list)
+        and command.count("--xm-correctness-cohort-barrier") == 1
+        and command.count("--xm-correctness-cohort-timeout-seconds") == 1
+        and command.index("--xm-correctness-cohort-timeout-seconds") + 1 < len(command)
+        and command[command.index("--xm-correctness-cohort-timeout-seconds") + 1]
+        == str(CAMPAIGN.COHORT_TIMEOUT_SECONDS),
+        "Executed profile command differs from the proven cohort barrier",
+    )
     expected_stage = CAMPAIGN.recipe(
-        arm, budget=config.get("xm_cache_hbm_budget_bytes")
+        arm,
+        budget=config.get("xm_cache_hbm_budget_bytes"),
+        cohort_barrier=True,
     )
     require(
         stage == expected_stage
@@ -433,6 +451,7 @@ def verify_provenance(
         "native_correctness_sha256": sha(native_path),
         "acceptance_sha256": sha(acceptance_path),
         "archive_marker_sha256": sha(marker_path),
+        "xm_correctness_cohort_barrier": True,
         "scope": "One archived core fingerprint and exact Qwen/Quest arm; real CPU/HBM eager/Graph correctness and lifecycle receipts revalidated",
     }
 
