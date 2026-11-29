@@ -1,0 +1,144 @@
+{
+  "kind": "immutable_source017_control_tool_delivery",
+  "model_runtime": {
+    "source017_commit": "3ca21f0089b30e13b254491f2b086f073ad11f10",
+    "source_archive_SHA": "0398ab41b5220aa08fc083a3668541483bd967638270cea31e06cd45a9368e84",
+    "source_python_core": {
+      "files": 1973,
+      "sha256": "d763476a8bc735c8197a9c0208a49493e0c4a66eb9c34974b46ccd5615fcade0"
+    },
+    "source_benchmark_core": {
+      "files": 174,
+      "sha256": "3564e58dcd85ffbf8d787f7531442a42559cea5ff87a3c9f1d29d1c6295508d2"
+    }
+  },
+  "files": [
+    {
+      "path": "benchmark/xm_sparse/source017_controls/pressure_stream_numeric034.py",
+      "bytes": 33883,
+      "sha256": "1925a74fcdee8e1beeb2924acbfa04f98788c88ca6191e96151b2837fab5951a"
+    },
+    {
+      "path": "benchmark/xm_sparse/source017_controls/pressure_native_bench_entry034.py",
+      "bytes": 11749,
+      "sha256": "27ff62891614c0da0321854c4374dc8f7ecdd950bc49d8f3570de49b1c7d686e"
+    },
+    {
+      "path": "benchmark/xm_sparse/source017_controls/test_pressure_stream_numeric034.py",
+      "bytes": 31286,
+      "sha256": "21e7f7c97c84752af3ce950bcccaac9abe110eb5f4d639e97ef93b828882ad79"
+    },
+    {
+      "path": "benchmark/xm_sparse/source017_controls/pressure_native_output_binding029.py",
+      "bytes": 12066,
+      "sha256": "2a0b583257b0b7518e629180b218b3b19dba73f98cace6af95d9ad75afb717f3"
+    },
+    {
+      "path": "benchmark/xm_sparse/source017_controls/test_pressure_native_output_binding029.py",
+      "bytes": 8512,
+      "sha256": "b810951f201fe86bc875a9e85918e755f2f16e7421a1b00d3682b8468ae5fa1c"
+    },
+    {
+      "path": "benchmark/xm_sparse/source017_controls/test_pressure_independent_full512_cpu028.py",
+      "bytes": 7036,
+      "sha256": "65aa8519a0b9876e5562a555ce2d2e494c4d0396907f61472b13a7f508949686"
+    },
+    {
+      "path": "benchmark/xm_sparse/source017_controls/source017_owned_teardown043.py",
+      "bytes": 22599,
+      "sha256": "a78b85a9a5abdf40a1570c7be3269df706c99fe4b228adcc50810cb89c2916fc"
+    },
+    {
+      "path": "benchmark/xm_sparse/source017_controls/test_source017_owned_teardown043.py",
+      "bytes": 17874,
+      "sha256": "d2d42785df1d1370e32d7db1a2f58294fa0fc733d36bce31b6b103d44cc2c8e1"
+    },
+    {
+      "path": "benchmark/xm_sparse/source017_controls/source017_R14_QKV037_owner043.py",
+      "bytes": 34067,
+      "sha256": "61ce653ccfd5651a5977baa9d8a0ed597e92cd2295691d3b6ce458503778918e"
+    },
+    {
+      "path": "benchmark/xm_sparse/source017_controls/test_source017_R14_QKV037_owner043.py",
+      "bytes": 17482,
+      "sha256": "27ce87ad0cb736f7b04657cb7283edd4d43801e141aea36b64c0514ecdd1e4c6"
+    },
+    {
+      "path": "benchmark/xm_sparse/source017_controls/source017_teardown043_real_proc_smoke044.py",
+      "bytes": 13333,
+      "sha256": "a19a01771c76e4661ee4c3edf30615040eefdee8d05362f81f51128c0a8b2e15"
+    },
+    {
+      "path": "benchmark/xm_sparse/source017_controls/test_source017_teardown043_real_proc_smoke044.py",
+      "bytes": 1473,
+      "sha256": "d0926a8eb9963825aeae7d6a06bcddce3e4a9274636017faf6b4de7becb68d23"
+    },
+    {
+      "path": "benchmark/xm_sparse/source017_controls/source017_named8g_pressure052.py",
+      "bytes": 46346,
+      "sha256": "4b1adbede98ee4059c107e8f5a6f936211c94530013aca6d857ca93b96da16fa"
+    },
+    {
+      "path": "benchmark/xm_sparse/source017_controls/test_source017_named8g_pressure052.py",
+      "bytes": 20308,
+      "sha256": "196f584ab995cf02007c3e3ceaa497e8b12972c64bad0ea3fc905a86ee14424a"
+    },
+    {
+      "path": "benchmark/xm_sparse/source017_controls/test_source017_named8g_pressure052_capture053.py",
+      "bytes": 9558,
+      "sha256": "a71f6fbd29e21c847410a4737172cf319438e585a5ddab91ddb112837cb2c212"
+    },
+    {
+      "path": "benchmark/xm_sparse/source017_controls/source017_named8g_pressure041.py",
+      "bytes": 42352,
+      "sha256": "1485edb71b7e9d19512db0a432a83ec289b4b7f9a72d7c13475b80f729cb8c63"
+    },
+    {
+      "path": "benchmark/xm_sparse/source017_controls/test_source017_named8g_pressure041.py",
+      "bytes": 20308,
+      "sha256": "c8b2cf38793fdfdc90473396e3ddd0a9d508a60d5906b9af58ed2aedcd1f12ac"
+    },
+    {
+      "path": "benchmark/xm_sparse/source017_controls/source017_R14_QKV037_owner039.py",
+      "bytes": 25167,
+      "sha256": "56a29328fb977ba9579ac4d851a3ef2e23bf5d0316d6e5cdeab58fbfccc69299"
+    },
+    {
+      "path": "benchmark/xm_sparse/source017_controls/source017_numa_preflight.py",
+      "bytes": 9338,
+      "sha256": "748d39984d7a2e5e16b944475bd33cb9ebc4f8ef57fe847f2208f1f0fadbb5fa"
+    }
+  ],
+  "active_pressure_entry": "source017_named8g_pressure052.py",
+  "historical_do_not_execute": [
+    "source017_named8g_pressure041.py",
+    "source017_R14_QKV037_owner039.py"
+  ],
+  "scope": "Frozen tool bytes only. External source/data/CPU receipts and exact reviewed GPU plan are required. This manifest proves no model, pressure, capacity or performance outcome.",
+  "line_endings": "Preserve bytes via controls/.gitattributes -text",
+  "actual_CPU_scopes": {
+    "pressure034_binding029_Linux": 43,
+    "owned_teardown043_Linux": 31,
+    "pressure052_Windows": 36,
+    "pressure052_Linux": 36,
+    "pressure052_Linux_subtests": 20
+  },
+  "CPU_evidence": [
+    {
+      "receipt": "source017-pressure034-029-Linux-CPU-custody032.json",
+      "sha256": "8cc1a10fbf5cf952cb13f8160c830c9034456da22dce167203579f7d7bf4aa33"
+    },
+    {
+      "receipt": "source017-owned-teardown043-Linux-CPU-custody044.json",
+      "sha256": "b30e50f2c488f650f6af0a43c18971c041f9a33410109ed2d79ae5ba90dec756"
+    },
+    {
+      "receipt": "source017-named8GiB-pressure052-Linux-CPU-custody055.json",
+      "sha256": "fe7eab85866b32ad9d1a2b27abe83d7260eba930b19f4d411642bb4e6bf58ac9"
+    },
+    {
+      "receipt": "source017-named8GiB-pressure052-Linux-CPU-D-custody056.json",
+      "sha256": "ff37cb6cea4d07a854ffbf6eb217690f4b58fa4e673e3bdea6aa4bc6de7629db"
+    }
+  ]
+}

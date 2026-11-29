@@ -321,6 +321,43 @@ unestablished. The next capacity controls use the passed 16K scenario and
 explicitly distinguish a named cache-plus-backend 8 GiB budget from total
 GPU memory. Per-forward actual Graph outcomes and complete pressure-run
 token/logprob evidence are required before admitting a capacity result.
+
+The first full R14/B14 capacity-control attempt (external owner039) failed
+before its baseline Graph server could start: the fresh NUMA0 estimate was
+50,208,985,088 bytes, below the unchanged 90,200,604,672-byte minimum. Its
+baseline eager group completed the original three 512-output rounds and
+lifecycle checks, with exact self-reference and slot-reuse comparisons.
+It supplied no completed cross-arm comparison, local-HBM tensor replay or
+capacity result. The failure-time process census was not captured; the
+memory recovery after whole-container exit does not identify a specific
+residual process or prove a leak. The failed original manifests and raw
+evidence remain retained. All 2,389 restored payload sizes/SHA256 values
+were checked, and an independent raw review covered 4,777 native forwards,
+the eight saved QKV snapshots and their RID/ordinal bindings.
+
+A separate external owner043 preserves source017, every original numerical
+and cohort gate, and the NUMA budget. It records start-time process ownership,
+calls the original stop routine once, then waits for owned non-zombie
+descendants to exit, the GPU to become empty and the original NUMA capacity
+gate to pass. Its 31 Linux CPU checks include two real small process-group
+cases; their GPU query was explicitly mocked, so these tests do not prove
+model-memory release. A fresh R14/B14 six-mode run is in progress; no new
+control success is claimed here.
+
+The independently frozen pressure client/output binding passed 43 Linux CPU
+tests, and the initial calibration/orchestration runner passed 27 Linux CPU
+tests with independent D byte custody. These checks validate tooling only.
+The active runner052 fixes a subsequently found start-proof capture/persistence
+cleanup gap in the retained historical runner041. It passed 36 Windows and
+36 Linux CPU methods, with independent D byte custody; the numerical, Graph,
+budget and ordinary NoPD gates are unchanged.
+Pressure runs remain gated on the complete R14 control, independent raw and
+same-QKV audits, final orchestration review and the exact frozen launch plan.
+The configured cache budget will be 8 GiB minus the control's measured
+maximum backend allocation. Each observed point must separately satisfy
+cache, backend and total limits; this is an observed registered-owner budget,
+not an active-phase peak or a whole-GPU/NVML memory limit.
+
 Kernel snapshots, native instructions and synthetic batch tests do not prove
 full greedy generation at other declared contexts/batches.
 Subsequent measurements must retain the exact greedy-token

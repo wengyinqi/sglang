@@ -65,3 +65,47 @@ fixture has SHA256
 `483fbc31b760fba35cbdaecd09b0303cf4affe50c35f076def9d48764eaebeb9`.
 The external observer activation and required runtime path are recorded in
 `graph_observer031/identity.json`; its source must remain read-only.
+
+`source017_R14_QKV037_owner043.py` is the frozen deployment wrapper for the
+fresh R14 control. It records the original Popen, PID, process group, session
+and start time, then uses `source017_owned_teardown043.py` after the original
+stop routine. Completion requires every owned non-zombie process to exit,
+an actual empty-GPU observation and the unchanged NUMA capacity gate within
+the acceptance deadline. Its Linux suite contains 29 mocks and two real
+small process-group cases; the latter explicitly mock the GPU query. The
+retained parent owner039 is a provenance dependency from a failed attempt,
+not an alternative execution entry point. Owner043 has fixed task paths and
+hash-bound authorization receipts; it is not a portable general launcher.
+
+The active pressure entry point is `source017_named8g_pressure052.py`.
+`source017_named8g_pressure041.py` and its tests are immutable historical
+copies; do not execute 041. Version052 adds immediate owned cleanup if
+start-proof capture or persistence fails. It rechecks the just-created
+identity, calls the original stop at most once, preserves the failure and
+halts the queue. Unverified process ownership never authorizes a signal.
+The original budget, Graph, numerical and ordinary NoPD admission gates
+remain unchanged. Its 36 CPU tests passed on Windows and Linux, with an
+independent D byte-custody check. Complete model/capacity gates and the exact
+reviewed launch plan remain separate prerequisites.
+
+`pressure_stream_numeric034.py`, `pressure_native_bench_entry034.py` and
+`pressure_native_output_binding029.py` preserve every raw SSE record, full
+generated IDs/logprobs, request IDs, monotonic clocks and the original native
+benchmark output. Their 43 Linux CPU tests passed. A pressure point still
+needs full 512-output comparison to the same-R original FlashInfer reference,
+per-forward actual batch/Graph evidence and independent raw review. C is
+client concurrency; actual decode B comes from the scheduler trace. The
+8 GiB ceiling covers registered cache and backend owners at observed idle
+points, with cache budget calibrated from the control's measured backend;
+it is not whole-GPU memory or an active-phase peak.
+
+Frozen tests require their original staged evidence layout. Place the helper
+files one directory below an evidence root containing `source-xm-017.tar.gz`,
+`pressure034-nativebinding029-CPU-tool-freeze032.json`, the original Linux43
+receipt and `frozen-xm-qwen-workload-001/raw/` with the workload manifest and
+16K/32K input files. The frozen 052 tests retain the same fixture layout as
+041. For the pressure client's native-source AST check, set
+`XM_PRESSURE_NATIVE_BENCH_SOURCE` to archived source017's
+`python/sglang/bench_serving.py`. Large source archives, workload evidence and
+model weights are external assets; copying these tools into a checkout does
+not supply those assets or establish a new GPU result.
