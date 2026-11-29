@@ -107,12 +107,33 @@
       "path": "benchmark/xm_sparse/source017_controls/source017_numa_preflight.py",
       "bytes": 9338,
       "sha256": "748d39984d7a2e5e16b944475bd33cb9ebc4f8ef57fe847f2208f1f0fadbb5fa"
+    },
+    {
+      "path": "benchmark/xm_sparse/source017_controls/source017_named8g_pressure060.py",
+      "bytes": 51019,
+      "sha256": "cf5268fed34aac1613876c836c456cfc9f1fb201db893b50d8d8958bf02f81d3"
+    },
+    {
+      "path": "benchmark/xm_sparse/source017_controls/test_source017_named8g_pressure060.py",
+      "bytes": 20308,
+      "sha256": "5e1ec3b7879ee4263f99d09bbfdd7b48b898672f40986a1bee25b2842b9b22cc"
+    },
+    {
+      "path": "benchmark/xm_sparse/source017_controls/test_source017_named8g_pressure060_capture.py",
+      "bytes": 9558,
+      "sha256": "ef054582c3eb5a7daf9ab5203dc5221efef29410c4b22a1861dfed2cad1231be"
+    },
+    {
+      "path": "benchmark/xm_sparse/source017_controls/test_source017_named8g_pressure060_startup.py",
+      "bytes": 7991,
+      "sha256": "5dbeec4ea25dd76654394a6b11e578fdc55f1f1980537043d8d0d12eda86c579"
     }
   ],
-  "active_pressure_entry": "source017_named8g_pressure052.py",
+  "active_pressure_entry": "source017_named8g_pressure060.py",
   "historical_do_not_execute": [
     "source017_named8g_pressure041.py",
-    "source017_R14_QKV037_owner039.py"
+    "source017_R14_QKV037_owner039.py",
+    "source017_named8g_pressure052.py"
   ],
   "scope": "Frozen tool bytes only. External source/data/CPU receipts and exact reviewed GPU plan are required. This manifest proves no model, pressure, capacity or performance outcome.",
   "line_endings": "Preserve bytes via controls/.gitattributes -text",
@@ -121,7 +142,9 @@
     "owned_teardown043_Linux": 31,
     "pressure052_Windows": 36,
     "pressure052_Linux": 36,
-    "pressure052_Linux_subtests": 20
+    "pressure052_Linux_subtests": 20,
+    "pressure060_Windows": 45,
+    "pressure060_Linux": 45
   },
   "CPU_evidence": [
     {
@@ -139,6 +162,14 @@
     {
       "receipt": "source017-named8GiB-pressure052-Linux-CPU-D-custody056.json",
       "sha256": "ff37cb6cea4d07a854ffbf6eb217690f4b58fa4e673e3bdea6aa4bc6de7629db"
+    },
+    {
+      "receipt": "source017-named8GiB-pressure060-Linux-CPU-custody062.json",
+      "sha256": "3d809a74502d382b9fa1a34a6b5d16b1029017081cf985ff279914cea6f9772a"
+    },
+    {
+      "receipt": "source017-named8GiB-pressure060-Linux-CPU-D-custody063.json",
+      "sha256": "1493157bde96b7a33b7bbc85df729266abc7bf9e43471f44d69ea316211334b8"
     }
   ]
 }

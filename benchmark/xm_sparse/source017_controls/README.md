@@ -77,16 +77,22 @@ retained parent owner039 is a provenance dependency from a failed attempt,
 not an alternative execution entry point. Owner043 has fixed task paths and
 hash-bound authorization receipts; it is not a portable general launcher.
 
-The active pressure entry point is `source017_named8g_pressure052.py`.
-`source017_named8g_pressure041.py` and its tests are immutable historical
-copies; do not execute 041. Version052 adds immediate owned cleanup if
+The active pressure entry point is `source017_named8g_pressure060.py`.
+`source017_named8g_pressure041.py` and `source017_named8g_pressure052.py`,
+with their tests, are immutable historical copies; do not execute them.
+Version052 adds immediate owned cleanup if
 start-proof capture or persistence fails. It rechecks the just-created
 identity, calls the original stop at most once, preserves the failure and
 halts the queue. Unverified process ownership never authorizes a signal.
 The original budget, Graph, numerical and ordinary NoPD admission gates
 remain unchanged. Its 36 CPU tests passed on Windows and Linux, with an
 independent D byte-custody check. Complete model/capacity gates and the exact
-reviewed launch plan remain separate prerequisites.
+reviewed launch plan remain separate prerequisites. Version060 also binds
+the default server startup: its unique I6/O8 warmup and I1/O1 health request
+must finish before every pressure forward. Their full native rows remain
+recorded and are excluded from pressure counts and timings. All other
+foreign, mixed or late requests are rejected. The 060 suite passed 45 CPU
+tests on Windows and Linux, with independent D byte custody.
 
 `pressure_stream_numeric034.py`, `pressure_native_bench_entry034.py` and
 `pressure_native_output_binding029.py` preserve every raw SSE record, full
@@ -103,8 +109,10 @@ Frozen tests require their original staged evidence layout. Place the helper
 files one directory below an evidence root containing `source-xm-017.tar.gz`,
 `pressure034-nativebinding029-CPU-tool-freeze032.json`, the original Linux43
 receipt and `frozen-xm-qwen-workload-001/raw/` with the workload manifest and
-16K/32K input files. The frozen 052 tests retain the same fixture layout as
-041. For the pressure client's native-source AST check, set
+16K/32K input files. The frozen 052 and 060 tests retain the same fixture
+layout as 041. The 060 startup tests additionally require the preserved
+`source017-pressure052-readiness-negative060.json` and its bound real trace
+fixture. For the pressure client's native-source AST check, set
 `XM_PRESSURE_NATIVE_BENCH_SOURCE` to archived source017's
 `python/sglang/bench_serving.py`. Large source archives, workload evidence and
 model weights are external assets; copying these tools into a checkout does

@@ -341,16 +341,24 @@ calls the original stop routine once, then waits for owned non-zombie
 descendants to exit, the GPU to become empty and the original NUMA capacity
 gate to pass. Its 31 Linux CPU checks include two real small process-group
 cases; their GPU query was explicitly mocked, so these tests do not prove
-model-memory release. A fresh R14/B14 six-mode run is in progress; no new
-control success is claimed here.
+model-memory release. A fresh R14/B14 six-mode run completed the original
+033/036 gates and its twelve comparisons; independent restored raw review
+and same-QKV tensor replay remain pending. These producer results are not
+substituted for independent acceptance or a capacity measurement.
 
 The independently frozen pressure client/output binding passed 43 Linux CPU
 tests, and the initial calibration/orchestration runner passed 27 Linux CPU
 tests with independent D byte custody. These checks validate tooling only.
-The active runner052 fixes a subsequently found start-proof capture/persistence
+Runner052 fixes a subsequently found start-proof capture/persistence
 cleanup gap in the retained historical runner041. It passed 36 Windows and
 36 Linux CPU methods, with independent D byte custody; the numerical, Graph,
-budget and ordinary NoPD gates are unchanged.
+budget and ordinary NoPD gates are unchanged. A separate startup trace
+mismatch was then reproduced: the default server's I6/O8 warmup and I1/O1
+health forwards were rejected as foreign by 052. The active runner060
+preserves and separately validates those startup rows before all pressure
+forwards, without including them in C*511 counts or timings. It passed 45
+Windows and 45 Linux CPU methods with independent D custody. Historical
+041/052 bytes and their failure evidence remain retained.
 Pressure runs remain gated on the complete R14 control, independent raw and
 same-QKV audits, final orchestration review and the exact frozen launch plan.
 The configured cache budget will be 8 GiB minus the control's measured
