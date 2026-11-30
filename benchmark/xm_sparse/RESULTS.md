@@ -347,9 +347,16 @@ all six modes, eighteen rounds, twelve comparisons, complete 14-by-512
 generated IDs and finite logprobs, slot reuse, lifecycle faults, Graph/native
 joins, six owned teardowns and eight QKV captures. All cross-arm greedy IDs
 matched, with maximum selected-token logprob error zero. The restored
-2,658-file package also passed size/SHA256 custody. The separate strict
-same-QKV attention tensor replay remains pending; this control is not a
-capacity or performance measurement.
+2,658-file package also passed size/SHA256 custody. Independent review078
+then accepted the separate eight-snapshot same-QKV replay: all five
+FI/MMA/hot/mapped eager-and-Graph comparisons were bitwise equal, with zero
+unequal elements, maximum error and RMS error. K/V refill and Graph address
+stability checks also passed. The original replay exit code was zero and
+source/capture/tool bytes matched before and after. Docker create/start/die/
+destroy events and empty-GPU observations were retained; its short-lived
+container's live inspect was missed and remains explicitly unavailable.
+This is a local-attention supplement, not complete large-batch HBM model
+generation, capacity, performance or MPU/P2P proof.
 
 The independently frozen pressure client/output binding passed 43 Linux CPU
 tests, and the initial calibration/orchestration runner passed 27 Linux CPU
@@ -359,7 +366,7 @@ cleanup gap in the retained historical runner041. It passed 36 Windows and
 36 Linux CPU methods, with independent D byte custody; the numerical, Graph,
 budget and ordinary NoPD gates are unchanged. A separate startup trace
 mismatch was then reproduced: the default server's I6/O8 warmup and I1/O1
-health forwards were rejected as foreign by 052. The active runner060
+health forwards were rejected as foreign by 052. The frozen runner060
 preserves and separately validates those startup rows before all pressure
 forwards, without including them in C*511 counts or timings. It passed 45
 Windows and 45 Linux CPU methods with independent D custody. Historical
@@ -372,10 +379,29 @@ process ownership and immutable source/tool provenance; CPU fixtures cannot
 be submitted as measured data. No capacity point has yet been accepted.
 Pressure runs remain gated on the complete R14 control, independent raw and
 same-QKV audits, final orchestration review and the exact frozen launch plan.
-The configured cache budget will be 8 GiB minus the control's measured
+The configured cache budget is 8 GiB minus the control's measured
 maximum backend allocation. Each observed point must separately satisfy
 cache, backend and total limits; this is an observed registered-owner budget,
 not an active-phase peak or a whole-GPU/NVML memory limit.
+
+The first actual pressure060 launch failed before the benchmark client. Its
+fused path allocated 8,588,468,494 cache bytes and 3,842,048 backend bytes,
+exceeding the unchanged 8 GiB total by 2,375,950 bytes (about 2.266 MiB).
+Backend allocation matched the control. The independently reproduced cause
+was an additional 64-token KV padding page not fully reserved by the automatic
+capacity estimate. The original failed point and the eight unstarted points
+remain unavailable as performance or capacity data. Independent review084
+accepted the failure's raw custody, ownership, NUMA and source postconditions;
+it did not accept a capacity point.
+
+The new external physical-cap path keeps source017 and every original budget
+and numerical gate. Candidate physical KV limits are 79,104 slots for baseline,
+83,136 for fused and 86,720 for combined. These are predictions until fresh
+three-arm initialization/health allocations pass actual-cap and complete idle
+memory checks. Allocation-only runs contain no benchmark workload and cannot
+establish request capacity or throughput. The new raw reviewer also handles
+the original compact ownership probe separately from its full group member;
+the historical 042 v2 reviewer cannot accept that actual schema unchanged.
 
 Kernel snapshots, native instructions and synthetic batch tests do not prove
 full greedy generation at other declared contexts/batches.
