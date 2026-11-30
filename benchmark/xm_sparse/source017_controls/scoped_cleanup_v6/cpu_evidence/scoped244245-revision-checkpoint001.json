@@ -1,0 +1,57 @@
+{
+  "kind": "scoped244245_runtime_argv_semantics_revision_checkpoint_v1",
+  "status": "frozen_actual_Linux_CPU_ready",
+  "reviewer244": {
+    "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\source017_scoped_cleanup_controlled_review244.py",
+    "bytes": 47313,
+    "sha256": "554381222896aa8c17ffb9063322bf5910b7dbd3796cd8133fb9b31f9ba4d691"
+  },
+  "builder245": {
+    "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\source017_scoped_cleanup_request_builder245.py",
+    "bytes": 8683,
+    "sha256": "67ba88ca1a75d47aa494df368f62e53c15a29bb5eacb6be2831db285ced9a55d"
+  },
+  "tests": {
+    "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\test_scoped_cleanup_review244245.py",
+    "bytes": 18212,
+    "sha256": "a98005af7cb48a38a86302e703ef20c2a56975ae6e9b404917b858d1bd803f5a"
+  },
+  "Windows_XML": {
+    "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\scoped244245-independent-Windows-CPU002\\tests.xml",
+    "bytes": 8457,
+    "sha256": "b38d7e37eeaee7ca0b7029c0c24cac4c64f0da2cf9f0f9966d573c7a01f1a3eb"
+  },
+  "Windows_test_methods_passed": 58,
+  "Windows_Linux_proc_method_skipped": 1,
+  "Windows_subtests_passed": 53,
+  "Linux_D_custody": {
+    "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\scoped244245-Linux-CPU001-custody\\D-custody001.json",
+    "bytes": 35863,
+    "sha256": "d00a06733f77bd873dbe98932cdf875cb5b735e0e555e0fc1c07ff954976ee1d"
+  },
+  "Linux_input_freeze": {
+    "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\scoped244245-Linux-CPU-input-freeze001.json",
+    "bytes": 12653,
+    "sha256": "9d3a3eb970fc4bcd26ffdeaa7c6367f677851ec9f00782c95105e09a7b4d0ff0"
+  },
+  "Linux_test_methods_passed": 59,
+  "Linux_subtests_passed": 55,
+  "old_reviewer218": {
+    "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\source017_scoped_cleanup_controlled_review218.py",
+    "bytes": 47073,
+    "sha256": "f05b24fe293d21e26c147ae44b7276f69520959e15485940ea807286ae1a5919"
+  },
+  "old_builder219": {
+    "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\source017_scoped_cleanup_request_builder219.py",
+    "bytes": 8683,
+    "sha256": "4554b0d1dabbded001cbda695fb868ffd3cf90d55c69ae7d28a7057d20ad041c"
+  },
+  "old218219_modified": false,
+  "GPU_collector227_modified": false,
+  "GPU_supervisor239_modified": false,
+  "GPU_model_rerun_required": false,
+  "GPU_execution": false,
+  "model_execution": false,
+  "fresh9_accepted": false,
+  "correction": "Python sys.argv contains script plus arguments; raw process cmdline additionally contains the interpreter. Frozen218 CPU fixture used the wrong sys.argv shape and would reject genuine227 entry.244 fixes only that schema and retains every prior original raw/numeric/Graph/staging/source/budget/deadline/NUMA/owned gate."
+}

@@ -1,0 +1,60 @@
+{
+  "kind": "scoped250_original043_prior048_reference_closure_independent003_v1",
+  "status": "passed_three_original043_files_against_out_of_band048_seal",
+  "helper": {
+    "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\review_scoped250_original043_parent.py",
+    "bytes": 3183,
+    "sha256": "d30818d54d9f713cee419ed394d1f477c2fe7dc75fbd3fb9a960560733241fb9"
+  },
+  "pinned048_seal": {
+    "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\r14q043-custody001\\raw\\source017-localQKV037-R14-B14-control043-001-seal048.json",
+    "bytes": 544762,
+    "sha256": "e3ecdab1202d26e9dd45e7489e09b8b984ac5dd73057a0e64f7b5e4e98db9b7a"
+  },
+  "old050_D_custody": {
+    "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\r14q043-custody001\\local-verification.json",
+    "bytes": 1877,
+    "sha256": "5b7c594d5a082ab8902f105cb46cceb8aef57c6d4070424710b1856390a38171"
+  },
+  "new245_request": {
+    "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\review250-002\\R14-Graph-controlled-samecap79104-repeat0-baseline-request245.json",
+    "bytes": 363812,
+    "sha256": "f5a523499233dac3ce2cd58c848b35ac12d395c4c32a45e85bb0209ece4e2a1a"
+  },
+  "additional_original_reference_files": [
+    {
+      "name": "old_reference_original_round",
+      "actual_original": {
+        "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\r14q043-custody001\\raw\\results\\localQKV037-R14-B14-control043-001\\b14-baseline\\evidence\\cpu-graph-ratio8-round0.json",
+        "bytes": 3411968,
+        "sha256": "97a0ea763948c5c1aa0be575aec466a4978b9cef68158e8b85ecee7ef02ce651"
+      },
+      "original_Linux_origin": "/results/results/localQKV037-R14-B14-control043-001/b14-baseline/evidence/cpu-graph-ratio8-round0.json",
+      "pinned048_member": "results/localQKV037-R14-B14-control043-001/b14-baseline/evidence/cpu-graph-ratio8-round0.json"
+    },
+    {
+      "name": "old_reference_before_HTTP",
+      "actual_original": {
+        "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\r14q043-custody001\\raw\\results\\localQKV037-R14-B14-control043-001\\inputs-baseline\\request-0003-beforeHTTP.json",
+        "bytes": 3073382,
+        "sha256": "575f27b0d5f715df8b8d15b4deb9e38eb0c8e60f6ea37dfc018c16145b35aaf9"
+      },
+      "original_Linux_origin": "/results/results/localQKV037-R14-B14-control043-001/inputs-baseline/request-0003-beforeHTTP.json",
+      "pinned048_member": "results/localQKV037-R14-B14-control043-001/inputs-baseline/request-0003-beforeHTTP.json"
+    },
+    {
+      "name": "old_reference_response_binding",
+      "actual_original": {
+        "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\r14q043-custody001\\raw\\results\\localQKV037-R14-B14-control043-001\\inputs-baseline\\request-0003-response-binding.json",
+        "bytes": 889,
+        "sha256": "18cee8b29ebdeba80bd6e223f1cd0225b40ba1f2501ae3b407d6b650ab1a2c7a"
+      },
+      "original_Linux_origin": "/results/results/localQKV037-R14-B14-control043-001/inputs-baseline/request-0003-response-binding.json",
+      "pinned048_member": "results/localQKV037-R14-B14-control043-001/inputs-baseline/request-0003-response-binding.json"
+    }
+  ],
+  "new249_transport_scope": "530 payload including seal plus 2176 canonical files are new-package custody; these three exact043 files are reopened separately from old D048 custody and explicitly bound in every245 request",
+  "GPU_started": false,
+  "raw_modified": false,
+  "fresh9_accepted_by_this_parent_custody_review": false
+}

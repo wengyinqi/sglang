@@ -1,0 +1,568 @@
+{
+  "kind": "scoped_cleanup_v6_light_source_scope_v1",
+  "runtime_source_commit": "3ca21f0089b30e13b254491f2b086f073ad11f10",
+  "runtime_archive_sha256": "0398ab41b5220aa08fc083a3668541483bd967638270cea31e06cd45a9368e84",
+  "original_Linux_CPU_closure_files": 30,
+  "original_Linux_CPU_closure_files_shipped": 28,
+  "original_Linux_CPU_test_methods": 59,
+  "original_Linux_CPU_subtests": 55,
+  "Windows_CPU_test_methods_passed": 58,
+  "Windows_Linux_proc_method_skipped": 1,
+  "Windows_CPU_subtests": 53,
+  "driver250_alias_integration_CPU_methods": 4,
+  "driver250_alias_integration_is_additional_GPU_execution": false,
+  "formal250_scope": "Nine controlled C14/B14 Qwen/Quest points and the full manifest were independently replayed through frozen244; scalar custody checkpoint is copied, full manifest/raw remain external.",
+  "ordinary_dynamic_NoPD_accepted_points": 0,
+  "capacity_result": false,
+  "MPU_P2P_proof": false,
+  "original_full_CPU_D_custody": {
+    "original_evidence_relative_path": "scoped244245-Linux-CPU001-custody\\D-custody001.json",
+    "bytes": 35863,
+    "sha256": "d00a06733f77bd873dbe98932cdf875cb5b735e0e555e0fc1c07ff954976ee1d"
+  },
+  "excluded_original_files": [
+    {
+      "original_evidence_relative_path": "helpers/controlled140141_CPU_host211.py",
+      "bytes": 8020,
+      "sha256": "033508a44c870e045fa245467ce07515b2bdb206570907f43bba13b5b3ea375c",
+      "reason": "Operational SSH host wrapper contains a nonloopback connection address; original bytes remain external on D"
+    },
+    {
+      "original_evidence_relative_path": "helpers/scoped244245_Linux_CPU_host001.py",
+      "bytes": 6554,
+      "sha256": "ebda5380d2d8c1614e077ee4491cf327299e9db694569edd697a46605c0fa1de",
+      "reason": "Operational SSH host wrapper contains a nonloopback connection address; original bytes remain external on D"
+    }
+  ],
+  "files": [
+    {
+      "relative_path": "helpers/append_scoped_cleanup_and_dynamic_diagnostics246.py",
+      "original_evidence_relative_path": "helpers/append_scoped_cleanup_and_dynamic_diagnostics246.py",
+      "bytes": 23301,
+      "sha256": "fd2a8101391bb2af4f98c1c70b71a06e24cd011dbc55862adde5db01fc030553",
+      "roles": [
+        "actual_report246"
+      ]
+    },
+    {
+      "relative_path": "helpers/controlled140141-fixtures/prepared190-plan-only.json",
+      "original_evidence_relative_path": "helpers/controlled140141-fixtures/prepared190-plan-only.json",
+      "bytes": 76666,
+      "sha256": "ef4b6d2499866bf54d21eb10a5f07e24680494c6a4411aeee3f32c61b5898649",
+      "roles": [
+        "original_scoped244245_Linux_CPU30_closure"
+      ]
+    },
+    {
+      "relative_path": "helpers/controlled140141_CPU_run210.py",
+      "original_evidence_relative_path": "helpers/controlled140141_CPU_run210.py",
+      "bytes": 2862,
+      "sha256": "f9ae9a5c0067f52070e1d9020c546de0be7b17284b6b06d5fcb31c234d43691a",
+      "roles": [
+        "original_scoped244245_Linux_CPU30_closure"
+      ]
+    },
+    {
+      "relative_path": "helpers/freeze_controlled140141_CPU209.py",
+      "original_evidence_relative_path": "helpers/freeze_controlled140141_CPU209.py",
+      "bytes": 3106,
+      "sha256": "cbae1ac20693cbb3f45f43b5bcf2f21b70f24acc0290ea894c8508c4ae5e7da3",
+      "roles": [
+        "original_scoped244245_Linux_CPU30_closure"
+      ]
+    },
+    {
+      "relative_path": "helpers/model_cache_readonly_probe213.py",
+      "original_evidence_relative_path": "helpers/model_cache_readonly_probe213.py",
+      "bytes": 6066,
+      "sha256": "9ebddbda92cbaeae150c6be05fb9cb6c5b70e450fcd6adae7259079eef514fd4",
+      "roles": [
+        "readonly_model_metadata_probe"
+      ]
+    },
+    {
+      "relative_path": "helpers/pdf_assembly_cpu.py",
+      "original_evidence_relative_path": "helpers/pdf_assembly_cpu.py",
+      "bytes": 9149,
+      "sha256": "056fba7e2ea2d0ab02417c12241ca65b2a7107f52d2a635c2f07076c1c25b4df",
+      "roles": [
+        "report_page_identity_dependency"
+      ]
+    },
+    {
+      "relative_path": "helpers/pressure_native_output_binding029.py",
+      "original_evidence_relative_path": "helpers/pressure_native_output_binding029.py",
+      "bytes": 12066,
+      "sha256": "2a0b583257b0b7518e629180b218b3b19dba73f98cace6af95d9ad75afb717f3",
+      "roles": [
+        "original_scoped244245_Linux_CPU30_closure"
+      ]
+    },
+    {
+      "relative_path": "helpers/pressure_native_output_binding134.py",
+      "original_evidence_relative_path": "helpers/pressure_native_output_binding134.py",
+      "bytes": 14487,
+      "sha256": "1b462f36fcdc385623c446a7696ecd287f2dd51ac25838d6b4c1c4c483e86202",
+      "roles": [
+        "original_scoped244245_Linux_CPU30_closure"
+      ]
+    },
+    {
+      "relative_path": "helpers/pressure_native_sampling_entry136.py",
+      "original_evidence_relative_path": "helpers/pressure_native_sampling_entry136.py",
+      "bytes": 12926,
+      "sha256": "6046d350a292e1dac3f1461ebe702bcd8bb1c6daa1b9f2c1428b13bd9aadcc59",
+      "roles": [
+        "original_scoped244245_Linux_CPU30_closure"
+      ]
+    },
+    {
+      "relative_path": "helpers/pressure_stream_sampling135.py",
+      "original_evidence_relative_path": "helpers/pressure_stream_sampling135.py",
+      "bytes": 35538,
+      "sha256": "792501a87f0bd7b80981183b93a7a2a7a2ae1f69414e8417e8ccd34918b700ca",
+      "roles": [
+        "original_scoped244245_Linux_CPU30_closure"
+      ]
+    },
+    {
+      "relative_path": "helpers/render_controlled_report_QA213.py",
+      "original_evidence_relative_path": "helpers/render_controlled_report_QA213.py",
+      "bytes": 5145,
+      "sha256": "a09ed0f27b47ced0654f90038c58465068b9015b4c6f9e5e87637e594590b351",
+      "roles": [
+        "report_raster_QA213"
+      ]
+    },
+    {
+      "relative_path": "helpers/render_source017_controlled_append195.py",
+      "original_evidence_relative_path": "helpers/render_source017_controlled_append195.py",
+      "bytes": 22482,
+      "sha256": "91f96df64d28363eb09344f45fabe169e67c67a0895a503190979488be238355",
+      "roles": [
+        "actual_report195"
+      ]
+    },
+    {
+      "relative_path": "helpers/review_scoped249_ninepoint_driver250.py",
+      "original_evidence_relative_path": "helpers/review_scoped249_ninepoint_driver250.py",
+      "bytes": 18321,
+      "sha256": "29b081171422afa9fe643b168b8c10392fc5ef423e6efc8a387d8c527d51e926",
+      "roles": [
+        "frozen_final_driver250"
+      ]
+    },
+    {
+      "relative_path": "helpers/review_scoped250_original043_parent.py",
+      "original_evidence_relative_path": "helpers/review_scoped250_original043_parent.py",
+      "bytes": 3183,
+      "sha256": "d30818d54d9f713cee419ed394d1f477c2fe7dc75fbd3fb9a960560733241fb9",
+      "roles": [
+        "original043_reference_custody_dependency"
+      ]
+    },
+    {
+      "relative_path": "helpers/scoped244245_Linux_CPU_run001.py",
+      "original_evidence_relative_path": "helpers/scoped244245_Linux_CPU_run001.py",
+      "bytes": 2661,
+      "sha256": "06817a7f0643feadce88ea1a396debbc8b4c6a1d0697324cbb04ec5f8e6332c7",
+      "roles": [
+        "original_scoped244245_Linux_CPU30_closure"
+      ]
+    },
+    {
+      "relative_path": "helpers/scoped_model_cache_reclaimer214.py",
+      "original_evidence_relative_path": "helpers/scoped_model_cache_reclaimer214.py",
+      "bytes": 10829,
+      "sha256": "fe110bf0c1c5fcb9e58ab7b40b2c842fc498159195916170444791ac082ebcf9",
+      "roles": [
+        "original_scoped244245_Linux_CPU30_closure"
+      ]
+    },
+    {
+      "relative_path": "helpers/scoped_samecap_execution227.py",
+      "original_evidence_relative_path": "helpers/scoped_samecap_execution227.py",
+      "bytes": 7424,
+      "sha256": "1f5df25d7c5a77f66e757a6fad68017b8bfd625a3da5994a78cacdea446ac6e4",
+      "roles": [
+        "actual_collector227"
+      ]
+    },
+    {
+      "relative_path": "helpers/scoped_samecap_supervisor239.py",
+      "original_evidence_relative_path": "helpers/scoped_samecap_supervisor239.py",
+      "bytes": 16457,
+      "sha256": "38a157e2d791cd770d77d31a084fd9e6a0175cc11d411afd301c1d4b2331ad65",
+      "roles": [
+        "actual_supervisor239"
+      ]
+    },
+    {
+      "relative_path": "helpers/source017_barrier_samecap_diagnostic_contract153.py",
+      "original_evidence_relative_path": "helpers/source017_barrier_samecap_diagnostic_contract153.py",
+      "bytes": 3485,
+      "sha256": "27e0c0bcf283f30371dcc91153636b121fc33d90ee5020da0bf0d909ce108b4f",
+      "roles": [
+        "original_scoped244245_Linux_CPU30_closure"
+      ]
+    },
+    {
+      "relative_path": "helpers/source017_barrier_samecap_diagnostic_runner152.py",
+      "original_evidence_relative_path": "helpers/source017_barrier_samecap_diagnostic_runner152.py",
+      "bytes": 38087,
+      "sha256": "35d6f04beac5b9fec529aa714e67472c965404925f806bd88eff5a6af0bbfe11",
+      "roles": [
+        "original_scoped244245_Linux_CPU30_closure"
+      ]
+    },
+    {
+      "relative_path": "helpers/source017_capacity_raw_review042.py",
+      "original_evidence_relative_path": "helpers/source017_capacity_raw_review042.py",
+      "bytes": 129596,
+      "sha256": "abe949fd1209b9e2791eb95eaa1d87fec6b9a155867f0891f2c6355cedf30bae",
+      "roles": [
+        "original_scoped244245_Linux_CPU30_closure"
+      ]
+    },
+    {
+      "relative_path": "helpers/source017_capacity_report_append043.py",
+      "original_evidence_relative_path": "helpers/source017_capacity_report_append043.py",
+      "bytes": 27782,
+      "sha256": "00c6a6162601c0d4b8eb54c9bfb5e7ff34174791955b8bd429056fcfc4d96c81",
+      "roles": [
+        "original_scoped244245_Linux_CPU30_closure"
+      ]
+    },
+    {
+      "relative_path": "helpers/source017_controlled_samecap_campaign190.py",
+      "original_evidence_relative_path": "helpers/source017_controlled_samecap_campaign190.py",
+      "bytes": 32036,
+      "sha256": "b304bbbd84fab50b00d01a1a85753a3739acefa204d06f2dbd9c184904e8373e",
+      "roles": [
+        "frozen_native_collector_dependency"
+      ]
+    },
+    {
+      "relative_path": "helpers/source017_controlled_samecap_contract191.py",
+      "original_evidence_relative_path": "helpers/source017_controlled_samecap_contract191.py",
+      "bytes": 16274,
+      "sha256": "0c0dc4b013f419eaee102e5c50770c2fa6d303ae0e55c9500d1cb1dedf88d8cd",
+      "roles": [
+        "original_scoped244245_Linux_CPU30_closure"
+      ]
+    },
+    {
+      "relative_path": "helpers/source017_frontier_contract072.py",
+      "original_evidence_relative_path": "helpers/source017_frontier_contract072.py",
+      "bytes": 13125,
+      "sha256": "f7b7b9c984992cc7c1390ecb3efef595efff8c798b6d7c7d0dacf126fea46573",
+      "roles": [
+        "original_scoped244245_Linux_CPU30_closure"
+      ]
+    },
+    {
+      "relative_path": "helpers/source017_native_metadata_pressure_request_builder141.py",
+      "original_evidence_relative_path": "helpers/source017_native_metadata_pressure_request_builder141.py",
+      "bytes": 11584,
+      "sha256": "ac4be571d1061af311c0ae681d6680af56437264ee0104ce298bc4d49f65f6a3",
+      "roles": [
+        "original_scoped244245_Linux_CPU30_closure"
+      ]
+    },
+    {
+      "relative_path": "helpers/source017_native_metadata_pressure_review140.py",
+      "original_evidence_relative_path": "helpers/source017_native_metadata_pressure_review140.py",
+      "bytes": 48901,
+      "sha256": "e77ba4b97fd372c80179e5893d6c23eae8aef69f8c31ff4ef520c5e795eca469",
+      "roles": [
+        "original_scoped244245_Linux_CPU30_closure"
+      ]
+    },
+    {
+      "relative_path": "helpers/source017_owned_teardown043.py",
+      "original_evidence_relative_path": "helpers/source017_owned_teardown043.py",
+      "bytes": 22599,
+      "sha256": "a78b85a9a5abdf40a1570c7be3269df706c99fe4b228adcc50810cb89c2916fc",
+      "roles": [
+        "original_owned_gate_dependency"
+      ]
+    },
+    {
+      "relative_path": "helpers/source017_physical_cap_contract082.py",
+      "original_evidence_relative_path": "helpers/source017_physical_cap_contract082.py",
+      "bytes": 10963,
+      "sha256": "c3a08d1f195eb7b17ffa49488af6702498fd52da12c1aba323a9a0f67e09bc23",
+      "roles": [
+        "original_scoped244245_Linux_CPU30_closure"
+      ]
+    },
+    {
+      "relative_path": "helpers/source017_physical_cap_raw_review086.py",
+      "original_evidence_relative_path": "helpers/source017_physical_cap_raw_review086.py",
+      "bytes": 34024,
+      "sha256": "9b1c4d1918cf681d3ef693abf9e39a8c9839da2ae8b1dfe238d67095f8d8ce08",
+      "roles": [
+        "original_scoped244245_Linux_CPU30_closure"
+      ]
+    },
+    {
+      "relative_path": "helpers/source017_samecap_barrier152_independent184.py",
+      "original_evidence_relative_path": "helpers/source017_samecap_barrier152_independent184.py",
+      "bytes": 25721,
+      "sha256": "4e60f1e1571990da0278dc18d0f36411a4588efe7dda9c69e4e7a220ca943096",
+      "roles": [
+        "original_scoped244245_Linux_CPU30_closure"
+      ]
+    },
+    {
+      "relative_path": "helpers/source017_sampling_api112.py",
+      "original_evidence_relative_path": "helpers/source017_sampling_api112.py",
+      "bytes": 6364,
+      "sha256": "0257d24f790dd1b045c22ebae6c5c76a5675b3ba397ff2dd3aeb641b5feb72a2",
+      "roles": [
+        "original_scoped244245_Linux_CPU30_closure"
+      ]
+    },
+    {
+      "relative_path": "helpers/source017_sampling_metadata_pressure_contract147.py",
+      "original_evidence_relative_path": "helpers/source017_sampling_metadata_pressure_contract147.py",
+      "bytes": 7688,
+      "sha256": "e4ba54fc5fe317e91c14bb4c94644f325c1b23c542d2def583823ff01ca05141",
+      "roles": [
+        "original_scoped244245_Linux_CPU30_closure"
+      ]
+    },
+    {
+      "relative_path": "helpers/source017_sampling_seed_pressure_contract116.py",
+      "original_evidence_relative_path": "helpers/source017_sampling_seed_pressure_contract116.py",
+      "bytes": 9017,
+      "sha256": "76ebd2cff2feb24ab8453aa98477170597a449a09c5e874e81c8d3ad65880d12",
+      "roles": [
+        "original_scoped244245_Linux_CPU30_closure"
+      ]
+    },
+    {
+      "relative_path": "helpers/source017_scoped_cleanup_controlled_review244.py",
+      "original_evidence_relative_path": "helpers/source017_scoped_cleanup_controlled_review244.py",
+      "bytes": 47313,
+      "sha256": "554381222896aa8c17ffb9063322bf5910b7dbd3796cd8133fb9b31f9ba4d691",
+      "roles": [
+        "original_scoped244245_Linux_CPU30_closure"
+      ]
+    },
+    {
+      "relative_path": "helpers/source017_scoped_cleanup_request_builder245.py",
+      "original_evidence_relative_path": "helpers/source017_scoped_cleanup_request_builder245.py",
+      "bytes": 8683,
+      "sha256": "67ba88ca1a75d47aa494df368f62e53c15a29bb5eacb6be2831db285ced9a55d",
+      "roles": [
+        "original_scoped244245_Linux_CPU30_closure"
+      ]
+    },
+    {
+      "relative_path": "helpers/source017_scoped_model_teardown215.py",
+      "original_evidence_relative_path": "helpers/source017_scoped_model_teardown215.py",
+      "bytes": 24490,
+      "sha256": "5f941ea8ff57a38acf4b9cdc32bf75dc55fdc7cd519800f0867b288e30e3eab8",
+      "roles": [
+        "original_scoped244245_Linux_CPU30_closure"
+      ]
+    },
+    {
+      "relative_path": "helpers/test_append_scoped_cleanup_dynamic246.py",
+      "original_evidence_relative_path": "helpers/test_append_scoped_cleanup_dynamic246.py",
+      "bytes": 7387,
+      "sha256": "895edfc7bde808687a757012c188385335b30d398e1cf022d3890fb0e504c9a5",
+      "roles": [
+        "report246_CPU_guards"
+      ]
+    },
+    {
+      "relative_path": "helpers/test_controlled_pressure_review140141.py",
+      "original_evidence_relative_path": "helpers/test_controlled_pressure_review140141.py",
+      "bytes": 12449,
+      "sha256": "9df1d27db2b19d685f16920f80e055bf062006ad987ff975604bb5fa796523cd",
+      "roles": [
+        "original_scoped244245_Linux_CPU30_closure"
+      ]
+    },
+    {
+      "relative_path": "helpers/test_render_source017_controlled_append195.py",
+      "original_evidence_relative_path": "helpers/test_render_source017_controlled_append195.py",
+      "bytes": 3470,
+      "sha256": "425609b5d82ac6df79a484c0113d785e23e2da9808bb23cf0aebbcbd563f299a",
+      "roles": [
+        "report195_CPU_guards"
+      ]
+    },
+    {
+      "relative_path": "helpers/test_scoped250_primary_role_precedence.py",
+      "original_evidence_relative_path": "helpers/test_scoped250_primary_role_precedence.py",
+      "bytes": 1984,
+      "sha256": "79750f175cf8d84566870d25d2112c1bdbbbc11ac963a6840a6bab66724edcd4",
+      "roles": [
+        "actual_245_owned244_CPU_integration"
+      ]
+    },
+    {
+      "relative_path": "helpers/test_scoped_cleanup_review244245.py",
+      "original_evidence_relative_path": "helpers/test_scoped_cleanup_review244245.py",
+      "bytes": 18212,
+      "sha256": "a98005af7cb48a38a86302e703ef20c2a56975ae6e9b404917b858d1bd803f5a",
+      "roles": [
+        "original_scoped244245_Linux_CPU30_closure"
+      ]
+    },
+    {
+      "relative_path": "helpers/test_scoped_model_teardown215.py",
+      "original_evidence_relative_path": "helpers/test_scoped_model_teardown215.py",
+      "bytes": 12510,
+      "sha256": "8ab337ca87946b0ca7a4f27bf321d30ebdcebc58835e349517efdf3f495d4afe",
+      "roles": [
+        "cleanup215_CPU_guards"
+      ]
+    },
+    {
+      "relative_path": "helpers/test_scoped_samecap_execution227_independent.py",
+      "original_evidence_relative_path": "helpers/test_scoped_samecap_execution227_independent.py",
+      "bytes": 6088,
+      "sha256": "f7d8113118c0177f27a59ad248c61915559f7c6bdecdedd44b1c75316d7a9b4b",
+      "roles": [
+        "collector227_CPU_guards"
+      ]
+    },
+    {
+      "relative_path": "helpers/test_source017_owned_teardown043.py",
+      "original_evidence_relative_path": "helpers/test_source017_owned_teardown043.py",
+      "bytes": 17874,
+      "sha256": "d2d42785df1d1370e32d7db1a2f58294fa0fc733d36bce31b6b103d44cc2c8e1",
+      "roles": [
+        "direct_local_import_dependency"
+      ]
+    },
+    {
+      "relative_path": "evidence_scope/final250-receipt003.json",
+      "original_evidence_relative_path": "review250-003/receipt250.json",
+      "bytes": 8614,
+      "sha256": "af060fd9e8f6b9e48c1139c8572e7f966e8cd39db6c8ff923ab7d4aa9acd3ca1",
+      "roles": [
+        "frozen_light_metadata"
+      ]
+    },
+    {
+      "relative_path": "evidence_scope/original043-reference-custody003.json",
+      "original_evidence_relative_path": "review250-original043-closure003.json",
+      "bytes": 3661,
+      "sha256": "067693f5037fc09dcb93bc58f16ac5440717fdf1608a6e8b783acf19a1042fed",
+      "roles": [
+        "frozen_light_metadata"
+      ]
+    },
+    {
+      "relative_path": "cpu_evidence/scoped244245-input-freeze001.json",
+      "original_evidence_relative_path": "scoped244245-Linux-CPU-input-freeze001.json",
+      "bytes": 12653,
+      "sha256": "9d3a3eb970fc4bcd26ffdeaa7c6367f677851ec9f00782c95105e09a7b4d0ff0",
+      "roles": [
+        "frozen_light_metadata"
+      ]
+    },
+    {
+      "relative_path": "cpu_evidence/scoped244245-Linux-CPU-run001.json",
+      "original_evidence_relative_path": "scoped244245-Linux-CPU001-custody/raw/CPU-run001.json",
+      "bytes": 19975,
+      "sha256": "c577bf37b6089dea2bf6bc63ab4d94348e72271e49863db0fec044fe6dd879d8",
+      "roles": [
+        "frozen_light_metadata"
+      ]
+    },
+    {
+      "relative_path": "cpu_evidence/scoped244245-Linux-tests001.xml",
+      "original_evidence_relative_path": "scoped244245-Linux-CPU001-custody/raw/tests.xml",
+      "bytes": 8222,
+      "sha256": "f99dd6725da84062c7dadd97031ff043fcdaaf98097f09bce1c013dc8ffb0de9",
+      "roles": [
+        "frozen_light_metadata"
+      ]
+    },
+    {
+      "relative_path": "cpu_evidence/scoped244245-Windows-tests002.xml",
+      "original_evidence_relative_path": "scoped244245-independent-Windows-CPU002/tests.xml",
+      "bytes": 8457,
+      "sha256": "b38d7e37eeaee7ca0b7029c0c24cac4c64f0da2cf9f0f9966d573c7a01f1a3eb",
+      "roles": [
+        "frozen_light_metadata"
+      ]
+    },
+    {
+      "relative_path": "cpu_evidence/scoped244245-revision-checkpoint001.json",
+      "original_evidence_relative_path": "scoped244245-runtime-argv-revision-checkpoint001.json",
+      "bytes": 2981,
+      "sha256": "d4af625b4cca5347144bed4075527e2ace1b5ba9ac8326c9f672f93a980e1479",
+      "roles": [
+        "frozen_light_metadata"
+      ]
+    },
+    {
+      "relative_path": "cpu_evidence/report246-CPU-receipt001.json",
+      "original_evidence_relative_path": "scoped246-CPU001/CPU-receipt246.json",
+      "bytes": 6116,
+      "sha256": "c29574662e52714d4054395e4da908b08e64ea2860cc2a3f49bac1dbce395b25",
+      "roles": [
+        "frozen_light_metadata"
+      ]
+    },
+    {
+      "relative_path": "evidence_scope/scoped249250-final-checkpoint001.json",
+      "original_evidence_relative_path": "scoped249250-final-delivery-checkpoint001.json",
+      "bytes": 9604,
+      "sha256": "61ab52ded5880be79f4300fc43720dcd03785d2a09bb38050e68b640ed8e2211",
+      "roles": [
+        "frozen_light_metadata"
+      ]
+    },
+    {
+      "relative_path": "evidence_scope/scoped249250-reproduction001.md",
+      "original_evidence_relative_path": "scoped249250-reproduction001.md",
+      "bytes": 3295,
+      "sha256": "e6efdb994a7068d59c009f4dcfd78ae778a745aa3c74da16bf67d6f65d7eff72",
+      "roles": [
+        "frozen_light_metadata"
+      ]
+    },
+    {
+      "relative_path": "cpu_evidence/scoped250-primary-role-CPU-integration001.log",
+      "original_evidence_relative_path": "scoped250-primary-role-CPU-integration001.log",
+      "bytes": 643,
+      "sha256": "d1b49f6cb5819c5f221be434582b7113794f5cc26a18ced7b17abcb80331b570",
+      "roles": [
+        "frozen_light_metadata"
+      ]
+    },
+    {
+      "relative_path": "helpers/append_controlled_verdict253.py",
+      "original_evidence_relative_path": "helpers/append_controlled_verdict253.py",
+      "bytes": 9426,
+      "sha256": "3fd167d24b99cdcd23d9f79e0ef4c9e136d30277f40ef4c28b2712213d82692c",
+      "roles": [
+        "actual_explicit_tradeoff_report253"
+      ]
+    },
+    {
+      "relative_path": "helpers/deliver_controlled_report254.py",
+      "original_evidence_relative_path": "helpers/deliver_controlled_report254.py",
+      "bytes": 11687,
+      "sha256": "a2032af23bc1139ab9be4c129a25e40f4ce2260d6d83652f5b77cefce275f897",
+      "roles": [
+        "actual_visual_QA_and_small_artifact_delivery254"
+      ]
+    }
+  ],
+  "standalone_deployment_package": false,
+  "copied_tools_imply_new_GPU_validation": false,
+  "full_PDF_weights_runtime_raw_included": false,
+  "deduplication": "One payload per original relative path; repeated role requests share the same original byte copy.",
+  "root_report_additions": 2,
+  "actual_final_report_pages": 104,
+  "PDF_visual_QA_passed": true
+}

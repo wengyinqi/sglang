@@ -1,0 +1,494 @@
+{
+  "kind": "source017_controlled_samecap_R14_reviewed_result_v1",
+  "status": "accepted_9_actual_GPU_points_and_independent_raw_review",
+  "runtime_source_commit": "3ca21f0089b30e13b254491f2b086f073ad11f10",
+  "model": "Qwen3-30B-A3B-Thinking-2507",
+  "adaptation": "Quest min/max summary offload/prefetch; not trained K-index",
+  "hardware": "single H800 PCIe; full KV in CPU DDR",
+  "input_tokens_per_request": 16384,
+  "output_tokens_per_request": 512,
+  "client_concurrency": 14,
+  "actual_and_captured_decode_batch": 14,
+  "decode_forwards_per_case": 511,
+  "cohort_barrier_enabled": true,
+  "physical_KV_slots_per_arm": 79104,
+  "named_cache_plus_backend_ceiling_bytes": 8589934592,
+  "independent_repeats_per_arm": 3,
+  "point_count": 9,
+  "all_greedy_IDs_exact_against_both_references": true,
+  "max_selected_token_logprob_error": 0.0,
+  "summary": {
+    "baseline": {
+      "arm": "baseline",
+      "max_LP_error": 0.0,
+      "mean_TBT_ms": {
+        "mean": 53.35567657464355,
+        "sample_std": 0.06566413465264447,
+        "cases": [
+          53.28503071162986,
+          53.41484589180878,
+          53.36715312049203
+        ]
+      },
+      "case_p99_TBT_ms": {
+        "mean": 48.24458640666671,
+        "sample_std": 0.7940533259642865,
+        "cases": [
+          47.97385827000001,
+          49.13860085000009,
+          47.62130010000004
+        ]
+      },
+      "mean_TTFT_ms": {
+        "mean": 7582.893605428571,
+        "sample_std": 27.859903622993773,
+        "cases": [
+          7552.231525214286,
+          7589.795419142857,
+          7606.653871928572
+        ]
+      },
+      "request_TPOT_ms": {
+        "mean": 53.38194102334358,
+        "sample_std": 0.06573624947818332,
+        "cases": [
+          53.3112119280123,
+          53.441165596169974,
+          53.39344554584847
+        ]
+      },
+      "complete_output_tokens_per_second": {
+        "mean": 205.4558831972889,
+        "sample_std": 0.34334271789868603,
+        "cases": [
+          205.8515504222383,
+          205.23637454710496,
+          205.27972462252347
+        ]
+      },
+      "prefill_cuda_seconds": {
+        "mean": 13.3994228515625,
+        "sample_std": 0.008018967019794291,
+        "cases": [
+          13.390164047241216,
+          13.40395356750488,
+          13.404150939941404
+        ]
+      },
+      "decode_cuda_seconds": {
+        "mean": 18.667930598576863,
+        "sample_std": 0.015444992359624347,
+        "cases": [
+          18.659737733840927,
+          18.685745832443242,
+          18.658308229446416
+        ]
+      },
+      "stable_mean_TBT_ms": {
+        "mean": 40.60513076461251,
+        "sample_std": 0.060616296284808906,
+        "cases": [
+          40.539753801680675,
+          40.65946930182073,
+          40.61616919033614
+        ]
+      },
+      "stable_case_p99_TBT_ms": {
+        "mean": 47.59847170999998,
+        "sample_std": 0.5891965871682315,
+        "cases": [
+          47.60470659999999,
+          48.18452610999997,
+          47.006182419999966
+        ]
+      },
+      "first_boundary_mean_ms": {
+        "mean": 6556.134039690476,
+        "sample_std": 2.648152406716908,
+        "cases": [
+          6553.376254785714,
+          6558.656906785714,
+          6556.3689575
+        ]
+      },
+      "max_named_total_bytes": 8587857674,
+      "selected_cache_bytes": 8185204490,
+      "selected_backend_bytes": 402653184,
+      "min_named_headroom_bytes": 2076918
+    },
+    "fused": {
+      "arm": "fused",
+      "max_LP_error": 0.0,
+      "mean_TBT_ms": {
+        "mean": 66.33660437899543,
+        "sample_std": 0.5812755720259446,
+        "cases": [
+          65.87964648322617,
+          66.13932118465195,
+          66.9908454691082
+        ]
+      },
+      "case_p99_TBT_ms": {
+        "mean": 61.35378536666669,
+        "sample_std": 1.289259649345306,
+        "cases": [
+          62.84182333000003,
+          60.64846662000001,
+          60.571066150000036
+        ]
+      },
+      "mean_TTFT_ms": {
+        "mean": 7589.828798261905,
+        "sample_std": 13.090327302835396,
+        "cases": [
+          7574.7187700714285,
+          7597.7330328571425,
+          7597.034591857143
+        ]
+      },
+      "request_TPOT_ms": {
+        "mean": 66.36333921554375,
+        "sample_std": 0.5817336098457491,
+        "cases": [
+          65.90622011308359,
+          66.1656411129438,
+          67.01815642060386
+        ]
+      },
+      "complete_output_tokens_per_second": {
+        "mean": 172.60911548550536,
+        "sample_std": 1.2668174080770853,
+        "cases": [
+          173.64147906181358,
+          172.9904276695545,
+          171.19543972514796
+        ]
+      },
+      "prefill_cuda_seconds": {
+        "mean": 13.417197504679363,
+        "sample_std": 0.014454356420242731,
+        "cases": [
+          13.433706268310546,
+          13.406816162109381,
+          13.411070083618164
+        ]
+      },
+      "decode_cuda_seconds": {
+        "mean": 25.096387357076015,
+        "sample_std": 0.04558894188900667,
+        "cases": [
+          25.044088172912605,
+          25.117345790863038,
+          25.127728107452405
+        ]
+      },
+      "stable_mean_TBT_ms": {
+        "mean": 53.53811467913165,
+        "sample_std": 0.5862904406118887,
+        "cases": [
+          53.06442293599439,
+          53.35609472478991,
+          54.193826376610645
+        ]
+      },
+      "stable_case_p99_TBT_ms": {
+        "mean": 60.276383319999994,
+        "sample_std": 0.8513291326335093,
+        "cases": [
+          61.256952809999994,
+          59.725899749999996,
+          59.8462974
+        ]
+      },
+      "first_boundary_mean_ms": {
+        "mean": 6593.566351309524,
+        "sample_std": 8.029848262419522,
+        "cases": [
+          6601.643655571429,
+          6585.5848157142855,
+          6593.470582642857
+        ]
+      },
+      "max_named_total_bytes": 8189390606,
+      "selected_cache_bytes": 8185548558,
+      "selected_backend_bytes": 3842048,
+      "min_named_headroom_bytes": 400543986
+    },
+    "combined": {
+      "arm": "combined",
+      "max_LP_error": 0.0,
+      "mean_TBT_ms": {
+        "mean": 70.07994372849687,
+        "sample_std": 0.06943355540122126,
+        "cases": [
+          70.0021525348057,
+          70.1020340805144,
+          70.13564457017053
+        ]
+      },
+      "case_p99_TBT_ms": {
+        "mean": 64.33310911666666,
+        "sample_std": 1.0467464978891805,
+        "cases": [
+          64.19173734,
+          65.44335681,
+          63.36423320000001
+        ]
+      },
+      "mean_TTFT_ms": {
+        "mean": 7701.703264404762,
+        "sample_std": 157.66654374875884,
+        "cases": [
+          7620.960697857142,
+          7600.762066,
+          7883.387029357144
+        ]
+      },
+      "request_TPOT_ms": {
+        "mean": 70.10779785485975,
+        "sample_std": 0.06928170573684869,
+        "cases": [
+          70.0300963481968,
+          70.13016189698071,
+          70.16313531940173
+        ]
+      },
+      "complete_output_tokens_per_second": {
+        "mean": 164.5796593406032,
+        "sample_std": 0.6874318058077745,
+        "cases": [
+          165.03329873253819,
+          164.9169504176225,
+          163.78872887164889
+        ]
+      },
+      "prefill_cuda_seconds": {
+        "mean": 13.4045316212972,
+        "sample_std": 0.006703148296105775,
+        "cases": [
+          13.39773699951172,
+          13.404718475341797,
+          13.411139389038084
+        ]
+      },
+      "decode_cuda_seconds": {
+        "mean": 27.243972560882572,
+        "sample_std": 0.006289614155157964,
+        "cases": [
+          27.240105770111082,
+          27.25122997665407,
+          27.240581935882567
+        ]
+      },
+      "stable_mean_TBT_ms": {
+        "mean": 57.271394628384684,
+        "sample_std": 0.06218099514263012,
+        "cases": [
+          57.20327386064425,
+          57.28580439117647,
+          57.32510563333334
+        ]
+      },
+      "stable_case_p99_TBT_ms": {
+        "mean": 63.927342883333324,
+        "sample_std": 0.9131746835628668,
+        "cases": [
+          63.87596906999999,
+          64.86511999999999,
+          63.04093958
+        ]
+      },
+      "first_boundary_mean_ms": {
+        "mean": 6602.439984785714,
+        "sample_std": 4.56948635073148,
+        "cases": [
+          6597.430276357142,
+          6606.379175642857,
+          6603.510502357143
+        ]
+      },
+      "max_named_total_bytes": 7839879042,
+      "selected_cache_bytes": 7836036994,
+      "selected_backend_bytes": 3842048,
+      "min_named_headroom_bytes": 750055550
+    }
+  },
+  "paired_effects": [
+    {
+      "from_arm": "baseline",
+      "to_arm": "fused",
+      "mean_TBT_reduction_percent": {
+        "mean": -24.328843043017486,
+        "sample_std": 1.0428444491880167,
+        "cases": [
+          -23.63631136811457,
+          -23.821982597528148,
+          -25.52823516340974
+        ]
+      },
+      "stable_TBT_reduction_percent": {
+        "mean": -31.85023737607773,
+        "sample_std": 1.3774511065746542,
+        "cases": [
+          -30.894783415765282,
+          -31.226736701161585,
+          -33.42919201130632
+        ]
+      },
+      "complete_throughput_gain_percent": {
+        "mean": -15.987557043393315,
+        "sample_std": 0.5346730546828138,
+        "cases": [
+          -15.647232821106327,
+          -15.711613961563875,
+          -16.603824347509743
+        ]
+      },
+      "decode_CUDA_reduction_percent": {
+        "mean": -34.43584303247777,
+        "sample_std": 0.22969688299303434,
+        "cases": [
+          -34.214577558039025,
+          -34.419819343003645,
+          -34.67313219639063
+        ]
+      },
+      "named_net_saved_MiB": 380.00780868530273
+    },
+    {
+      "from_arm": "fused",
+      "to_arm": "combined",
+      "mean_TBT_reduction_percent": {
+        "mean": -5.647822214894305,
+        "sample_std": 0.8363688532277381,
+        "cases": [
+          -6.257632321432061,
+          -5.99146290721535,
+          -4.694371416035503
+        ]
+      },
+      "stable_TBT_reduction_percent": {
+        "mean": -6.980886833472821,
+        "sample_std": 1.0642167108023994,
+        "cases": [
+          -7.799671975406364,
+          -7.365062391945942,
+          -5.777926133066158
+        ]
+      },
+      "complete_throughput_gain_percent": {
+        "mean": -4.650305949083263,
+        "sample_std": 0.315821244425896,
+        "cases": [
+          -4.957444716426895,
+          -4.667008088652114,
+          -4.3264650421707795
+        ]
+      },
+      "decode_CUDA_reduction_percent": {
+        "mean": -8.557573910675679,
+        "sample_std": 0.18788898618544358,
+        "cases": [
+          -8.76860671483206,
+          -8.495659547623369,
+          -8.408455469571606
+        ]
+      },
+      "named_net_saved_MiB": 333.3202018737793
+    },
+    {
+      "from_arm": "baseline",
+      "to_arm": "combined",
+      "mean_TBT_reduction_percent": {
+        "mean": -31.34491488637483,
+        "sample_std": 0.09336091477554669,
+        "cases": [
+          -31.373017149312087,
+          -31.24073075583771,
+          -31.420996753974695
+        ]
+      },
+      "stable_TBT_reduction_percent": {
+        "mean": -41.04481568496566,
+        "sample_std": 0.1337461219068508,
+        "cases": [
+          -41.104147155113594,
+          -40.891667734116766,
+          -41.13863216566662
+        ]
+      },
+      "complete_throughput_gain_percent": {
+        "mean": -19.89542170339012,
+        "sample_std": 0.2890710627621075,
+        "cases": [
+          -19.828974620776275,
+          -19.645359755772006,
+          -20.211930733622076
+        ]
+      },
+      "decode_CUDA_reduction_percent": {
+        "mean": -45.94001937453125,
+        "sample_std": 0.08717647145043267,
+        "cases": [
+          -45.98332601807673,
+          -45.83966955891561,
+          -45.99706254660143
+        ]
+      },
+      "named_net_saved_MiB": 713.328010559082
+    }
+  ],
+  "formula": "Compute percentage per matched repeat, then mean and sample standard deviation; no ratio-of-means substitution.",
+  "memory_scope": "Deduplicated registered persistent cache/backend owners, not whole-card allocator or NVML peak.",
+  "timing_scope": "Full evidence-collected HTTP requests; stable HTTP removes only first singleton boundary; CUDA is sum of model forwards, not single attention kernel.",
+  "original190_failed_preserved": true,
+  "dynamic_NoPD_accepted_points": 0,
+  "capacity_result": false,
+  "MPU_P2P_proof": false,
+  "cost_or_SLO_result": false,
+  "sources": {
+    "manifest": {
+      "filename": "ninepoint-manifest244.json",
+      "bytes": 12900468,
+      "sha256": "7bded4cdd0b46e938c352ad520e5ffa2b4a56c7c2b0d6e37d25e1b05ffa78392"
+    },
+    "reviewer": {
+      "filename": "source017_scoped_cleanup_controlled_review244.py",
+      "bytes": 47313,
+      "sha256": "554381222896aa8c17ffb9063322bf5910b7dbd3796cd8133fb9b31f9ba4d691"
+    },
+    "independent_receipt250": {
+      "filename": "receipt250.json",
+      "bytes": 8614,
+      "sha256": "af060fd9e8f6b9e48c1139c8572e7f966e8cd39db6c8ff923ab7d4aa9acd3ca1"
+    },
+    "generation195": {
+      "filename": "report-generation.json",
+      "bytes": 6624539,
+      "sha256": "d956e22b59d2ba1f7d9ae4862375f16d4fa8b0b98946790107af8232f7e36238"
+    },
+    "final_PDF_on_D": {
+      "filename": "priority-report-xm-qwen-controlled-final253.pdf",
+      "bytes": 3208112,
+      "sha256": "fcf93a81ec98318937a4c476443a67edca6a5e3bd1d6d2d9541ef0d45621c106"
+    },
+    "visual_QA": {
+      "filename": "visual-qa254.json",
+      "bytes": 3284,
+      "sha256": "1c8abddfcbd6eae394786e5911ce0c946448c170cc987324a73825bd919d734a"
+    }
+  },
+  "PDF_pages": {
+    "preserved_base": 97,
+    "total": 104,
+    "new": [
+      98,
+      99,
+      100,
+      101,
+      102,
+      103,
+      104
+    ]
+  }
+}

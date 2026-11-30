@@ -533,3 +533,42 @@ Controlled-cohort TTFT and complete HTTP gaps retain prefill, staging,
 admission and synchronization effects; capacity scans use ordinary NoPD
 admission with the barrier off. Subtracting prefill time does not remove
 admission, queue or cold-prefill memory effects.
+
+
+## Source017: accepted same-cap B14 three-repeat comparison
+
+The fresh scoped239/227 campaign completed nine real GPU points and passed
+independent244/245 review plus full raw replays. All fourteen512-token greedy
+sequences match both original067 and same-cap173 references, max selected
+token logprob error0. All511 forwards have actual/capturedB14 and complete
+staging joins. Each arm uses cap79,104 and the same8GiB named-owner ceiling.
+The old190 seventh-point teardown failure remains unchanged.
+
+| Path | Stable HTTP TBT ms (mean±sample std) | Complete output token/s | Named net saving MiB | Paired TBT increase % | Paired throughput decrease % |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| baseline | 40.605±0.061 | 205.456±0.343 | 0 | - | - |
+| fused | 53.538±0.586 | 172.609±1.267 | 380.008 | 31.850±1.377 | 15.988±0.535 |
+| combined | 57.271±0.062 | 164.580±0.687 | 713.328 | 41.045±0.134 | 19.895±0.289 |
+
+This controlled CPU-DDR adaptation saves named persistent memory while
+slowing decode and full requests. CUDA-forward sums increase from18.668s
+to25.096s/27.244s; these windows are not single attention-kernel timings.
+Paired percentages are computed within repeat before aggregation. The
+stable HTTP window excludes only the first boundary interval per request.
+Full mean TBT may exceed P99 because14 long first boundaries are only0.196%
+of7154 intervals. All original full-request metrics remain available.
+
+The fused backend replaces384MiB FlashInfer workspace with3.664MiB while
+adding0.328MiB registered cache/plan space. Combined moves347.813MiB summary
+storage to CPU with14.492MiB HBM staging, net333.320MiB beyond fused. These
+are persistent named owners, not total allocator/reserved/NVML peaks.
+Combined changes both summary residency and prefetch; its difference from
+fused is not a pure-prefetch effect. No dynamic NoPD capacity, sustainedQPS,
+MPU/P2P or economic optimum is accepted. Profile this sameB14 path before
+attributing the slowdown to a particular kernel or transfer mechanism.
+
+Reviewed JSON/CSV/figure: [same-cap result](results/source017_controlled_samecap_r14/README.md).
+Frozen code and external-evidence prerequisites:
+[scoped cleanup/review capsule](source017_controls/scoped_cleanup_v6/README.md).
+The104-page PDF stays onD; original97 pages are pixel-identical. New249 and
+old043 raw-reference closures are separate, explicitly checked assets.

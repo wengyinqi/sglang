@@ -1,0 +1,109 @@
+{
+  "kind": "source017_report_append246_CPU_only_receipt_v1",
+  "status": "passed_CPU_only_no_PDF_render",
+  "test_methods": 12,
+  "subtests": 49,
+  "test_names": [
+    "test_append_scoped_cleanup_dynamic246.Supplement246GateTests.test_actual_frozen244245_identities_match_without_importing_reviewer",
+    "test_append_scoped_cleanup_dynamic246.Supplement246GateTests.test_explicit244_sha_is_not_any_arbitrary64_digit_input",
+    "test_append_scoped_cleanup_dynamic246.Supplement246GateTests.test_fixture_and_unreplayed_manifest_rejected",
+    "test_append_scoped_cleanup_dynamic246.Supplement246GateTests.test_independent214_cannot_promote_cpu_synthetic_scope",
+    "test_append_scoped_cleanup_dynamic246.Supplement246GateTests.test_independent214_exact_original_bindings_and_resource_scope_required",
+    "test_append_scoped_cleanup_dynamic246.Supplement246GateTests.test_missing_generation_rejected",
+    "test_append_scoped_cleanup_dynamic246.Supplement246GateTests.test_old218_and_other_names_rejected_even_with_new244_sha",
+    "test_append_scoped_cleanup_dynamic246.Supplement246GateTests.test_old219_or_changed245_identity_rejected",
+    "test_append_scoped_cleanup_dynamic246.Supplement246GateTests.test_real_frozen_supplementary_evidence_only",
+    "test_append_scoped_cleanup_dynamic246.Supplement246GateTests.test_renamed_old218_bytes_cannot_spoof_frozen244_record",
+    "test_append_scoped_cleanup_dynamic246.Supplement246GateTests.test_seven_or_eight_points_cannot_be_rendered_as_complete",
+    "test_append_scoped_cleanup_dynamic246.Supplement246GateTests.test_source_base_or_capacity_promotion_rejected"
+  ],
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "tested_inputs_before": {
+    "helper246": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\append_scoped_cleanup_and_dynamic_diagnostics246.py",
+      "bytes": 23301,
+      "sha256": "fd2a8101391bb2af4f98c1c70b71a06e24cd011dbc55862adde5db01fc030553"
+    },
+    "tests246": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\test_append_scoped_cleanup_dynamic246.py",
+      "bytes": 7387,
+      "sha256": "895edfc7bde808687a757012c188385335b30d398e1cf022d3890fb0e504c9a5"
+    },
+    "original240": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\append_scoped_cleanup_and_dynamic_diagnostics240.py",
+      "bytes": 18967,
+      "sha256": "629ac2a77b48b5d8d03d708f977ec252a95cdabd267f80e73b98e95f26ecb59a"
+    },
+    "original240_tests": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\test_append_scoped_cleanup_dynamic240.py",
+      "bytes": 2214,
+      "sha256": "0aefe9ee5c227edea78faaa78660000a330011b48fb9eccefdac2846a74cc6d5"
+    },
+    "reviewer244": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\source017_scoped_cleanup_controlled_review244.py",
+      "bytes": 47313,
+      "sha256": "554381222896aa8c17ffb9063322bf5910b7dbd3796cd8133fb9b31f9ba4d691"
+    },
+    "builder245": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\source017_scoped_cleanup_request_builder245.py",
+      "bytes": 8683,
+      "sha256": "67ba88ca1a75d47aa494df368f62e53c15a29bb5eacb6be2831db285ced9a55d"
+    },
+    "independent214": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\same-trajectory214-independent-CPU-Linux-R4-review001.json",
+      "bytes": 4901,
+      "sha256": "60200deb30d466e492a19da5fb9bb645e277ce59ae9186972578009b74d5a942"
+    }
+  },
+  "tested_inputs_after": {
+    "helper246": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\append_scoped_cleanup_and_dynamic_diagnostics246.py",
+      "bytes": 23301,
+      "sha256": "fd2a8101391bb2af4f98c1c70b71a06e24cd011dbc55862adde5db01fc030553"
+    },
+    "tests246": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\test_append_scoped_cleanup_dynamic246.py",
+      "bytes": 7387,
+      "sha256": "895edfc7bde808687a757012c188385335b30d398e1cf022d3890fb0e504c9a5"
+    },
+    "original240": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\append_scoped_cleanup_and_dynamic_diagnostics240.py",
+      "bytes": 18967,
+      "sha256": "629ac2a77b48b5d8d03d708f977ec252a95cdabd267f80e73b98e95f26ecb59a"
+    },
+    "original240_tests": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\test_append_scoped_cleanup_dynamic240.py",
+      "bytes": 2214,
+      "sha256": "0aefe9ee5c227edea78faaa78660000a330011b48fb9eccefdac2846a74cc6d5"
+    },
+    "reviewer244": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\source017_scoped_cleanup_controlled_review244.py",
+      "bytes": 47313,
+      "sha256": "554381222896aa8c17ffb9063322bf5910b7dbd3796cd8133fb9b31f9ba4d691"
+    },
+    "builder245": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\source017_scoped_cleanup_request_builder245.py",
+      "bytes": 8683,
+      "sha256": "67ba88ca1a75d47aa494df368f62e53c15a29bb5eacb6be2831db285ced9a55d"
+    },
+    "independent214": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\same-trajectory214-independent-CPU-Linux-R4-review001.json",
+      "bytes": 4901,
+      "sha256": "60200deb30d466e492a19da5fb9bb645e277ce59ae9186972578009b74d5a942"
+    }
+  },
+  "all_inputs_before_after_exact": true,
+  "original240_preserved": true,
+  "reviewer244_and_builder245_frozen_identity_checked": true,
+  "actual214_independent_CPU_scope_checked": true,
+  "actual_195_ninepoint_report_checked": false,
+  "PDF_rendered": false,
+  "GPU_execution": false,
+  "model_execution": false,
+  "performance_result": false,
+  "capacity_result": false,
+  "MPU_P2P_proof": false,
+  "scope": "CPU rejection gates and real frozen supplementary CPU/evidence identities only. Actual full-nine195 manifest/raw validation, PDF generation and Root pixel/visual QA remain separate."
+}

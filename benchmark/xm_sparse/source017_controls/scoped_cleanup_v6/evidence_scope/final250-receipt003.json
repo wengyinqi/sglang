@@ -1,0 +1,175 @@
+{
+  "kind": "scoped249_full_ninepoint_independent250_receipt_v1",
+  "status": "passed_all9_strict244_full_raw_replay",
+  "helper250": {
+    "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\review_scoped249_ninepoint_driver250.py",
+    "bytes": 18321,
+    "sha256": "29b081171422afa9fe643b168b8c10392fc5ef423e6efc8a387d8c527d51e926"
+  },
+  "reviewer244": {
+    "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\source017_scoped_cleanup_controlled_review244.py",
+    "bytes": 47313,
+    "sha256": "554381222896aa8c17ffb9063322bf5910b7dbd3796cd8133fb9b31f9ba4d691"
+  },
+  "builder245": {
+    "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\source017_scoped_cleanup_request_builder245.py",
+    "bytes": 8683,
+    "sha256": "67ba88ca1a75d47aa494df368f62e53c15a29bb5eacb6be2831db285ced9a55d"
+  },
+  "restoration249": {
+    "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\scoped-samecap227-239-D-custody249.json",
+    "bytes": 1301015,
+    "sha256": "df328a4ca6eb9a0edb8ad89f7e003c1e6c333f94f416297530f84622f7672d5a"
+  },
+  "catalog": {
+    "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\review250-003\\explicit-origin-catalog250.json",
+    "bytes": 2786134,
+    "sha256": "ff51aa25f6107cf745cbe060bb0132554c36928e00adb9f08f1111df7cd56b2b"
+  },
+  "manifest": {
+    "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\review250-003\\ninepoint-manifest244.json",
+    "bytes": 12900468,
+    "sha256": "7bded4cdd0b46e938c352ad520e5ffa2b4a56c7c2b0d6e37d25e1b05ffa78392"
+  },
+  "strict_reviews": [
+    {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\review250-003\\R14-Graph-controlled-samecap79104-repeat0-baseline-strict244.json",
+      "bytes": 637109,
+      "sha256": "b8281628f43a55f3151feaccbcd1f48c5b2745e02d958473537a2c3fdddb47ae"
+    },
+    {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\review250-003\\R14-Graph-controlled-samecap79104-repeat0-fused-strict244.json",
+      "bytes": 646454,
+      "sha256": "b35a8188e034f242857581122e27615774fdaeea4aaff121d912ff1d5910203a"
+    },
+    {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\review250-003\\R14-Graph-controlled-samecap79104-repeat0-combined-strict244.json",
+      "bytes": 622969,
+      "sha256": "1a3f74e72744a7007201a864ee39eb44014b2cb0a730c990dcbf916d14330bbf"
+    },
+    {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\review250-003\\R14-Graph-controlled-samecap79104-repeat1-fused-strict244.json",
+      "bytes": 646452,
+      "sha256": "9e53531df75a6a4ef72673403395dd57a92b215387135936e8832b92ed8c09e2"
+    },
+    {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\review250-003\\R14-Graph-controlled-samecap79104-repeat1-combined-strict244.json",
+      "bytes": 622965,
+      "sha256": "d6838deea8da9fe483bd4311505757cd1a8cefe7e55aa9315b32a636ba39e7c2"
+    },
+    {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\review250-003\\R14-Graph-controlled-samecap79104-repeat1-baseline-strict244.json",
+      "bytes": 637117,
+      "sha256": "90fe7f224742d2ada3b33315787185af3d0fb2286fc23e1332437d2458d7e3b1"
+    },
+    {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\review250-003\\R14-Graph-controlled-samecap79104-repeat2-combined-strict244.json",
+      "bytes": 622973,
+      "sha256": "e9562362be5e6b0838ce40d1743f2063816b77acc876af35a3e6b8b516751f17"
+    },
+    {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\review250-003\\R14-Graph-controlled-samecap79104-repeat2-baseline-strict244.json",
+      "bytes": 637112,
+      "sha256": "fcda316a00b70cb7e55373dcd4f5ac892e027e381af007b6ccaa4b38a58fd40f"
+    },
+    {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\review250-003\\R14-Graph-controlled-samecap79104-repeat2-fused-strict244.json",
+      "bytes": 646449,
+      "sha256": "69703ac92ca8b72e95d2dfce70bdc03306b00af128227cd7948d6a1ffab58b15"
+    }
+  ],
+  "exact_order_only_primary_role_precedence_proofs": [
+    {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\review250-003\\R14-Graph-controlled-samecap79104-repeat0-baseline-binding-precedence250.json",
+      "bytes": 5328,
+      "sha256": "90764dd44f376d6263d40bd699ded8f74ca5f675ecbd82db3078580a01ca401d"
+    },
+    {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\review250-003\\R14-Graph-controlled-samecap79104-repeat0-fused-binding-precedence250.json",
+      "bytes": 5328,
+      "sha256": "9df8eb9ef76a0939258b387fe209a60004fa3414560a4f7844ab002440598366"
+    },
+    {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\review250-003\\R14-Graph-controlled-samecap79104-repeat0-combined-binding-precedence250.json",
+      "bytes": 5328,
+      "sha256": "5b8fe23e3e80db05ae6fa090e77dcb414e361a337ca9c8dcf3053d04fd6074f0"
+    },
+    {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\review250-003\\R14-Graph-controlled-samecap79104-repeat1-fused-binding-precedence250.json",
+      "bytes": 5328,
+      "sha256": "084d55fc729fbb14ba6ffa3af26839ebba792db6a0b8138b55e14056a5075b86"
+    },
+    {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\review250-003\\R14-Graph-controlled-samecap79104-repeat1-combined-binding-precedence250.json",
+      "bytes": 5328,
+      "sha256": "a255c36c000d94093928364f0667b97b958f3ae786dbb8a4de4539c413fe7a33"
+    },
+    {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\review250-003\\R14-Graph-controlled-samecap79104-repeat1-baseline-binding-precedence250.json",
+      "bytes": 5328,
+      "sha256": "fc45a763cae39b2ad0a90c771046fb5fc547a33d0235d2369f8579a165ce0de1"
+    },
+    {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\review250-003\\R14-Graph-controlled-samecap79104-repeat2-combined-binding-precedence250.json",
+      "bytes": 5328,
+      "sha256": "b82212a9f67e138b23b78786f16363e16e88c84af15d5144430780bb515d8174"
+    },
+    {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\review250-003\\R14-Graph-controlled-samecap79104-repeat2-baseline-binding-precedence250.json",
+      "bytes": 5328,
+      "sha256": "6f202525f819116f7c811354a749de58d7d14bc6d791459bbcb295df637be8e1"
+    },
+    {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\review250-003\\R14-Graph-controlled-samecap79104-repeat2-fused-binding-precedence250.json",
+      "bytes": 5328,
+      "sha256": "c76e2e3109a3f90a74b35f379a283348e81cf31e14a44172b74a7bfbc918512d"
+    }
+  ],
+  "additional_original043_reference_custody": {
+    "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\review250-original043-closure003.json",
+    "bytes": 3661,
+    "sha256": "067693f5037fc09dcb93bc58f16ac5440717fdf1608a6e8b783acf19a1042fed"
+  },
+  "registered_unique_identities": 2815,
+  "verified_explicit_files": 3089,
+  "explicit_aliases": 13533,
+  "embedded_exact_identity_joins": 8062,
+  "unqualified_ambiguous_historical_CPU_aliases_omitted": {
+    "/evidence/freeze216.json": [
+      {
+        "bytes": 921,
+        "sha256": "7aab4105d814409b2143c5a15d02e8c4f8a69416795de69c6fd8ca33a5095024"
+      },
+      {
+        "bytes": 1738,
+        "sha256": "31ff6fbb0752d9cda59e7c520afecc6150399b0f393a34dcf5380b11fa2047b8"
+      }
+    ],
+    "/out/tests.xml": [
+      {
+        "bytes": 4777,
+        "sha256": "b7d1c7944e8445144fe110c1452cd17da1f43defeacd86b6bdab90bfbdc9dcde"
+      },
+      {
+        "bytes": 8067,
+        "sha256": "2d485e14fb1f9761e75a05141b59f8a943c15185c2bd6701e50de36f88c123c0"
+      },
+      {
+        "bytes": 10403,
+        "sha256": "c016b6c923d69a75bddce507a1f5e0f7b5c209cee6e72de34a6feee7e324c958"
+      },
+      {
+        "bytes": 23515,
+        "sha256": "607d92cae6fd0ff93eae8f9d663a883b4f3c8d3bd958772a4907729a911dd2c5"
+      }
+    ]
+  },
+  "historical_embedded_identities_without_registered_alias": 68,
+  "accepted_controlled_points": 9,
+  "accepted_dynamic_NoPD_points": 0,
+  "capacity_result": false,
+  "MPU_P2P_proof": false,
+  "new_GPU_execution": false,
+  "runtime_raw_modified": false,
+  "old190_failed_unchanged": true
+}

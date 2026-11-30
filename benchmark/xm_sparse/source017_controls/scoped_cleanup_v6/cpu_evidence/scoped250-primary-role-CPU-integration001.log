@@ -1,0 +1,9 @@
+test_actual_fresh239_original_request_all_owned244_gates (__main__.PrimaryRoleIntegration.test_actual_fresh239_original_request_all_owned244_gates) ... ok
+test_reject_same_alias_different_D_path (__main__.PrimaryRoleIntegration.test_reject_same_alias_different_D_path) ... ok
+test_reject_same_alias_different_byte_count (__main__.PrimaryRoleIntegration.test_reject_same_alias_different_byte_count) ... ok
+test_reject_same_alias_different_content_SHA (__main__.PrimaryRoleIntegration.test_reject_same_alias_different_content_SHA) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.561s
+
+OK
