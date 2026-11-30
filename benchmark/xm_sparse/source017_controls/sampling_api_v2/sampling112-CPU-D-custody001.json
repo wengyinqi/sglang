@@ -1,0 +1,262 @@
+{
+  "kind": "source017_sampling112_D_original_CPU_custody_review_v1",
+  "status": "passed_exact16_original_CPU_files_actual_API18_and_frozen_sources",
+  "original_CPU_receipt": {
+    "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\sampling112-Linux-CPU-custody001\\raw\\CPU-custody001.json",
+    "bytes": 30406,
+    "sha256": "32c200826c363f3087bf79256f4a685dd647ea11b512e63f91fc0b34a7c3181f"
+  },
+  "freeze": {
+    "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\sampling112-CPU-tool-freeze001.json",
+    "bytes": 4216,
+    "sha256": "0685af49b18cdf12032de50484d36638da8e9994bb4851ac759479e89c7f9eaf"
+  },
+  "original15_payload": [
+    {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\sampling112-Linux-CPU-custody001\\raw\\actual-source-inputs-after.json",
+      "bytes": 942,
+      "sha256": "3cad9bf9310eb9323d733ee85208e4e4180e5686efb45b502a0138eb819f9598"
+    },
+    {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\sampling112-Linux-CPU-custody001\\raw\\actual-source-inputs-before.json",
+      "bytes": 942,
+      "sha256": "3cad9bf9310eb9323d733ee85208e4e4180e5686efb45b502a0138eb819f9598"
+    },
+    {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\sampling112-Linux-CPU-custody001\\raw\\after-inspect.json",
+      "bytes": 20556,
+      "sha256": "487caf1071b9375e156e5e44398273a905e9c50792f697a4d47845c3749d4101"
+    },
+    {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\sampling112-Linux-CPU-custody001\\raw\\before-inspect.json",
+      "bytes": 19996,
+      "sha256": "e8cd4458130b5a905baa55813b472eb43a07bd377646cab88983cd558d87395e"
+    },
+    {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\sampling112-Linux-CPU-custody001\\raw\\create-result.json",
+      "bytes": 1562,
+      "sha256": "b748cd308f2126af6e1415454e7869e0f6c9d21f5fefcf9b9934b7902c8bd0ae"
+    },
+    {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\sampling112-Linux-CPU-custody001\\raw\\executed-create-argv.json",
+      "bytes": 1499,
+      "sha256": "6a08f77996bee29c33a9a73fde8ec77ad1b49091b7ad94f56fc29b1e3b51615a"
+    },
+    {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\sampling112-Linux-CPU-custody001\\raw\\fixture-after.json",
+      "bytes": 2824,
+      "sha256": "672674af2e1be7fc47684939e9f6c7cb274729e12d0ae576ad05c738f52ba717"
+    },
+    {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\sampling112-Linux-CPU-custody001\\raw\\fixture-before.json",
+      "bytes": 2824,
+      "sha256": "672674af2e1be7fc47684939e9f6c7cb274729e12d0ae576ad05c738f52ba717"
+    },
+    {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\sampling112-Linux-CPU-custody001\\raw\\gone-inspect.json",
+      "bytes": 178,
+      "sha256": "b5f46a2aed89a5ab4cad88283411324127cfd318b3cf3429e5e4de65d2156fd7"
+    },
+    {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\sampling112-Linux-CPU-custody001\\raw\\remove-result.json",
+      "bytes": 146,
+      "sha256": "de67c0a43760307411b4e02b8dba7c0d6d4684c862dc12ffd7519ba3f966db01"
+    },
+    {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\sampling112-Linux-CPU-custody001\\raw\\source-after.json",
+      "bytes": 1961,
+      "sha256": "71827ea1ff0512880883037dd254d823945d7c5bd31a3d4d728ffaa9c82219c0"
+    },
+    {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\sampling112-Linux-CPU-custody001\\raw\\source-before.json",
+      "bytes": 1961,
+      "sha256": "71827ea1ff0512880883037dd254d823945d7c5bd31a3d4d728ffaa9c82219c0"
+    },
+    {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\sampling112-Linux-CPU-custody001\\raw\\source017-sampling-API-proof.json",
+      "bytes": 2291,
+      "sha256": "0e1945f86e1c928bc1d5e823a98ed17f2d8e715f9e7a17c947625561fffe3c97"
+    },
+    {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\sampling112-Linux-CPU-custody001\\raw\\start-terminal.json",
+      "bytes": 817,
+      "sha256": "553eddb59954b1ce245e8f1356154053e273877d9af21ec4b4560345dbe11830"
+    },
+    {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\sampling112-Linux-CPU-custody001\\raw\\tests.xml",
+      "bytes": 2915,
+      "sha256": "d25d9e9041726625199c38f4b780d8d398f434002b2e87baaa0a682d611e4aef"
+    }
+  ],
+  "current7_frozen_source_tools": {
+    "source017_sampling_api112.py": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\source017_sampling_api112.py",
+      "bytes": 6364,
+      "sha256": "0257d24f790dd1b045c22ebae6c5c76a5675b3ba397ff2dd3aeb641b5feb72a2"
+    },
+    "pressure_stream_sampling112.py": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\pressure_stream_sampling112.py",
+      "bytes": 33892,
+      "sha256": "2111bc90aa7987311a5300c4bca17499acea9ce0bca977fd32c10ce0b837d80a"
+    },
+    "pressure_native_sampling_entry112.py": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\pressure_native_sampling_entry112.py",
+      "bytes": 12436,
+      "sha256": "56bdbeb5443967663b48fad371f2dddc716ec6beb1f000ae605311887addc0d3"
+    },
+    "test_source017_sampling_seed_client112.py": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\test_source017_sampling_seed_client112.py",
+      "bytes": 9676,
+      "sha256": "4cc4caf9ab04dc79c7e896fd2a1fd317546b0827b9bc590edd73208c5d787dfd"
+    },
+    "pressure_stream_numeric034.py": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\pressure_stream_numeric034.py",
+      "bytes": 33883,
+      "sha256": "1925a74fcdee8e1beeb2924acbfa04f98788c88ca6191e96151b2837fab5951a"
+    },
+    "pressure_native_output_binding029.py": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\pressure_native_output_binding029.py",
+      "bytes": 12066,
+      "sha256": "2a0b583257b0b7518e629180b218b3b19dba73f98cace6af95d9ad75afb717f3"
+    },
+    "sampling112_CPU_run001.py": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\sampling112_CPU_run001.py",
+      "bytes": 707,
+      "sha256": "60e2ab9452d786f17826f67e02bed0d1be41a3672426948a3eab27d58389d70f"
+    }
+  },
+  "current10_fixture_files": {
+    "helpers/source017_sampling_api112.py": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\source017_sampling_api112.py",
+      "bytes": 6364,
+      "sha256": "0257d24f790dd1b045c22ebae6c5c76a5675b3ba397ff2dd3aeb641b5feb72a2"
+    },
+    "helpers/pressure_stream_sampling112.py": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\pressure_stream_sampling112.py",
+      "bytes": 33892,
+      "sha256": "2111bc90aa7987311a5300c4bca17499acea9ce0bca977fd32c10ce0b837d80a"
+    },
+    "helpers/pressure_native_sampling_entry112.py": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\pressure_native_sampling_entry112.py",
+      "bytes": 12436,
+      "sha256": "56bdbeb5443967663b48fad371f2dddc716ec6beb1f000ae605311887addc0d3"
+    },
+    "helpers/test_source017_sampling_seed_client112.py": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\test_source017_sampling_seed_client112.py",
+      "bytes": 9676,
+      "sha256": "4cc4caf9ab04dc79c7e896fd2a1fd317546b0827b9bc590edd73208c5d787dfd"
+    },
+    "helpers/pressure_stream_numeric034.py": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\pressure_stream_numeric034.py",
+      "bytes": 33883,
+      "sha256": "1925a74fcdee8e1beeb2924acbfa04f98788c88ca6191e96151b2837fab5951a"
+    },
+    "helpers/pressure_native_output_binding029.py": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\pressure_native_output_binding029.py",
+      "bytes": 12066,
+      "sha256": "2a0b583257b0b7518e629180b218b3b19dba73f98cace6af95d9ad75afb717f3"
+    },
+    "helpers/sampling112_CPU_run001.py": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\sampling112_CPU_run001.py",
+      "bytes": 707,
+      "sha256": "60e2ab9452d786f17826f67e02bed0d1be41a3672426948a3eab27d58389d70f"
+    },
+    "fixtures/input-16384.json": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\frozen-xm-qwen-workload-001\\raw\\input-16384.json",
+      "bytes": 4620000,
+      "sha256": "868559735e958776c93e9d9627148581c39084a694748f2015753d8e031091b5"
+    },
+    "fixtures/failed108-before.json": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\pressure108-failure109-custody001\\raw\\results\\source017-R14-cap-pressure-prepare098-001\\prepared\\repeat0-baseline\\numeric\\actual-inputs-before-HTTP.json",
+      "bytes": 2478875,
+      "sha256": "1fc5ff08ab293c49a4d13707b150d44387b6509522bcc90daddd6f9512335521"
+    },
+    "sampling112-CPU-tool-freeze001.json": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\sampling112-CPU-tool-freeze001.json",
+      "bytes": 4216,
+      "sha256": "0685af49b18cdf12032de50484d36638da8e9994bb4851ac759479e89c7f9eaf"
+    }
+  },
+  "actual_source_inputs_unchanged_and_current_D_exact": {
+    "source_marker": {
+      "path": "D:\\skyler\\source-xm017-capacity054\\.mpu-source.json",
+      "bytes": 192,
+      "sha256": "353e1e5a396f43e3b4cb1407cc42ed43169d9d0c24464ea0bddc9cd1b8ea038b"
+    },
+    "sampling_api": {
+      "path": "D:\\skyler\\source-xm017-capacity054\\python\\sglang\\srt\\sampling\\sampling_params.py",
+      "bytes": 10098,
+      "sha256": "25683a5c2832ed67d4cdae26eeb8c10348cc87089a22dfe34b8b300f189603ae"
+    },
+    "native_benchmark": {
+      "path": "D:\\skyler\\source-xm017-capacity054\\python\\sglang\\bench_serving.py",
+      "bytes": 94056,
+      "sha256": "bc9516dae79482b897bf9c0477a14034e9dc7952106d5514f223d0c009f16140"
+    },
+    "actual_model_config": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-18-real-workload-001\\delivery\\restored\\2026-11-19-real-workload-003\\tokenizer-snapshot\\config.json",
+      "bytes": 963,
+      "sha256": "a1ee086a68d0cbfc87316da00ba4b8507bd1292978108e2496201a30a450f438"
+    }
+  },
+  "actual_source_sampling_API_proof": {
+    "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\sampling112-Linux-CPU-custody001\\raw\\source017-sampling-API-proof.json",
+    "bytes": 2291,
+    "sha256": "0e1945f86e1c928bc1d5e823a98ed17f2d8e715f9e7a17c947625561fffe3c97"
+  },
+  "original_Windows_XML": {
+    "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\sampling112-Windows-CPU002.xml",
+    "bytes": 3814,
+    "sha256": "4c237af46d2cdb9a78f0e02b3e0a7b4256d958fe7ad9ab124743657441ff8ac3"
+  },
+  "exact18_test_names": [
+    "test_actual_source_API_has_sampling_seed_and_rejects_legacy_seed",
+    "test_actual_API_constructor_normalize_verify_preserves1729_greedy",
+    "test_actual_API_probe_reopens_exact_source_and_model_config",
+    "test_original_failed108_fourteen_actual_requests_still_reject_seed",
+    "test_new_fourteen_exact_native_payloads_really_construct_and_verify",
+    "test_numeric_stream_SSE_full512_native11_timing_and_failures_are_unchanged",
+    "test_entry_new_sampling_body_reaches_real_native_payload_and_API",
+    "test_wrong_request_seed_is_rejected_before_API[None]",
+    "test_wrong_request_seed_is_rejected_before_API[1728]",
+    "test_wrong_request_seed_is_rejected_before_API[True]",
+    "test_wrong_request_seed_is_rejected_before_API[1729]",
+    "test_actual_server_global_seed_must_remain1729[None]",
+    "test_actual_server_global_seed_must_remain1729[1728]",
+    "test_actual_server_global_seed_must_remain1729[True]",
+    "test_actual_server_global_seed_must_remain1729[1729]",
+    "test_actual_server_global_seed1729_is_kept",
+    "test_api_source_tampering_is_rejected_without_fake_API",
+    "test_model_config_tampering_is_rejected"
+  ],
+  "original_Linux_archive": {
+    "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\sampling112-Linux-CPU-custody001\\sampling112-Linux-CPU-raw001.tar.gz",
+    "bytes": 11423,
+    "sha256": "14d76129dc66581b97109bc09db745c744479483dbbfbb2aeb44fdd0f54c24ea"
+  },
+  "original_seal": {
+    "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\sampling112-Linux-CPU-custody001\\sampling112-Linux-CPU-original-seal001.json",
+    "bytes": 4324,
+    "sha256": "81434e7046081e43a272aba9ee371060d48fcda586e137ad351384c804c944d3"
+  },
+  "original16_archive_members_and_D_bytes_equal": true,
+  "actual_runc_noGPU_networknone_NUMA1_CPUs32_33_4GiB_readonly_verified": true,
+  "actual_container_removed_gone_verified": true,
+  "original_Docker_default_OomKillDisable_serialization": {
+    "created": false,
+    "exited": null
+  },
+  "all_four_seed_scope_values_1729_preserved": true,
+  "old034_029_017_or_failed108_modified": false,
+  "independent_helper": {
+    "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\sampling112_CPU_D_review001.py",
+    "bytes": 12799,
+    "sha256": "d6ad812794d92a158c3e0912a85990f5be84e8da4888c5feef65fb1c101abcc4"
+  },
+  "new_CPU_execution": false,
+  "GPU_execution": false,
+  "model_execution": false,
+  "capacity_result": false,
+  "performance_result": false,
+  "scope": "Real CPU API and native-payload boundary acceptance18 with exact source/old108 fixtures. Actual pressure full512/numerical/Graph/budget/owned proofs still required; this does not upgrade failed108 or establish GPU/model correctness/performance."
+}

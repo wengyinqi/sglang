@@ -1,0 +1,664 @@
+{
+  "kind": "source017_sampling112_actual_Linux_CPU_custody_v1",
+  "status": "passed_CPU_only",
+  "GPU_execution": false,
+  "model_execution": false,
+  "container_exitcode": 0,
+  "container_removed": true,
+  "test_methods": 18,
+  "test_names": [
+    "test_actual_source_API_has_sampling_seed_and_rejects_legacy_seed",
+    "test_actual_API_constructor_normalize_verify_preserves1729_greedy",
+    "test_actual_API_probe_reopens_exact_source_and_model_config",
+    "test_original_failed108_fourteen_actual_requests_still_reject_seed",
+    "test_new_fourteen_exact_native_payloads_really_construct_and_verify",
+    "test_numeric_stream_SSE_full512_native11_timing_and_failures_are_unchanged",
+    "test_entry_new_sampling_body_reaches_real_native_payload_and_API",
+    "test_wrong_request_seed_is_rejected_before_API[None]",
+    "test_wrong_request_seed_is_rejected_before_API[1728]",
+    "test_wrong_request_seed_is_rejected_before_API[True]",
+    "test_wrong_request_seed_is_rejected_before_API[1729]",
+    "test_actual_server_global_seed_must_remain1729[None]",
+    "test_actual_server_global_seed_must_remain1729[1728]",
+    "test_actual_server_global_seed_must_remain1729[True]",
+    "test_actual_server_global_seed_must_remain1729[1729]",
+    "test_actual_server_global_seed1729_is_kept",
+    "test_api_source_tampering_is_rejected_without_fake_API",
+    "test_model_config_tampering_is_rejected"
+  ],
+  "expected_freeze": {
+    "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/tools/sampling112-cpu001/sampling112-CPU-tool-freeze001.json",
+    "bytes": 4216,
+    "sha256": "0685af49b18cdf12032de50484d36638da8e9994bb4851ac759479e89c7f9eaf"
+  },
+  "source_before": {
+    "source017_sampling_api112.py": {
+      "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/tools/sampling112-cpu001/helpers/source017_sampling_api112.py",
+      "bytes": 6364,
+      "sha256": "0257d24f790dd1b045c22ebae6c5c76a5675b3ba397ff2dd3aeb641b5feb72a2"
+    },
+    "pressure_stream_sampling112.py": {
+      "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/tools/sampling112-cpu001/helpers/pressure_stream_sampling112.py",
+      "bytes": 33892,
+      "sha256": "2111bc90aa7987311a5300c4bca17499acea9ce0bca977fd32c10ce0b837d80a"
+    },
+    "pressure_native_sampling_entry112.py": {
+      "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/tools/sampling112-cpu001/helpers/pressure_native_sampling_entry112.py",
+      "bytes": 12436,
+      "sha256": "56bdbeb5443967663b48fad371f2dddc716ec6beb1f000ae605311887addc0d3"
+    },
+    "test_source017_sampling_seed_client112.py": {
+      "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/tools/sampling112-cpu001/helpers/test_source017_sampling_seed_client112.py",
+      "bytes": 9676,
+      "sha256": "4cc4caf9ab04dc79c7e896fd2a1fd317546b0827b9bc590edd73208c5d787dfd"
+    },
+    "pressure_stream_numeric034.py": {
+      "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/tools/sampling112-cpu001/helpers/pressure_stream_numeric034.py",
+      "bytes": 33883,
+      "sha256": "1925a74fcdee8e1beeb2924acbfa04f98788c88ca6191e96151b2837fab5951a"
+    },
+    "pressure_native_output_binding029.py": {
+      "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/tools/sampling112-cpu001/helpers/pressure_native_output_binding029.py",
+      "bytes": 12066,
+      "sha256": "2a0b583257b0b7518e629180b218b3b19dba73f98cace6af95d9ad75afb717f3"
+    },
+    "sampling112_CPU_run001.py": {
+      "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/tools/sampling112-cpu001/helpers/sampling112_CPU_run001.py",
+      "bytes": 707,
+      "sha256": "60e2ab9452d786f17826f67e02bed0d1be41a3672426948a3eab27d58389d70f"
+    }
+  },
+  "source_after": {
+    "source017_sampling_api112.py": {
+      "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/tools/sampling112-cpu001/helpers/source017_sampling_api112.py",
+      "bytes": 6364,
+      "sha256": "0257d24f790dd1b045c22ebae6c5c76a5675b3ba397ff2dd3aeb641b5feb72a2"
+    },
+    "pressure_stream_sampling112.py": {
+      "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/tools/sampling112-cpu001/helpers/pressure_stream_sampling112.py",
+      "bytes": 33892,
+      "sha256": "2111bc90aa7987311a5300c4bca17499acea9ce0bca977fd32c10ce0b837d80a"
+    },
+    "pressure_native_sampling_entry112.py": {
+      "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/tools/sampling112-cpu001/helpers/pressure_native_sampling_entry112.py",
+      "bytes": 12436,
+      "sha256": "56bdbeb5443967663b48fad371f2dddc716ec6beb1f000ae605311887addc0d3"
+    },
+    "test_source017_sampling_seed_client112.py": {
+      "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/tools/sampling112-cpu001/helpers/test_source017_sampling_seed_client112.py",
+      "bytes": 9676,
+      "sha256": "4cc4caf9ab04dc79c7e896fd2a1fd317546b0827b9bc590edd73208c5d787dfd"
+    },
+    "pressure_stream_numeric034.py": {
+      "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/tools/sampling112-cpu001/helpers/pressure_stream_numeric034.py",
+      "bytes": 33883,
+      "sha256": "1925a74fcdee8e1beeb2924acbfa04f98788c88ca6191e96151b2837fab5951a"
+    },
+    "pressure_native_output_binding029.py": {
+      "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/tools/sampling112-cpu001/helpers/pressure_native_output_binding029.py",
+      "bytes": 12066,
+      "sha256": "2a0b583257b0b7518e629180b218b3b19dba73f98cace6af95d9ad75afb717f3"
+    },
+    "sampling112_CPU_run001.py": {
+      "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/tools/sampling112-cpu001/helpers/sampling112_CPU_run001.py",
+      "bytes": 707,
+      "sha256": "60e2ab9452d786f17826f67e02bed0d1be41a3672426948a3eab27d58389d70f"
+    }
+  },
+  "fixture_before": {
+    "helpers/source017_sampling_api112.py": {
+      "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/tools/sampling112-cpu001/helpers/source017_sampling_api112.py",
+      "bytes": 6364,
+      "sha256": "0257d24f790dd1b045c22ebae6c5c76a5675b3ba397ff2dd3aeb641b5feb72a2"
+    },
+    "helpers/pressure_stream_sampling112.py": {
+      "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/tools/sampling112-cpu001/helpers/pressure_stream_sampling112.py",
+      "bytes": 33892,
+      "sha256": "2111bc90aa7987311a5300c4bca17499acea9ce0bca977fd32c10ce0b837d80a"
+    },
+    "helpers/pressure_native_sampling_entry112.py": {
+      "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/tools/sampling112-cpu001/helpers/pressure_native_sampling_entry112.py",
+      "bytes": 12436,
+      "sha256": "56bdbeb5443967663b48fad371f2dddc716ec6beb1f000ae605311887addc0d3"
+    },
+    "helpers/test_source017_sampling_seed_client112.py": {
+      "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/tools/sampling112-cpu001/helpers/test_source017_sampling_seed_client112.py",
+      "bytes": 9676,
+      "sha256": "4cc4caf9ab04dc79c7e896fd2a1fd317546b0827b9bc590edd73208c5d787dfd"
+    },
+    "helpers/pressure_stream_numeric034.py": {
+      "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/tools/sampling112-cpu001/helpers/pressure_stream_numeric034.py",
+      "bytes": 33883,
+      "sha256": "1925a74fcdee8e1beeb2924acbfa04f98788c88ca6191e96151b2837fab5951a"
+    },
+    "helpers/pressure_native_output_binding029.py": {
+      "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/tools/sampling112-cpu001/helpers/pressure_native_output_binding029.py",
+      "bytes": 12066,
+      "sha256": "2a0b583257b0b7518e629180b218b3b19dba73f98cace6af95d9ad75afb717f3"
+    },
+    "helpers/sampling112_CPU_run001.py": {
+      "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/tools/sampling112-cpu001/helpers/sampling112_CPU_run001.py",
+      "bytes": 707,
+      "sha256": "60e2ab9452d786f17826f67e02bed0d1be41a3672426948a3eab27d58389d70f"
+    },
+    "fixtures/input-16384.json": {
+      "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/tools/sampling112-cpu001/fixtures/input-16384.json",
+      "bytes": 4620000,
+      "sha256": "868559735e958776c93e9d9627148581c39084a694748f2015753d8e031091b5"
+    },
+    "fixtures/failed108-before.json": {
+      "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/tools/sampling112-cpu001/fixtures/failed108-before.json",
+      "bytes": 2478875,
+      "sha256": "1fc5ff08ab293c49a4d13707b150d44387b6509522bcc90daddd6f9512335521"
+    },
+    "sampling112-CPU-tool-freeze001.json": {
+      "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/tools/sampling112-cpu001/sampling112-CPU-tool-freeze001.json",
+      "bytes": 4216,
+      "sha256": "0685af49b18cdf12032de50484d36638da8e9994bb4851ac759479e89c7f9eaf"
+    }
+  },
+  "fixture_after": {
+    "helpers/source017_sampling_api112.py": {
+      "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/tools/sampling112-cpu001/helpers/source017_sampling_api112.py",
+      "bytes": 6364,
+      "sha256": "0257d24f790dd1b045c22ebae6c5c76a5675b3ba397ff2dd3aeb641b5feb72a2"
+    },
+    "helpers/pressure_stream_sampling112.py": {
+      "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/tools/sampling112-cpu001/helpers/pressure_stream_sampling112.py",
+      "bytes": 33892,
+      "sha256": "2111bc90aa7987311a5300c4bca17499acea9ce0bca977fd32c10ce0b837d80a"
+    },
+    "helpers/pressure_native_sampling_entry112.py": {
+      "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/tools/sampling112-cpu001/helpers/pressure_native_sampling_entry112.py",
+      "bytes": 12436,
+      "sha256": "56bdbeb5443967663b48fad371f2dddc716ec6beb1f000ae605311887addc0d3"
+    },
+    "helpers/test_source017_sampling_seed_client112.py": {
+      "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/tools/sampling112-cpu001/helpers/test_source017_sampling_seed_client112.py",
+      "bytes": 9676,
+      "sha256": "4cc4caf9ab04dc79c7e896fd2a1fd317546b0827b9bc590edd73208c5d787dfd"
+    },
+    "helpers/pressure_stream_numeric034.py": {
+      "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/tools/sampling112-cpu001/helpers/pressure_stream_numeric034.py",
+      "bytes": 33883,
+      "sha256": "1925a74fcdee8e1beeb2924acbfa04f98788c88ca6191e96151b2837fab5951a"
+    },
+    "helpers/pressure_native_output_binding029.py": {
+      "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/tools/sampling112-cpu001/helpers/pressure_native_output_binding029.py",
+      "bytes": 12066,
+      "sha256": "2a0b583257b0b7518e629180b218b3b19dba73f98cace6af95d9ad75afb717f3"
+    },
+    "helpers/sampling112_CPU_run001.py": {
+      "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/tools/sampling112-cpu001/helpers/sampling112_CPU_run001.py",
+      "bytes": 707,
+      "sha256": "60e2ab9452d786f17826f67e02bed0d1be41a3672426948a3eab27d58389d70f"
+    },
+    "fixtures/input-16384.json": {
+      "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/tools/sampling112-cpu001/fixtures/input-16384.json",
+      "bytes": 4620000,
+      "sha256": "868559735e958776c93e9d9627148581c39084a694748f2015753d8e031091b5"
+    },
+    "fixtures/failed108-before.json": {
+      "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/tools/sampling112-cpu001/fixtures/failed108-before.json",
+      "bytes": 2478875,
+      "sha256": "1fc5ff08ab293c49a4d13707b150d44387b6509522bcc90daddd6f9512335521"
+    },
+    "sampling112-CPU-tool-freeze001.json": {
+      "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/tools/sampling112-cpu001/sampling112-CPU-tool-freeze001.json",
+      "bytes": 4216,
+      "sha256": "0685af49b18cdf12032de50484d36638da8e9994bb4851ac759479e89c7f9eaf"
+    }
+  },
+  "actual_source_inputs_before": {
+    "source_marker": {
+      "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/source-017/.mpu-source.json",
+      "bytes": 192,
+      "sha256": "353e1e5a396f43e3b4cb1407cc42ed43169d9d0c24464ea0bddc9cd1b8ea038b"
+    },
+    "sampling_api": {
+      "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/source-017/python/sglang/srt/sampling/sampling_params.py",
+      "bytes": 10098,
+      "sha256": "25683a5c2832ed67d4cdae26eeb8c10348cc87089a22dfe34b8b300f189603ae"
+    },
+    "native_benchmark": {
+      "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/source-017/python/sglang/bench_serving.py",
+      "bytes": 94056,
+      "sha256": "bc9516dae79482b897bf9c0477a14034e9dc7952106d5514f223d0c009f16140"
+    },
+    "actual_model_config": {
+      "path": "/home/user/Workspace/mpu/models/Qwen3-30B-A3B-Thinking-2507-144afc2f/config.json",
+      "bytes": 963,
+      "sha256": "a1ee086a68d0cbfc87316da00ba4b8507bd1292978108e2496201a30a450f438"
+    }
+  },
+  "actual_source_inputs_after": {
+    "source_marker": {
+      "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/source-017/.mpu-source.json",
+      "bytes": 192,
+      "sha256": "353e1e5a396f43e3b4cb1407cc42ed43169d9d0c24464ea0bddc9cd1b8ea038b"
+    },
+    "sampling_api": {
+      "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/source-017/python/sglang/srt/sampling/sampling_params.py",
+      "bytes": 10098,
+      "sha256": "25683a5c2832ed67d4cdae26eeb8c10348cc87089a22dfe34b8b300f189603ae"
+    },
+    "native_benchmark": {
+      "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/source-017/python/sglang/bench_serving.py",
+      "bytes": 94056,
+      "sha256": "bc9516dae79482b897bf9c0477a14034e9dc7952106d5514f223d0c009f16140"
+    },
+    "actual_model_config": {
+      "path": "/home/user/Workspace/mpu/models/Qwen3-30B-A3B-Thinking-2507-144afc2f/config.json",
+      "bytes": 963,
+      "sha256": "a1ee086a68d0cbfc87316da00ba4b8507bd1292978108e2496201a30a450f438"
+    }
+  },
+  "source_sampling_API_proof": {
+    "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/results/sampling112-cpu001/source017-sampling-API-proof.json",
+    "bytes": 2291,
+    "sha256": "0e1945f86e1c928bc1d5e823a98ed17f2d8e715f9e7a17c947625561fffe3c97"
+  },
+  "actual_mounts": [
+    {
+      "Type": "bind",
+      "Source": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/tools/sampling112-cpu001",
+      "Destination": "/evidence",
+      "Mode": "",
+      "RW": false,
+      "Propagation": "rprivate"
+    },
+    {
+      "Type": "bind",
+      "Source": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/source-017",
+      "Destination": "/source",
+      "Mode": "",
+      "RW": false,
+      "Propagation": "rprivate"
+    },
+    {
+      "Type": "bind",
+      "Source": "/home/user/Workspace/mpu/models/Qwen3-30B-A3B-Thinking-2507-144afc2f/config.json",
+      "Destination": "/model/config.json",
+      "Mode": "",
+      "RW": false,
+      "Propagation": "rprivate"
+    },
+    {
+      "Type": "bind",
+      "Source": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/results/sampling112-cpu001",
+      "Destination": "/out",
+      "Mode": "",
+      "RW": true,
+      "Propagation": "rprivate"
+    }
+  ],
+  "actual_host_config": {
+    "Binds": null,
+    "ContainerIDFile": "",
+    "LogConfig": {
+      "Type": "json-file",
+      "Config": {}
+    },
+    "NetworkMode": "none",
+    "PortBindings": {},
+    "RestartPolicy": {
+      "Name": "no",
+      "MaximumRetryCount": 0
+    },
+    "AutoRemove": false,
+    "VolumeDriver": "",
+    "VolumesFrom": null,
+    "ConsoleSize": [
+      0,
+      0
+    ],
+    "CapAdd": null,
+    "CapDrop": null,
+    "CgroupnsMode": "private",
+    "Dns": null,
+    "DnsOptions": [],
+    "DnsSearch": [],
+    "ExtraHosts": null,
+    "GroupAdd": null,
+    "IpcMode": "private",
+    "Cgroup": "",
+    "Links": null,
+    "OomScoreAdj": 0,
+    "PidMode": "",
+    "Privileged": false,
+    "PublishAllPorts": false,
+    "ReadonlyRootfs": false,
+    "SecurityOpt": null,
+    "UTSMode": "",
+    "UsernsMode": "",
+    "ShmSize": 67108864,
+    "Runtime": "runc",
+    "Isolation": "",
+    "CpuShares": 0,
+    "Memory": 4294967296,
+    "NanoCpus": 0,
+    "CgroupParent": "",
+    "BlkioWeight": 0,
+    "BlkioWeightDevice": [],
+    "BlkioDeviceReadBps": [],
+    "BlkioDeviceWriteBps": [],
+    "BlkioDeviceReadIOps": [],
+    "BlkioDeviceWriteIOps": [],
+    "CpuPeriod": 0,
+    "CpuQuota": 0,
+    "CpuRealtimePeriod": 0,
+    "CpuRealtimeRuntime": 0,
+    "CpusetCpus": "32-33",
+    "CpusetMems": "1",
+    "Devices": [],
+    "DeviceCgroupRules": null,
+    "DeviceRequests": null,
+    "MemoryReservation": 0,
+    "MemorySwap": 4294967296,
+    "MemorySwappiness": null,
+    "OomKillDisable": false,
+    "PidsLimit": 256,
+    "Ulimits": [],
+    "CpuCount": 0,
+    "CpuPercent": 0,
+    "IOMaximumIOps": 0,
+    "IOMaximumBandwidth": 0,
+    "Mounts": [
+      {
+        "Type": "bind",
+        "Source": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/tools/sampling112-cpu001",
+        "Target": "/evidence",
+        "ReadOnly": true
+      },
+      {
+        "Type": "bind",
+        "Source": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/source-017",
+        "Target": "/source",
+        "ReadOnly": true
+      },
+      {
+        "Type": "bind",
+        "Source": "/home/user/Workspace/mpu/models/Qwen3-30B-A3B-Thinking-2507-144afc2f/config.json",
+        "Target": "/model/config.json",
+        "ReadOnly": true
+      },
+      {
+        "Type": "bind",
+        "Source": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/results/sampling112-cpu001",
+        "Target": "/out"
+      }
+    ],
+    "MaskedPaths": [
+      "/proc/acpi",
+      "/proc/asound",
+      "/proc/interrupts",
+      "/proc/kcore",
+      "/proc/keys",
+      "/proc/latency_stats",
+      "/proc/sched_debug",
+      "/proc/scsi",
+      "/proc/timer_list",
+      "/proc/timer_stats",
+      "/sys/devices/virtual/powercap",
+      "/sys/firmware",
+      "/sys/devices/system/cpu/cpu0/thermal_throttle",
+      "/sys/devices/system/cpu/cpu1/thermal_throttle",
+      "/sys/devices/system/cpu/cpu2/thermal_throttle",
+      "/sys/devices/system/cpu/cpu3/thermal_throttle",
+      "/sys/devices/system/cpu/cpu4/thermal_throttle",
+      "/sys/devices/system/cpu/cpu5/thermal_throttle",
+      "/sys/devices/system/cpu/cpu6/thermal_throttle",
+      "/sys/devices/system/cpu/cpu7/thermal_throttle",
+      "/sys/devices/system/cpu/cpu8/thermal_throttle",
+      "/sys/devices/system/cpu/cpu9/thermal_throttle",
+      "/sys/devices/system/cpu/cpu10/thermal_throttle",
+      "/sys/devices/system/cpu/cpu11/thermal_throttle",
+      "/sys/devices/system/cpu/cpu12/thermal_throttle",
+      "/sys/devices/system/cpu/cpu13/thermal_throttle",
+      "/sys/devices/system/cpu/cpu14/thermal_throttle",
+      "/sys/devices/system/cpu/cpu15/thermal_throttle",
+      "/sys/devices/system/cpu/cpu16/thermal_throttle",
+      "/sys/devices/system/cpu/cpu17/thermal_throttle",
+      "/sys/devices/system/cpu/cpu18/thermal_throttle",
+      "/sys/devices/system/cpu/cpu19/thermal_throttle",
+      "/sys/devices/system/cpu/cpu20/thermal_throttle",
+      "/sys/devices/system/cpu/cpu21/thermal_throttle",
+      "/sys/devices/system/cpu/cpu22/thermal_throttle",
+      "/sys/devices/system/cpu/cpu23/thermal_throttle",
+      "/sys/devices/system/cpu/cpu24/thermal_throttle",
+      "/sys/devices/system/cpu/cpu25/thermal_throttle",
+      "/sys/devices/system/cpu/cpu26/thermal_throttle",
+      "/sys/devices/system/cpu/cpu27/thermal_throttle",
+      "/sys/devices/system/cpu/cpu28/thermal_throttle",
+      "/sys/devices/system/cpu/cpu29/thermal_throttle",
+      "/sys/devices/system/cpu/cpu30/thermal_throttle",
+      "/sys/devices/system/cpu/cpu31/thermal_throttle",
+      "/sys/devices/system/cpu/cpu32/thermal_throttle",
+      "/sys/devices/system/cpu/cpu33/thermal_throttle",
+      "/sys/devices/system/cpu/cpu34/thermal_throttle",
+      "/sys/devices/system/cpu/cpu35/thermal_throttle",
+      "/sys/devices/system/cpu/cpu36/thermal_throttle",
+      "/sys/devices/system/cpu/cpu37/thermal_throttle",
+      "/sys/devices/system/cpu/cpu38/thermal_throttle",
+      "/sys/devices/system/cpu/cpu39/thermal_throttle",
+      "/sys/devices/system/cpu/cpu40/thermal_throttle",
+      "/sys/devices/system/cpu/cpu41/thermal_throttle",
+      "/sys/devices/system/cpu/cpu42/thermal_throttle",
+      "/sys/devices/system/cpu/cpu43/thermal_throttle",
+      "/sys/devices/system/cpu/cpu44/thermal_throttle",
+      "/sys/devices/system/cpu/cpu45/thermal_throttle",
+      "/sys/devices/system/cpu/cpu46/thermal_throttle",
+      "/sys/devices/system/cpu/cpu47/thermal_throttle",
+      "/sys/devices/system/cpu/cpu48/thermal_throttle",
+      "/sys/devices/system/cpu/cpu49/thermal_throttle",
+      "/sys/devices/system/cpu/cpu50/thermal_throttle",
+      "/sys/devices/system/cpu/cpu51/thermal_throttle",
+      "/sys/devices/system/cpu/cpu52/thermal_throttle",
+      "/sys/devices/system/cpu/cpu53/thermal_throttle",
+      "/sys/devices/system/cpu/cpu54/thermal_throttle",
+      "/sys/devices/system/cpu/cpu55/thermal_throttle",
+      "/sys/devices/system/cpu/cpu56/thermal_throttle",
+      "/sys/devices/system/cpu/cpu57/thermal_throttle",
+      "/sys/devices/system/cpu/cpu58/thermal_throttle",
+      "/sys/devices/system/cpu/cpu59/thermal_throttle",
+      "/sys/devices/system/cpu/cpu60/thermal_throttle",
+      "/sys/devices/system/cpu/cpu61/thermal_throttle",
+      "/sys/devices/system/cpu/cpu62/thermal_throttle",
+      "/sys/devices/system/cpu/cpu63/thermal_throttle",
+      "/sys/devices/system/cpu/cpu64/thermal_throttle",
+      "/sys/devices/system/cpu/cpu65/thermal_throttle",
+      "/sys/devices/system/cpu/cpu66/thermal_throttle",
+      "/sys/devices/system/cpu/cpu67/thermal_throttle",
+      "/sys/devices/system/cpu/cpu68/thermal_throttle",
+      "/sys/devices/system/cpu/cpu69/thermal_throttle",
+      "/sys/devices/system/cpu/cpu70/thermal_throttle",
+      "/sys/devices/system/cpu/cpu71/thermal_throttle",
+      "/sys/devices/system/cpu/cpu72/thermal_throttle",
+      "/sys/devices/system/cpu/cpu73/thermal_throttle",
+      "/sys/devices/system/cpu/cpu74/thermal_throttle",
+      "/sys/devices/system/cpu/cpu75/thermal_throttle",
+      "/sys/devices/system/cpu/cpu76/thermal_throttle",
+      "/sys/devices/system/cpu/cpu77/thermal_throttle",
+      "/sys/devices/system/cpu/cpu78/thermal_throttle",
+      "/sys/devices/system/cpu/cpu79/thermal_throttle",
+      "/sys/devices/system/cpu/cpu80/thermal_throttle",
+      "/sys/devices/system/cpu/cpu81/thermal_throttle",
+      "/sys/devices/system/cpu/cpu82/thermal_throttle",
+      "/sys/devices/system/cpu/cpu83/thermal_throttle",
+      "/sys/devices/system/cpu/cpu84/thermal_throttle",
+      "/sys/devices/system/cpu/cpu85/thermal_throttle",
+      "/sys/devices/system/cpu/cpu86/thermal_throttle",
+      "/sys/devices/system/cpu/cpu87/thermal_throttle",
+      "/sys/devices/system/cpu/cpu88/thermal_throttle",
+      "/sys/devices/system/cpu/cpu89/thermal_throttle",
+      "/sys/devices/system/cpu/cpu90/thermal_throttle",
+      "/sys/devices/system/cpu/cpu91/thermal_throttle",
+      "/sys/devices/system/cpu/cpu92/thermal_throttle",
+      "/sys/devices/system/cpu/cpu93/thermal_throttle",
+      "/sys/devices/system/cpu/cpu94/thermal_throttle",
+      "/sys/devices/system/cpu/cpu95/thermal_throttle",
+      "/sys/devices/system/cpu/cpu96/thermal_throttle",
+      "/sys/devices/system/cpu/cpu97/thermal_throttle",
+      "/sys/devices/system/cpu/cpu98/thermal_throttle",
+      "/sys/devices/system/cpu/cpu99/thermal_throttle",
+      "/sys/devices/system/cpu/cpu100/thermal_throttle",
+      "/sys/devices/system/cpu/cpu101/thermal_throttle",
+      "/sys/devices/system/cpu/cpu102/thermal_throttle",
+      "/sys/devices/system/cpu/cpu103/thermal_throttle",
+      "/sys/devices/system/cpu/cpu104/thermal_throttle",
+      "/sys/devices/system/cpu/cpu105/thermal_throttle",
+      "/sys/devices/system/cpu/cpu106/thermal_throttle",
+      "/sys/devices/system/cpu/cpu107/thermal_throttle",
+      "/sys/devices/system/cpu/cpu108/thermal_throttle",
+      "/sys/devices/system/cpu/cpu109/thermal_throttle",
+      "/sys/devices/system/cpu/cpu110/thermal_throttle",
+      "/sys/devices/system/cpu/cpu111/thermal_throttle",
+      "/sys/devices/system/cpu/cpu112/thermal_throttle",
+      "/sys/devices/system/cpu/cpu113/thermal_throttle",
+      "/sys/devices/system/cpu/cpu114/thermal_throttle",
+      "/sys/devices/system/cpu/cpu115/thermal_throttle",
+      "/sys/devices/system/cpu/cpu116/thermal_throttle",
+      "/sys/devices/system/cpu/cpu117/thermal_throttle",
+      "/sys/devices/system/cpu/cpu118/thermal_throttle",
+      "/sys/devices/system/cpu/cpu119/thermal_throttle",
+      "/sys/devices/system/cpu/cpu120/thermal_throttle",
+      "/sys/devices/system/cpu/cpu121/thermal_throttle",
+      "/sys/devices/system/cpu/cpu122/thermal_throttle",
+      "/sys/devices/system/cpu/cpu123/thermal_throttle",
+      "/sys/devices/system/cpu/cpu124/thermal_throttle",
+      "/sys/devices/system/cpu/cpu125/thermal_throttle",
+      "/sys/devices/system/cpu/cpu126/thermal_throttle",
+      "/sys/devices/system/cpu/cpu127/thermal_throttle"
+    ],
+    "ReadonlyPaths": [
+      "/proc/bus",
+      "/proc/fs",
+      "/proc/irq",
+      "/proc/sys",
+      "/proc/sysrq-trigger"
+    ]
+  },
+  "actual_config": {
+    "Hostname": "e6cdc055d6a6",
+    "Domainname": "",
+    "User": "",
+    "AttachStdin": false,
+    "AttachStdout": true,
+    "AttachStderr": true,
+    "Tty": false,
+    "OpenStdin": false,
+    "StdinOnce": false,
+    "Env": [
+      "XM_INPUT16384=/evidence/fixtures/input-16384.json",
+      "XM_FAILED108_BEFORE=/evidence/fixtures/failed108-before.json",
+      "CUDA_VISIBLE_DEVICES=",
+      "NVIDIA_VISIBLE_DEVICES=void",
+      "PYTHONDONTWRITEBYTECODE=1",
+      "XM_SOURCE017=/source",
+      "XM_MODEL_CONFIG=/model/config.json",
+      "PATH=/opt/mpu/ci-stage01/runtime/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+      "LD_LIBRARY_PATH=/usr/local/cuda-13.0/compat",
+      "PYTHONPATH=/opt/mpu/ci-stage01/source/python",
+      "CUDA_HOME=/opt/mpu/ci-stage01/toolchain/lib/python3.12/site-packages/nvidia/cu13",
+      "CXX=/usr/bin/g++-13",
+      "MAX_JOBS=1"
+    ],
+    "Cmd": [
+      "/evidence/helpers/sampling112_CPU_run001.py"
+    ],
+    "Image": "sha256:2e5dc318b02a18a16579bb6a9a25119db101108603bbe9a4074ac6e0b6090425",
+    "Volumes": null,
+    "WorkingDir": "/evidence",
+    "Entrypoint": [
+      "/opt/mpu/ci-stage01/runtime/bin/python"
+    ],
+    "Labels": {
+      "ai.sglang.mpu.build_route": "verified-native-runtime",
+      "org.opencontainers.image.revision": "a0cf8dc78a79fc8ed908ba5689917e18c0818d16",
+      "org.opencontainers.image.version": "24.04"
+    }
+  },
+  "host_helper": {
+    "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/sampling112_CPU_host001.py",
+    "bytes": 7565,
+    "sha256": "02ac3c2adc267e03b38213c176e1e52c847b61b910859b16d252a95f1797e0db"
+  },
+  "raw_files": [
+    {
+      "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/results/sampling112-cpu001/actual-source-inputs-after.json",
+      "bytes": 942,
+      "sha256": "3cad9bf9310eb9323d733ee85208e4e4180e5686efb45b502a0138eb819f9598"
+    },
+    {
+      "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/results/sampling112-cpu001/actual-source-inputs-before.json",
+      "bytes": 942,
+      "sha256": "3cad9bf9310eb9323d733ee85208e4e4180e5686efb45b502a0138eb819f9598"
+    },
+    {
+      "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/results/sampling112-cpu001/after-inspect.json",
+      "bytes": 20556,
+      "sha256": "487caf1071b9375e156e5e44398273a905e9c50792f697a4d47845c3749d4101"
+    },
+    {
+      "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/results/sampling112-cpu001/before-inspect.json",
+      "bytes": 19996,
+      "sha256": "e8cd4458130b5a905baa55813b472eb43a07bd377646cab88983cd558d87395e"
+    },
+    {
+      "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/results/sampling112-cpu001/create-result.json",
+      "bytes": 1562,
+      "sha256": "b748cd308f2126af6e1415454e7869e0f6c9d21f5fefcf9b9934b7902c8bd0ae"
+    },
+    {
+      "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/results/sampling112-cpu001/executed-create-argv.json",
+      "bytes": 1499,
+      "sha256": "6a08f77996bee29c33a9a73fde8ec77ad1b49091b7ad94f56fc29b1e3b51615a"
+    },
+    {
+      "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/results/sampling112-cpu001/fixture-after.json",
+      "bytes": 2824,
+      "sha256": "672674af2e1be7fc47684939e9f6c7cb274729e12d0ae576ad05c738f52ba717"
+    },
+    {
+      "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/results/sampling112-cpu001/fixture-before.json",
+      "bytes": 2824,
+      "sha256": "672674af2e1be7fc47684939e9f6c7cb274729e12d0ae576ad05c738f52ba717"
+    },
+    {
+      "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/results/sampling112-cpu001/gone-inspect.json",
+      "bytes": 178,
+      "sha256": "b5f46a2aed89a5ab4cad88283411324127cfd318b3cf3429e5e4de65d2156fd7"
+    },
+    {
+      "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/results/sampling112-cpu001/remove-result.json",
+      "bytes": 146,
+      "sha256": "de67c0a43760307411b4e02b8dba7c0d6d4684c862dc12ffd7519ba3f966db01"
+    },
+    {
+      "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/results/sampling112-cpu001/source-after.json",
+      "bytes": 1961,
+      "sha256": "71827ea1ff0512880883037dd254d823945d7c5bd31a3d4d728ffaa9c82219c0"
+    },
+    {
+      "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/results/sampling112-cpu001/source-before.json",
+      "bytes": 1961,
+      "sha256": "71827ea1ff0512880883037dd254d823945d7c5bd31a3d4d728ffaa9c82219c0"
+    },
+    {
+      "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/results/sampling112-cpu001/source017-sampling-API-proof.json",
+      "bytes": 2291,
+      "sha256": "0e1945f86e1c928bc1d5e823a98ed17f2d8e715f9e7a17c947625561fffe3c97"
+    },
+    {
+      "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/results/sampling112-cpu001/start-terminal.json",
+      "bytes": 817,
+      "sha256": "553eddb59954b1ce245e8f1356154053e273877d9af21ec4b4560345dbe11830"
+    },
+    {
+      "path": "/home/user/Workspace/mpu/xm-sparse-qwen-20261127-001/results/sampling112-cpu001/tests.xml",
+      "bytes": 2915,
+      "sha256": "d25d9e9041726625199c38f4b780d8d398f434002b2e87baaa0a682d611e4aef"
+    }
+  ],
+  "scope": "Actual source017 SamplingParams API construction plus exact native payload-assignment CPU18 guards. Old108 invalidseed request preserved. No HTTP/model/GPU execution, capacity, performance or successful pressure claim."
+}

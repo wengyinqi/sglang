@@ -1,0 +1,71 @@
+{
+  "kind": "source017_sampling112_actual_API_CPU_tool_freeze_v1",
+  "GPU_execution": false,
+  "model_execution": false,
+  "tools": {
+    "source017_sampling_api112.py": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\source017_sampling_api112.py",
+      "bytes": 6364,
+      "sha256": "0257d24f790dd1b045c22ebae6c5c76a5675b3ba397ff2dd3aeb641b5feb72a2"
+    },
+    "pressure_stream_sampling112.py": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\pressure_stream_sampling112.py",
+      "bytes": 33892,
+      "sha256": "2111bc90aa7987311a5300c4bca17499acea9ce0bca977fd32c10ce0b837d80a"
+    },
+    "pressure_native_sampling_entry112.py": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\pressure_native_sampling_entry112.py",
+      "bytes": 12436,
+      "sha256": "56bdbeb5443967663b48fad371f2dddc716ec6beb1f000ae605311887addc0d3"
+    },
+    "test_source017_sampling_seed_client112.py": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\test_source017_sampling_seed_client112.py",
+      "bytes": 9676,
+      "sha256": "4cc4caf9ab04dc79c7e896fd2a1fd317546b0827b9bc590edd73208c5d787dfd"
+    },
+    "pressure_stream_numeric034.py": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\pressure_stream_numeric034.py",
+      "bytes": 33883,
+      "sha256": "1925a74fcdee8e1beeb2924acbfa04f98788c88ca6191e96151b2837fab5951a"
+    },
+    "pressure_native_output_binding029.py": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\pressure_native_output_binding029.py",
+      "bytes": 12066,
+      "sha256": "2a0b583257b0b7518e629180b218b3b19dba73f98cace6af95d9ad75afb717f3"
+    },
+    "sampling112_CPU_run001.py": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\sampling112_CPU_run001.py",
+      "bytes": 707,
+      "sha256": "60e2ab9452d786f17826f67e02bed0d1be41a3672426948a3eab27d58389d70f"
+    }
+  },
+  "expected_test_names": [
+    "test_actual_source_API_has_sampling_seed_and_rejects_legacy_seed",
+    "test_actual_API_constructor_normalize_verify_preserves1729_greedy",
+    "test_actual_API_probe_reopens_exact_source_and_model_config",
+    "test_original_failed108_fourteen_actual_requests_still_reject_seed",
+    "test_new_fourteen_exact_native_payloads_really_construct_and_verify",
+    "test_numeric_stream_SSE_full512_native11_timing_and_failures_are_unchanged",
+    "test_entry_new_sampling_body_reaches_real_native_payload_and_API",
+    "test_wrong_request_seed_is_rejected_before_API[None]",
+    "test_wrong_request_seed_is_rejected_before_API[1728]",
+    "test_wrong_request_seed_is_rejected_before_API[True]",
+    "test_wrong_request_seed_is_rejected_before_API[1729]",
+    "test_actual_server_global_seed_must_remain1729[None]",
+    "test_actual_server_global_seed_must_remain1729[1728]",
+    "test_actual_server_global_seed_must_remain1729[True]",
+    "test_actual_server_global_seed_must_remain1729[1729]",
+    "test_actual_server_global_seed1729_is_kept",
+    "test_api_source_tampering_is_rejected_without_fake_API",
+    "test_model_config_tampering_is_rejected"
+  ],
+  "expected_test_methods": 18,
+  "sampling_source_sha256": "25683a5c2832ed67d4cdae26eeb8c10348cc87089a22dfe34b8b300f189603ae",
+  "model_config_sha256": "a1ee086a68d0cbfc87316da00ba4b8507bd1292978108e2496201a30a450f438",
+  "native_benchmark_sha256": "bc9516dae79482b897bf9c0477a14034e9dc7952106d5514f223d0c009f16140",
+  "actual_failed108_before_HTTP_sha256": "1fc5ff08ab293c49a4d13707b150d44387b6509522bcc90daddd6f9512335521",
+  "sampling_field": "sampling_seed",
+  "all_input_native_server_request_seed_values": 1729,
+  "old034_029_017_or_failed108_modified": false,
+  "scope": "Actual source017 SamplingParams constructor/normalize/verify and actual native source payload assignment, old108 real14 body rejection, all14 new compatibility, unchanged full512 SSE/native11/timing/correctness source, seed/source/config negative guards. No model/GPU, capacity or performance positive."
+}
