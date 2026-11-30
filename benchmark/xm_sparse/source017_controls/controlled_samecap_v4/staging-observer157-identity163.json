@@ -1,0 +1,23 @@
+{
+  "kind": "source017_diagnostic_actual_staging_return_observer157_v1",
+  "source_commit": "3ca21f0089b30e13b254491f2b086f073ad11f10",
+  "source_root": "/opt/mpu/ci-stage01/source",
+  "source_marker": {
+    "source_commit": "3ca21f0089b30e13b254491f2b086f073ad11f10",
+    "source_archive_sha256": "0398ab41b5220aa08fc083a3668541483bd967638270cea31e06cd45a9368e84",
+    "provenance": "git_archive"
+  },
+  "observer_sha256": "161cb31df0a7bca7cd0c9e94e1bcb91b2fc3c1039740c21da0dacbecd560fc8d",
+  "sitecustomize_sha256": "933289b4fa6dc73360faff460675f80edc4753329c16673870714b17f9113c1e",
+  "original_Graph031_identity_sha256": "87e5ee5c28ee6e97aa21b5c906c6326cd8dfb9fe4fedc2fd1fb8a0e16a5d3bb3",
+  "module_sha256": {
+    "sglang.srt.managers.hisparse_coordinator": "3b3a4d28fe5e173d772b874b293760af3811d4e8061995f493cb3a826121265f",
+    "sglang.srt.observability.mpu_stage_timing": "68288773553edb9a8c605ea82854aee9289c273a42e035040a46f8ca623ed6a7"
+  },
+  "original_functions_called_once": true,
+  "original_returns_and_exceptions_preserved": true,
+  "no_added_GPU_query_sync_tensor_read_or_queue_mutation": true,
+  "observer_error_invalidates_only_diagnostic_evidence": true,
+  "performance_instrumentation": false,
+  "scope": "Original collect_ready_reqs actual returns join with source-pinned finish_event.query gate. No independent DMA completion query or standalone mechanism/performance proof."
+}

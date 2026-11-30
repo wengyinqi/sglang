@@ -437,9 +437,93 @@ reference used physical cap 98,304 and a cohort barrier, while execution126
 used cap 79,104 and ordinary NoPD admission, including early B10/B11/B12/B13
 and a shrinking tail. These are confounded settings, so the mismatch cannot
 be attributed to either software mechanism or to batch alone. A separate
-same-cap, barrier-on baseline diagnostic is being prepared with unchanged
-greedy-ID and logprob gates. The successful fixed-cohort controls and local
-QKV replay retain their original, independent scope.
+same-cap, barrier-on baseline diagnostic (original152/execution173) completed
+at cap79,104 and the unchanged 8 GiB named-owner budget. Independent181 and
+independent184 reopened all 2,361 raw files and accepted fourteen complete
+512-token greedy sequences, with maximum selected-token logprob error zero.
+All fourteen original staging-ready returns preceded decode; all 511 decode
+forwards retained ordered request membership, ordinals, and actual/captured
+Graph batch14. Five named-owner observations stayed within 8 GiB, with
+maximum total8,587,857,674 bytes and headroom2,076,918 bytes. Source, NUMA,
+owned stop and empty-GPU/container postconditions were checked.
+
+This accepts one controlled baseline diagnostic, not dynamic NoPD performance
+or request capacity. The original126 failure remains unchanged. It shows
+that the cap79,104 matched-cohort baseline can reproduce the old cap98,304
+reference; it does not identify batch as the sole cause of the dynamic
+failure. The successful fixed-cohort controls and local QKV replay retain
+their original, independent scope.
+
+A fresh comparison uses the same cap79,104 for baseline, fused and combined,
+with three independent repeats, barrier on, and complete dual references
+from original067 and same-cap173. This separates same-batch software cost
+and named-owner memory differences from a later dynamic capacity scan.
+Prepared tools or allocation-only points cannot enter the measured tables;
+dynamic NoPD acceptance still requires corresponding trajectory evidence.
+
+The first controlled nine-point execution (outer202) stopped at its seventh
+point. Six production terminals passed their original point gates;
+repeat2 combined failed the unchanged 60-second owned-teardown gate, and
+repeat2 baseline/fused were not launched. The original failed status and
+all raw evidence are retained. Post-stop GPU and non-zombie owned processes
+were empty, but the conservative NUMA0 available-memory estimate remained
+below the original 90,566,688,768-byte minimum. At the last observation it
+was 84,061,102,080 bytes; active file pages were excluded from the estimate.
+Final empty GPU/container observations do not retrospectively pass the
+failed point. A partial campaign cannot produce the planned nine-point
+manifest, three-repeat mean/std table, or a dynamic-capacity conclusion.
+
+Independent diagnosis subsequently replayed all seven complete point
+records. Every point had exact 14x512 greedy IDs against both references,
+maximum selected-token LP error zero, 511 ordered actual/capturedB14 forwards,
+complete original staging-return joins and the unchanged named-owner budget.
+The first six owned teardowns passed; the seventh still failed. The strict
+completed-campaign reviewer was invoked and rejected each point because
+the campaign did not complete. No controlled campaign or capacity point
+was accepted by these diagnostic reviews.
+
+The independently reopened idle/control-plane owner observations were
+constant within each arm in this incomplete execution:
+
+| Arm | Cache bytes | Backend bytes | Total bytes |
+| --- | ---: | ---: | ---: |
+| baseline | 8,185,204,490 | 402,653,184 | 8,587,857,674 |
+| fused | 8,185,548,558 | 3,842,048 | 8,189,390,606 |
+| combined | 7,836,036,994 | 3,842,048 | 7,839,879,042 |
+
+These are actual named persistent owners, not total HBM/active-phase peaks,
+request capacity or a completed three-repeat mechanism-performance result.
+
+The original205 archive and seal were restored in a fresh short-path D207
+directory after a retained Windows long-path extraction failure in D206.
+All 378 payload/seal and 2,176 canonical parent files were checked by SHA.
+The next collector must use a fresh namespace and CPU-validated cleanup,
+preserving the original NUMA and teardown gates rather than retrying or
+reclassifying these seven points.
+
+A separate cleanup-only experiment subsequently advised the sixteen pinned
+Qwen weight-file FDs with POSIX_FADV_DONTNEED after the old model container
+had been removed and the GPU was empty. No weight payload was read or
+deleted and no global drop_caches operation was used. The file page-cache
+residency changed from 61,066,612,736 bytes to zero; the original NUMA0
+estimate rose from 84,655,579,136 to 128,426,688,512 bytes in 6.541 seconds,
+with the original 90,566,688,768-byte minimum intact. This independent
+recovery diagnostic does not reclassify the old seventh point. New collector
+tools apply the same stop-only advice to every arm; model loading may then
+be cold but remains outside measured HTTP TTFT.
+
+Dynamic raw tool214 passed 84 Windows and 84 real Linux CPU methods with
+unchanged 5,251-file source identity. Unlike tool202, it persists every
+successful actual Q/current K/V/output/position/location/live-epoch record
+and typed BF16 fingerprints of selected KV and backing summaries. Its
+independent streaming reviewer reconstructs a single prewrite history and
+requires all 48 layers across all 511 ordinals. Recording completeness and
+GPU flags cannot constitute numerical acceptance. The first prepared target
+is fresh clientR4 with the original CPU DDR baseline, poolR14/cap79104 and
+the barrier off; no tool214 GPU/model proof is claimed. It cannot establish
+the two new mechanisms, direct prefetch-buffer byte equality, R14 capacity,
+or a performance result. Full-model sampled IDs/logprobs and the original
+GPU bitwise gates remain additional requirements.
 
 Kernel snapshots, native instructions and synthetic batch tests do not prove
 full greedy generation at other declared contexts/batches.

@@ -1,0 +1,98 @@
+{
+  "kind": "source017_dynamic_raw214_git_CPU_capsule_v1",
+  "runtime_source_commit": "3ca21f0089b30e13b254491f2b086f073ad11f10",
+  "Windows_CPU_test_count": 84,
+  "Linux_CPU_test_count": 84,
+  "source_file_count_verified": 5251,
+  "Windows_CPU_receipt": {
+    "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\same-trajectory214-CPU001\\CPU-receipt214.json",
+    "bytes": 4685,
+    "sha256": "4671078fbf320cc01f8c8dc9a06d64da103aa3d00162356eeb34c598f6e983e9"
+  },
+  "Linux_CPU_D_receipt": {
+    "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\same-trajectory214-Linux-CPU001-custody\\Linux-CPU001-D-custody.json",
+    "bytes": 20770,
+    "sha256": "bf5414c6dbe774f9f262d2f3885600824a0ef96b49c92a0d3bb6591438a845a1"
+  },
+  "resource_review": {
+    "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\same-trajectory214-resource-and-R4-review001.json",
+    "bytes": 5065,
+    "sha256": "534142d6bbbb946ff220dd56c651c9f15bc0cf787077bf80af83c663939b986b"
+  },
+  "files": [
+    {
+      "relative_path": "helpers/acquire214.py",
+      "bytes": 12695,
+      "sha256": "6be865562ba547904cf7d226edaedf4f979408c1bba0778d9df86223d3eaa525"
+    },
+    {
+      "relative_path": "helpers/build_cpu214.py",
+      "bytes": 5838,
+      "sha256": "0c040a673cb74c9fd908147d679359d6935a91e352b3556b7524b7bbef689066"
+    },
+    {
+      "relative_path": "helpers/client214.py",
+      "bytes": 2648,
+      "sha256": "273564e5414deea978bca0070731fc2198a86e5921a685d916e931301a90216c"
+    },
+    {
+      "relative_path": "helpers/prepare214.py",
+      "bytes": 10617,
+      "sha256": "ef7488971ae5d07dbfe421fa236a7b2b081a9e3549b95bfc7627f4098732cea2"
+    },
+    {
+      "relative_path": "helpers/raw214.py",
+      "bytes": 29750,
+      "sha256": "7e4958bed507433ad020016c15e6b1d0c7a2d5c565b764db7aa4f7a25da0eff8"
+    },
+    {
+      "relative_path": "helpers/README214.md",
+      "bytes": 3094,
+      "sha256": "960ece129db89642c95ef3429cd98ecc3e3b8e955cf6fbda5d7dbfe0a4402e16"
+    },
+    {
+      "relative_path": "helpers/record214.py",
+      "bytes": 27548,
+      "sha256": "1a8a8b2603540e680cb23788ae9e285aa4873d58551ae671e97cf111572cc26d"
+    },
+    {
+      "relative_path": "helpers/replay214.py",
+      "bytes": 31202,
+      "sha256": "58897bdb4f5b86fe700bbd9709e3df88e223d91dd3d1142a38c49c7eae8229c8"
+    },
+    {
+      "relative_path": "helpers/shadow214.py",
+      "bytes": 21332,
+      "sha256": "9601c3cf97eab88c7c65ca6230b5b798a6a1e1ee47f82ae737527a1b52956537"
+    },
+    {
+      "relative_path": "helpers/sitecustomize.py",
+      "bytes": 471,
+      "sha256": "41eb1da3b33bdcacdb7885b9062bd80cf7f4c950fcaaff284511505182247d68"
+    },
+    {
+      "relative_path": "helpers/test_graph_adapter214.py",
+      "bytes": 5876,
+      "sha256": "b92c65f76b8472a90d81191e9f88e0e1ee0b9bed5fe377c64745a1e0382a9e6f"
+    },
+    {
+      "relative_path": "helpers/test_raw214.py",
+      "bytes": 12955,
+      "sha256": "dde0f5c29a0d6559deb82060e6ce773ae5dfb3db5cd0113d575f07d4693bdda4"
+    },
+    {
+      "relative_path": "helpers/test_shadow214.py",
+      "bytes": 30390,
+      "sha256": "3a2126da0027cb431d754dd1661c1a75f6e61946905239b3225328ea991c035f"
+    },
+    {
+      "relative_path": "helpers/test_source_goldens214.py",
+      "bytes": 9115,
+      "sha256": "f307ead064882c654305c1b8bead17eb1ce97f05c637b309f906e926a9a7ffc2"
+    }
+  ],
+  "GPU_execution": false,
+  "full_model_greedy_proof": false,
+  "dynamic_capacity_proof": false,
+  "scope": "Frozen CPU-accepted recording/offline-proof tooling. First R4 target is the original CPU DDR baseline; no new mechanism or GPU acceptance is implied."
+}

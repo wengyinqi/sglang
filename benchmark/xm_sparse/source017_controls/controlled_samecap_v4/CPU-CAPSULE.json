@@ -1,0 +1,118 @@
+{
+  "kind": "controlled_samecap_v4_git_cpu_capsule_summary",
+  "runtime_source_commit": "3ca21f0089b30e13b254491f2b086f073ad11f10",
+  "freeze196v2_sha256": "f83512e17ddeae7186f33972b27013bb49101dfb794f457f6f8a48be7e3c2da5",
+  "Windows_CPU_tests": 162,
+  "Linux_CPU_tests": 162,
+  "CPU_tests_prove_GPU_correctness": false,
+  "model_result_scope": "actual173 controlled baseline diagnostic accepted; first190 execution failed at point7 teardown/NUMA, seven complete numerical/trajectory/budget diagnostic replays passed, two points unstarted; no completed-campaign acceptance",
+  "accepted_dynamic_NoPD_points": 0,
+  "capacity_result": false,
+  "files": [
+    {
+      "relative_path": "helpers/controlled_samecap_CPU_run197.py",
+      "bytes": 2882,
+      "sha256": "2ae7fcda1c636506bab391bd535b1f6b0d325a659d656b732e142f5e2279da4b"
+    },
+    {
+      "relative_path": "helpers/derive_controlled_samecap190.py",
+      "bytes": 12997,
+      "sha256": "14db58fb5060b11ee12850632a5c7452f5754a3f631a52dddb52f9fc3077294c"
+    },
+    {
+      "relative_path": "helpers/source017_barrier_samecap_diagnostic_contract153.py",
+      "bytes": 3485,
+      "sha256": "27e0c0bcf283f30371dcc91153636b121fc33d90ee5020da0bf0d909ce108b4f"
+    },
+    {
+      "relative_path": "helpers/source017_barrier_samecap_diagnostic_runner152.py",
+      "bytes": 38087,
+      "sha256": "35d6f04beac5b9fec529aa714e67472c965404925f806bd88eff5a6af0bbfe11"
+    },
+    {
+      "relative_path": "helpers/source017_capacity_raw_review042.py",
+      "bytes": 129596,
+      "sha256": "abe949fd1209b9e2791eb95eaa1d87fec6b9a155867f0891f2c6355cedf30bae"
+    },
+    {
+      "relative_path": "helpers/source017_capacity_report_append043.py",
+      "bytes": 27782,
+      "sha256": "00c6a6162601c0d4b8eb54c9bfb5e7ff34174791955b8bd429056fcfc4d96c81"
+    },
+    {
+      "relative_path": "helpers/source017_controlled_samecap_campaign190.py",
+      "bytes": 32036,
+      "sha256": "b304bbbd84fab50b00d01a1a85753a3739acefa204d06f2dbd9c184904e8373e"
+    },
+    {
+      "relative_path": "helpers/source017_controlled_samecap_contract191.py",
+      "bytes": 16274,
+      "sha256": "0c0dc4b013f419eaee102e5c50770c2fa6d303ae0e55c9500d1cb1dedf88d8cd"
+    },
+    {
+      "relative_path": "helpers/source017_frontier_contract072.py",
+      "bytes": 13125,
+      "sha256": "f7b7b9c984992cc7c1390ecb3efef595efff8c798b6d7c7d0dacf126fea46573"
+    },
+    {
+      "relative_path": "helpers/source017_physical_cap_contract082.py",
+      "bytes": 10963,
+      "sha256": "c3a08d1f195eb7b17ffa49488af6702498fd52da12c1aba323a9a0f67e09bc23"
+    },
+    {
+      "relative_path": "helpers/source017_physical_cap_raw_review086.py",
+      "bytes": 34024,
+      "sha256": "9b1c4d1918cf681d3ef693abf9e39a8c9839da2ae8b1dfe238d67095f8d8ce08"
+    },
+    {
+      "relative_path": "helpers/source017_sampling_metadata_pressure_contract147.py",
+      "bytes": 7688,
+      "sha256": "e4ba54fc5fe317e91c14bb4c94644f325c1b23c542d2def583823ff01ca05141"
+    },
+    {
+      "relative_path": "helpers/source017_sampling_metadata_pressure_runner146.py",
+      "bytes": 35495,
+      "sha256": "31244b2957bdb661d54b8a6c4508d4638e91e1c66f5ec593aa3fd0055a2bf315"
+    },
+    {
+      "relative_path": "helpers/source017_sampling_seed_pressure_contract116.py",
+      "bytes": 9017,
+      "sha256": "76ebd2cff2feb24ab8453aa98477170597a449a09c5e874e81c8d3ad65880d12"
+    },
+    {
+      "relative_path": "helpers/test_barrier_samecap_diagnostic158.py",
+      "bytes": 7974,
+      "sha256": "665caa47ce0dc569b0e0b966e9462b2d7ea8d4051e95d331ac31751dfec2a5d0"
+    },
+    {
+      "relative_path": "helpers/test_controlled_samecap192.py",
+      "bytes": 13589,
+      "sha256": "07f1aa4bb1fb826d83ad5913820704e922f2cb816a4e0b7d401313ebd7d83761"
+    },
+    {
+      "relative_path": "helpers/test_staging_observer154.py",
+      "bytes": 11300,
+      "sha256": "e61f326ca9b8856ae38dcef0df1c6da491141544daa29ab95a2e537b4e62ebf1"
+    },
+    {
+      "relative_path": "helpers/xm_staging_observer157.py",
+      "bytes": 13584,
+      "sha256": "161cb31df0a7bca7cd0c9e94e1bcb91b2fc3c1039740c21da0dacbecd560fc8d"
+    },
+    {
+      "relative_path": "helpers/controlled190-fixtures/original-single152-plan.json",
+      "bytes": 17598,
+      "sha256": "b789ef4d069b25707dda95da45c0c093c1b807a84c6dc75611f45d044b323418"
+    },
+    {
+      "relative_path": "helpers/staging_observer157/sitecustomize.py",
+      "bytes": 735,
+      "sha256": "933289b4fa6dc73360faff460675f80edc4753329c16673870714b17f9113c1e"
+    },
+    {
+      "relative_path": "staging-observer157-identity163.json",
+      "bytes": 1423,
+      "sha256": "fc72dc342c77e488e4e6ef64d453ebb0090408da98285836af2b6816e0b84acb"
+    }
+  ]
+}

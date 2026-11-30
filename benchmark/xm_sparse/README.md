@@ -210,3 +210,12 @@ Multi-token frames retain their observed frame gaps and leave strict TBT
 unavailable. This full-request client statistic is separate from matched
 stable scheduler decode intervals and cannot be assigned to a constant
 batch window without additional matching.
+
+Source017 follow-up controls are archived in
+[controlled_samecap_v4](source017_controls/controlled_samecap_v4/README.md)
+and [dynamic_raw_v5](source017_controls/dynamic_raw_v5/README.md).
+The first includes the original CPU freeze and a 162-method CPU replay
+entrypoint; the second records the 84-method recording/offline-review
+preparation. Their READMEs state the external model/runtime prerequisites
+and separate CPU checks, actual controlled model results and unverified
+dynamic capacity. Frozen helper bytes must retain their SHA across checkout.

@@ -1,0 +1,399 @@
+{
+  "kind": "source017_controlled_samecap_campaign_CPU_freeze196_v1",
+  "files": {
+    "helpers/controlled_samecap_CPU_run197.py": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\controlled_samecap_CPU_run197.py",
+      "bytes": 2882,
+      "sha256": "2ae7fcda1c636506bab391bd535b1f6b0d325a659d656b732e142f5e2279da4b"
+    },
+    "helpers/derive_controlled_samecap190.py": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\derive_controlled_samecap190.py",
+      "bytes": 12997,
+      "sha256": "14db58fb5060b11ee12850632a5c7452f5754a3f631a52dddb52f9fc3077294c"
+    },
+    "helpers/source017_barrier_samecap_diagnostic_contract153.py": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\source017_barrier_samecap_diagnostic_contract153.py",
+      "bytes": 3485,
+      "sha256": "27e0c0bcf283f30371dcc91153636b121fc33d90ee5020da0bf0d909ce108b4f"
+    },
+    "helpers/source017_barrier_samecap_diagnostic_runner152.py": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\source017_barrier_samecap_diagnostic_runner152.py",
+      "bytes": 38087,
+      "sha256": "35d6f04beac5b9fec529aa714e67472c965404925f806bd88eff5a6af0bbfe11"
+    },
+    "helpers/source017_capacity_raw_review042.py": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\source017_capacity_raw_review042.py",
+      "bytes": 129596,
+      "sha256": "abe949fd1209b9e2791eb95eaa1d87fec6b9a155867f0891f2c6355cedf30bae"
+    },
+    "helpers/source017_capacity_report_append043.py": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\source017_capacity_report_append043.py",
+      "bytes": 27782,
+      "sha256": "00c6a6162601c0d4b8eb54c9bfb5e7ff34174791955b8bd429056fcfc4d96c81"
+    },
+    "helpers/source017_controlled_samecap_campaign190.py": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\source017_controlled_samecap_campaign190.py",
+      "bytes": 32036,
+      "sha256": "b304bbbd84fab50b00d01a1a85753a3739acefa204d06f2dbd9c184904e8373e"
+    },
+    "helpers/source017_controlled_samecap_contract191.py": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\source017_controlled_samecap_contract191.py",
+      "bytes": 16274,
+      "sha256": "0c0dc4b013f419eaee102e5c50770c2fa6d303ae0e55c9500d1cb1dedf88d8cd"
+    },
+    "helpers/source017_frontier_contract072.py": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\source017_frontier_contract072.py",
+      "bytes": 13125,
+      "sha256": "f7b7b9c984992cc7c1390ecb3efef595efff8c798b6d7c7d0dacf126fea46573"
+    },
+    "helpers/source017_physical_cap_contract082.py": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\source017_physical_cap_contract082.py",
+      "bytes": 10963,
+      "sha256": "c3a08d1f195eb7b17ffa49488af6702498fd52da12c1aba323a9a0f67e09bc23"
+    },
+    "helpers/source017_physical_cap_raw_review086.py": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\source017_physical_cap_raw_review086.py",
+      "bytes": 34024,
+      "sha256": "9b1c4d1918cf681d3ef693abf9e39a8c9839da2ae8b1dfe238d67095f8d8ce08"
+    },
+    "helpers/source017_sampling_metadata_pressure_contract147.py": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\source017_sampling_metadata_pressure_contract147.py",
+      "bytes": 7688,
+      "sha256": "e4ba54fc5fe317e91c14bb4c94644f325c1b23c542d2def583823ff01ca05141"
+    },
+    "helpers/source017_sampling_metadata_pressure_runner146.py": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\source017_sampling_metadata_pressure_runner146.py",
+      "bytes": 35495,
+      "sha256": "31244b2957bdb661d54b8a6c4508d4638e91e1c66f5ec593aa3fd0055a2bf315"
+    },
+    "helpers/source017_sampling_seed_pressure_contract116.py": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\source017_sampling_seed_pressure_contract116.py",
+      "bytes": 9017,
+      "sha256": "76ebd2cff2feb24ab8453aa98477170597a449a09c5e874e81c8d3ad65880d12"
+    },
+    "helpers/test_barrier_samecap_diagnostic158.py": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\test_barrier_samecap_diagnostic158.py",
+      "bytes": 7974,
+      "sha256": "665caa47ce0dc569b0e0b966e9462b2d7ea8d4051e95d331ac31751dfec2a5d0"
+    },
+    "helpers/test_controlled_samecap192.py": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\test_controlled_samecap192.py",
+      "bytes": 13589,
+      "sha256": "07f1aa4bb1fb826d83ad5913820704e922f2cb816a4e0b7d401313ebd7d83761"
+    },
+    "helpers/test_staging_observer154.py": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\test_staging_observer154.py",
+      "bytes": 11300,
+      "sha256": "e61f326ca9b8856ae38dcef0df1c6da491141544daa29ab95a2e537b4e62ebf1"
+    },
+    "helpers/xm_staging_observer157.py": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\xm_staging_observer157.py",
+      "bytes": 13584,
+      "sha256": "161cb31df0a7bca7cd0c9e94e1bcb91b2fc3c1039740c21da0dacbecd560fc8d"
+    },
+    "helpers/controlled190-fixtures/original-single152-plan.json": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\controlled190-fixtures\\original-single152-plan.json",
+      "bytes": 17598,
+      "sha256": "b789ef4d069b25707dda95da45c0c093c1b807a84c6dc75611f45d044b323418"
+    },
+    "helpers/staging_observer157/sitecustomize.py": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\staging_observer157\\sitecustomize.py",
+      "bytes": 735,
+      "sha256": "933289b4fa6dc73360faff460675f80edc4753329c16673870714b17f9113c1e"
+    },
+    "staging-observer157-identity163.json": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\staging-observer157-identity163.json",
+      "bytes": 1423,
+      "sha256": "fc72dc342c77e488e4e6ef64d453ebb0090408da98285836af2b6816e0b84acb"
+    }
+  },
+  "tools": {
+    "helpers/controlled_samecap_CPU_run197.py": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\controlled_samecap_CPU_run197.py",
+      "bytes": 2882,
+      "sha256": "2ae7fcda1c636506bab391bd535b1f6b0d325a659d656b732e142f5e2279da4b"
+    },
+    "helpers/derive_controlled_samecap190.py": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\derive_controlled_samecap190.py",
+      "bytes": 12997,
+      "sha256": "14db58fb5060b11ee12850632a5c7452f5754a3f631a52dddb52f9fc3077294c"
+    },
+    "helpers/source017_barrier_samecap_diagnostic_contract153.py": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\source017_barrier_samecap_diagnostic_contract153.py",
+      "bytes": 3485,
+      "sha256": "27e0c0bcf283f30371dcc91153636b121fc33d90ee5020da0bf0d909ce108b4f"
+    },
+    "helpers/source017_barrier_samecap_diagnostic_runner152.py": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\source017_barrier_samecap_diagnostic_runner152.py",
+      "bytes": 38087,
+      "sha256": "35d6f04beac5b9fec529aa714e67472c965404925f806bd88eff5a6af0bbfe11"
+    },
+    "helpers/source017_capacity_raw_review042.py": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\source017_capacity_raw_review042.py",
+      "bytes": 129596,
+      "sha256": "abe949fd1209b9e2791eb95eaa1d87fec6b9a155867f0891f2c6355cedf30bae"
+    },
+    "helpers/source017_capacity_report_append043.py": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\source017_capacity_report_append043.py",
+      "bytes": 27782,
+      "sha256": "00c6a6162601c0d4b8eb54c9bfb5e7ff34174791955b8bd429056fcfc4d96c81"
+    },
+    "helpers/source017_controlled_samecap_campaign190.py": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\source017_controlled_samecap_campaign190.py",
+      "bytes": 32036,
+      "sha256": "b304bbbd84fab50b00d01a1a85753a3739acefa204d06f2dbd9c184904e8373e"
+    },
+    "helpers/source017_controlled_samecap_contract191.py": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\source017_controlled_samecap_contract191.py",
+      "bytes": 16274,
+      "sha256": "0c0dc4b013f419eaee102e5c50770c2fa6d303ae0e55c9500d1cb1dedf88d8cd"
+    },
+    "helpers/source017_frontier_contract072.py": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\source017_frontier_contract072.py",
+      "bytes": 13125,
+      "sha256": "f7b7b9c984992cc7c1390ecb3efef595efff8c798b6d7c7d0dacf126fea46573"
+    },
+    "helpers/source017_physical_cap_contract082.py": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\source017_physical_cap_contract082.py",
+      "bytes": 10963,
+      "sha256": "c3a08d1f195eb7b17ffa49488af6702498fd52da12c1aba323a9a0f67e09bc23"
+    },
+    "helpers/source017_physical_cap_raw_review086.py": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\source017_physical_cap_raw_review086.py",
+      "bytes": 34024,
+      "sha256": "9b1c4d1918cf681d3ef693abf9e39a8c9839da2ae8b1dfe238d67095f8d8ce08"
+    },
+    "helpers/source017_sampling_metadata_pressure_contract147.py": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\source017_sampling_metadata_pressure_contract147.py",
+      "bytes": 7688,
+      "sha256": "e4ba54fc5fe317e91c14bb4c94644f325c1b23c542d2def583823ff01ca05141"
+    },
+    "helpers/source017_sampling_metadata_pressure_runner146.py": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\source017_sampling_metadata_pressure_runner146.py",
+      "bytes": 35495,
+      "sha256": "31244b2957bdb661d54b8a6c4508d4638e91e1c66f5ec593aa3fd0055a2bf315"
+    },
+    "helpers/source017_sampling_seed_pressure_contract116.py": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\source017_sampling_seed_pressure_contract116.py",
+      "bytes": 9017,
+      "sha256": "76ebd2cff2feb24ab8453aa98477170597a449a09c5e874e81c8d3ad65880d12"
+    },
+    "helpers/test_barrier_samecap_diagnostic158.py": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\test_barrier_samecap_diagnostic158.py",
+      "bytes": 7974,
+      "sha256": "665caa47ce0dc569b0e0b966e9462b2d7ea8d4051e95d331ac31751dfec2a5d0"
+    },
+    "helpers/test_controlled_samecap192.py": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\test_controlled_samecap192.py",
+      "bytes": 13589,
+      "sha256": "07f1aa4bb1fb826d83ad5913820704e922f2cb816a4e0b7d401313ebd7d83761"
+    },
+    "helpers/test_staging_observer154.py": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\test_staging_observer154.py",
+      "bytes": 11300,
+      "sha256": "e61f326ca9b8856ae38dcef0df1c6da491141544daa29ab95a2e537b4e62ebf1"
+    },
+    "helpers/xm_staging_observer157.py": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\xm_staging_observer157.py",
+      "bytes": 13584,
+      "sha256": "161cb31df0a7bca7cd0c9e94e1bcb91b2fc3c1039740c21da0dacbecd560fc8d"
+    },
+    "helpers/controlled190-fixtures/original-single152-plan.json": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\controlled190-fixtures\\original-single152-plan.json",
+      "bytes": 17598,
+      "sha256": "b789ef4d069b25707dda95da45c0c093c1b807a84c6dc75611f45d044b323418"
+    },
+    "helpers/staging_observer157/sitecustomize.py": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\staging_observer157\\sitecustomize.py",
+      "bytes": 735,
+      "sha256": "933289b4fa6dc73360faff460675f80edc4753329c16673870714b17f9113c1e"
+    },
+    "staging-observer157-identity163.json": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\staging-observer157-identity163.json",
+      "bytes": 1423,
+      "sha256": "fc72dc342c77e488e4e6ef64d453ebb0090408da98285836af2b6816e0b84acb"
+    }
+  },
+  "expected_test_methods": 162,
+  "expected_test_names": [
+    "test_coordinator_original_once_return_identity_and_no_extra_event_query",
+    "test_original_exception_same_object_propagates_once[admit]",
+    "test_original_exception_same_object_propagates_once[collect]",
+    "test_overflow_does_not_change_original_return_or_call_count[admit]",
+    "test_overflow_does_not_change_original_return_or_call_count[collect]",
+    "test_overflow_does_not_replace_original_exception[admit]",
+    "test_overflow_does_not_replace_original_exception[collect]",
+    "test_metadata_failure_keeps_original_return[admit]",
+    "test_metadata_failure_keeps_original_return[collect]",
+    "test_timer_once_flush_return_and_original_context_exception_identity",
+    "test_timer_overflow_cannot_prevent_original_wrap",
+    "test_timer_metadata_failure_cannot_prevent_original_wrap",
+    "test_idle_IO_failure_keeps_original_return_and_invalidates_evidence",
+    "test_full14_ready_prefill_capturedB_and_original511_ordinal_join",
+    "test_incomplete_or_changed_observer_cannot_prove_cohort[prefill]",
+    "test_incomplete_or_changed_observer_cannot_prove_cohort[ready_missing]",
+    "test_incomplete_or_changed_observer_cannot_prove_cohort[ready_late]",
+    "test_incomplete_or_changed_observer_cannot_prove_cohort[staging_flag]",
+    "test_incomplete_or_changed_observer_cannot_prove_cohort[input_order]",
+    "test_incomplete_or_changed_observer_cannot_prove_cohort[captured_B]",
+    "test_incomplete_or_changed_observer_cannot_prove_cohort[actual_B]",
+    "test_incomplete_or_changed_observer_cannot_prove_cohort[ordinal]",
+    "test_incomplete_or_changed_observer_cannot_prove_cohort[invalid]",
+    "test_incomplete_or_changed_observer_cannot_prove_cohort[native_idle]",
+    "test_incomplete_or_changed_observer_cannot_prove_cohort[Graph_idle]",
+    "test_incomplete_or_changed_observer_cannot_prove_cohort[staging_idle]",
+    "test_incomplete_or_changed_observer_cannot_prove_cohort[missing_idle_sequence]",
+    "test_incomplete_or_changed_observer_cannot_prove_cohort[bool_sequence]",
+    "test_incomplete_or_changed_observer_cannot_prove_cohort[state_RID]",
+    "test_incomplete_or_changed_observer_cannot_prove_cohort[state_pool]",
+    "test_incomplete_or_changed_observer_cannot_prove_cohort[invalid_clock]",
+    "test_original_numeric_budget_Graph_NUMA_startup_and_owned_calls_are_exact146",
+    "test_original_Graph_environment_retained_with_staging_first_in_import_path",
+    "test_original_samecap_stage_server_and_stream_settings_are_retained",
+    "test_onepoint_loop_and_actual_staging_proof_are_explicit",
+    "test_fresh_exact_singlecase_authorization_only_is_accepted",
+    "test_old_or_changed_authorization_is_rejected[runner]",
+    "test_old_or_changed_authorization_is_rejected[plan]",
+    "test_old_or_changed_authorization_is_rejected[RAM_contract]",
+    "test_old_or_changed_authorization_is_rejected[R]",
+    "test_old_or_changed_authorization_is_rejected[phase]",
+    "test_old_or_changed_authorization_is_rejected[diagnostic_mode]",
+    "test_old_or_changed_authorization_is_rejected[one_baseline_point_only]",
+    "test_old_or_changed_authorization_is_rejected[old115_or_ninepoint_pressure_retry_allowed]",
+    "test_old_or_changed_authorization_is_rejected[capacity_or_performance_acceptance_allowed]",
+    "test_old_or_changed_authorization_is_rejected[sampling_dependencies]",
+    "test_old_or_changed_authorization_is_rejected[native_metadata_dependencies]",
+    "test_old_or_changed_authorization_is_rejected[staging_observer_dependencies]",
+    "test_old_or_changed_authorization_is_rejected[sampling_API_probe]",
+    "test_old_or_changed_authorization_is_rejected[model_config]",
+    "test_old_or_changed_authorization_is_rejected[model_config_copy]",
+    "test_old_or_changed_authorization_is_rejected[reference_identity]",
+    "test_changed_plan_scope_cannot_be_authorized[arm]",
+    "test_changed_plan_scope_cannot_be_authorized[R]",
+    "test_changed_plan_scope_cannot_be_authorized[client_C]",
+    "test_changed_plan_scope_cannot_be_authorized[repeat]",
+    "test_changed_plan_scope_cannot_be_authorized[max_total_tokens_cap]",
+    "test_changed_plan_scope_cannot_be_authorized[cache_budget_bytes]",
+    "test_changed_plan_scope_cannot_be_authorized[calibrated_backend_bytes]",
+    "test_changed_plan_scope_cannot_be_authorized[cohort_barrier]",
+    "test_changed_plan_scope_cannot_be_authorized[cohort_timeout_seconds]",
+    "test_changed_plan_scope_cannot_be_authorized[requested_Graph]",
+    "test_changed_plan_scope_cannot_be_authorized[secondpoint]",
+    "test_default_parse_only_prepares_CPU_singlepoint",
+    "test_unrequested_phase_or_larger_R_rejected_before_context[R15]",
+    "test_unrequested_phase_or_larger_R_rejected_before_context[R16]",
+    "test_unrequested_phase_or_larger_R_rejected_before_context[R17]",
+    "test_unrequested_phase_or_larger_R_rejected_before_context[calibration]",
+    "test_final147_contract_bytes_are_pinned_before_staging_validation",
+    "test_controlled_all_nine_rotating_points_accept_only_new_scope",
+    "test_changed_or_dynamic_plan_rejected[kind]",
+    "test_changed_or_dynamic_plan_rejected[experiment_scope]",
+    "test_changed_or_dynamic_plan_rejected[phase]",
+    "test_changed_or_dynamic_plan_rejected[R]",
+    "test_changed_or_dynamic_plan_rejected[client_C]",
+    "test_changed_or_dynamic_plan_rejected[NoPD]",
+    "test_changed_or_dynamic_plan_rejected[NoPD_dynamic_pressure]",
+    "test_changed_or_dynamic_plan_rejected[source_marker]",
+    "test_changed_or_dynamic_plan_rejected[source_core]",
+    "test_changed_or_dynamic_plan_rejected[source_benchmark]",
+    "test_changed_or_dynamic_plan_rejected[capacity_result]",
+    "test_changed_or_dynamic_plan_rejected[performance_result]",
+    "test_changed_or_dynamic_plan_rejected[samecap79104_all_arms]",
+    "test_changed_or_dynamic_plan_rejected[reference_identity]",
+    "test_changed_or_dynamic_plan_rejected[samecap_reference_identity]",
+    "test_changed_or_dynamic_plan_rejected[samecap_reference_dependencies]",
+    "test_changed_or_dynamic_plan_rejected[controlled_cohort_dependencies]",
+    "test_changed_point_scope_rejected[arm]",
+    "test_changed_point_scope_rejected[repeat]",
+    "test_changed_point_scope_rejected[R]",
+    "test_changed_point_scope_rejected[client_C]",
+    "test_changed_point_scope_rejected[max_total_tokens_cap]",
+    "test_changed_point_scope_rejected[cache_budget_bytes]",
+    "test_changed_point_scope_rejected[calibrated_backend_bytes]",
+    "test_changed_point_scope_rejected[cohort_barrier]",
+    "test_changed_point_scope_rejected[cohort_timeout_seconds]",
+    "test_changed_point_scope_rejected[requested_Graph]",
+    "test_changed_point_scope_rejected[actual_B]",
+    "test_changed_point_scope_rejected[required_actual_and_captured_B]",
+    "test_changed_point_scope_rejected[required_decode_forwards]",
+    "test_changed_point_scope_rejected[phase]",
+    "test_changed_point_scope_rejected[experiment_scope]",
+    "test_changed_point_scope_rejected[NoPD_dynamic_pressure]",
+    "test_changed_point_scope_rejected[owner_shape_contract]",
+    "test_changed_point_scope_rejected[destination]",
+    "test_no_partial_or_old_nine_point_plan_can_enter[missing]",
+    "test_no_partial_or_old_nine_point_plan_can_enter[duplicate]",
+    "test_no_partial_or_old_nine_point_plan_can_enter[reordered]",
+    "test_no_partial_or_old_nine_point_plan_can_enter[extra]",
+    "test_old_or_changed_root_authorization_rejected[authorized_by]",
+    "test_old_or_changed_root_authorization_rejected[gpu_execution_allowed]",
+    "test_old_or_changed_root_authorization_rejected[R]",
+    "test_old_or_changed_root_authorization_rejected[phase]",
+    "test_old_or_changed_root_authorization_rejected[only_this_R_and_phase]",
+    "test_old_or_changed_root_authorization_rejected[larger_R_or_other_phase_authorized]",
+    "test_old_or_changed_root_authorization_rejected[plan]",
+    "test_old_or_changed_root_authorization_rejected[runner]",
+    "test_old_or_changed_root_authorization_rejected[RAM_contract]",
+    "test_old_or_changed_root_authorization_rejected[experiment_scope]",
+    "test_old_or_changed_root_authorization_rejected[controlled_samecap_nine_points_only]",
+    "test_old_or_changed_root_authorization_rejected[old115_or_ninepoint_pressure_retry_allowed]",
+    "test_old_or_changed_root_authorization_rejected[dynamic_NoPD_pressure_allowed]",
+    "test_old_or_changed_root_authorization_rejected[capacity_or_performance_acceptance_allowed]",
+    "test_old_or_changed_root_authorization_rejected[stop_on_failure]",
+    "test_old_or_changed_root_authorization_rejected[accept_without_final_independent_raw_review]",
+    "test_old_or_changed_root_authorization_rejected[contract_tool]",
+    "test_old_or_changed_root_authorization_rejected[exact_point_order]",
+    "test_old_or_changed_root_authorization_rejected[numeric_dependencies]",
+    "test_old_or_changed_root_authorization_rejected[sampling_dependencies]",
+    "test_old_or_changed_root_authorization_rejected[native_metadata_dependencies]",
+    "test_old_or_changed_root_authorization_rejected[staging_observer_dependencies]",
+    "test_old_or_changed_root_authorization_rejected[sampling_API_probe]",
+    "test_old_or_changed_root_authorization_rejected[model_config]",
+    "test_old_or_changed_root_authorization_rejected[model_config_copy]",
+    "test_old_or_changed_root_authorization_rejected[reference_identity]",
+    "test_old_or_changed_root_authorization_rejected[samecap_reference_identity]",
+    "test_old_or_changed_root_authorization_rejected[samecap_reference_dependencies]",
+    "test_old_or_changed_root_authorization_rejected[campaign_CPU_dependencies]",
+    "test_old_or_changed_root_authorization_rejected[controlled_cohort_dependencies]",
+    "test_old_or_changed_root_authorization_rejected[same_R_allocation_review]",
+    "test_old_or_changed_root_authorization_rejected[R14_prerequisite]",
+    "test_old_or_changed_root_authorization_rejected[original_R14_control]",
+    "test_modified_server_geometry_is_rejected[--max-total-tokens-83136]",
+    "test_modified_server_geometry_is_rejected[--max-running-requests-15]",
+    "test_modified_server_geometry_is_rejected[--chunked-prefill-size-8192]",
+    "test_modified_server_geometry_is_rejected[--prefill-max-requests-2]",
+    "test_modified_server_geometry_is_rejected[--random-seed-1730]",
+    "test_modified_server_geometry_is_rejected[--tp-size-4]",
+    "test_modified_server_geometry_is_rejected[--dp-size-4]",
+    "test_modified_server_geometry_is_rejected[--xm-correctness-cohort-timeout-seconds-120.0]",
+    "test_unreviewed_server_modes_rejected[--disable-cuda-graph]",
+    "test_unreviewed_server_modes_rejected[--enable-hierarchical-cache]",
+    "test_unreviewed_server_modes_rejected[--enable-dp-attention]",
+    "test_unreviewed_server_modes_rejected[--enable-mixed-chunk]",
+    "test_unreviewed_server_modes_rejected[--disaggregation-mode]",
+    "test_immutable152153_are_reopened_and_pinned",
+    "test_original_source_budget_NUMA_Graph_native_owned_calls_retained",
+    "test_dual_reference_and_all511_staging_gate_are_not_relaxed",
+    "test_prepare_native135_import_has_original134_dependency_directory_first",
+    "test_changed_original173_reference_bytes_rejected[wrongbytes]",
+    "test_changed_original173_reference_bytes_rejected[wronghash]",
+    "test_failure_stops_queue_before_any_model_launch"
+  ],
+  "Windows_actual_XML": {
+    "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\controlled-samecap190-Windows-CPU196-v2.xml",
+    "bytes": 22218,
+    "sha256": "d0b8f6c66f351799f14ca0c8956d4f2a16c6d29242d63d2ca732ccf5189ba12d"
+  },
+  "source_commit": "3ca21f0089b30e13b254491f2b086f073ad11f10",
+  "staging_identity163": {
+    "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\staging-observer157-identity163.json",
+    "bytes": 1423,
+    "sha256": "fc72dc342c77e488e4e6ef64d453ebb0090408da98285836af2b6816e0b84acb"
+  },
+  "metadata147_final_sha256": "e4ba54fc5fe317e91c14bb4c94644f325c1b23c542d2def583823ff01ca05141",
+  "GPU_execution": false,
+  "model_execution": false,
+  "new_pressure_execution": false,
+  "old_raw_or_source_modified": false,
+  "scope": "Controlled190/191 full import closure and CPU161 guards, including original69 observer/contract guards, only; actual metadata138/139 and API112 receipts remain separately required by153 inherited147/116 at actual prepare."
+}
