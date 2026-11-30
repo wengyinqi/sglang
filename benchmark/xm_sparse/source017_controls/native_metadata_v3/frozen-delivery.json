@@ -1,0 +1,198 @@
+{
+  "kind": "source017_native_metadata_v3_CPU_tool_delivery",
+  "model_execution_source": "3ca21f0089b30e13b254491f2b086f073ad11f10",
+  "records": [
+    {
+      "relative_path": "helpers/pressure_native_output_binding029.py",
+      "original": {
+        "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\pressure_native_output_binding029.py",
+        "bytes": 12066,
+        "sha256": "2a0b583257b0b7518e629180b218b3b19dba73f98cace6af95d9ad75afb717f3"
+      },
+      "delivered": {
+        "path": "D:\\skyler\\xm-qwen\\benchmark\\xm_sparse\\source017_controls\\native_metadata_v3\\helpers\\pressure_native_output_binding029.py",
+        "bytes": 12066,
+        "sha256": "2a0b583257b0b7518e629180b218b3b19dba73f98cace6af95d9ad75afb717f3"
+      }
+    },
+    {
+      "relative_path": "helpers/pressure_stream_sampling112.py",
+      "original": {
+        "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\pressure_stream_sampling112.py",
+        "bytes": 33892,
+        "sha256": "2111bc90aa7987311a5300c4bca17499acea9ce0bca977fd32c10ce0b837d80a"
+      },
+      "delivered": {
+        "path": "D:\\skyler\\xm-qwen\\benchmark\\xm_sparse\\source017_controls\\native_metadata_v3\\helpers\\pressure_stream_sampling112.py",
+        "bytes": 33892,
+        "sha256": "2111bc90aa7987311a5300c4bca17499acea9ce0bca977fd32c10ce0b837d80a"
+      }
+    },
+    {
+      "relative_path": "helpers/pressure_native_sampling_entry112.py",
+      "original": {
+        "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\pressure_native_sampling_entry112.py",
+        "bytes": 12436,
+        "sha256": "56bdbeb5443967663b48fad371f2dddc716ec6beb1f000ae605311887addc0d3"
+      },
+      "delivered": {
+        "path": "D:\\skyler\\xm-qwen\\benchmark\\xm_sparse\\source017_controls\\native_metadata_v3\\helpers\\pressure_native_sampling_entry112.py",
+        "bytes": 12436,
+        "sha256": "56bdbeb5443967663b48fad371f2dddc716ec6beb1f000ae605311887addc0d3"
+      }
+    },
+    {
+      "relative_path": "helpers/source017_sampling_api112.py",
+      "original": {
+        "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\source017_sampling_api112.py",
+        "bytes": 6364,
+        "sha256": "0257d24f790dd1b045c22ebae6c5c76a5675b3ba397ff2dd3aeb641b5feb72a2"
+      },
+      "delivered": {
+        "path": "D:\\skyler\\xm-qwen\\benchmark\\xm_sparse\\source017_controls\\native_metadata_v3\\helpers\\source017_sampling_api112.py",
+        "bytes": 6364,
+        "sha256": "0257d24f790dd1b045c22ebae6c5c76a5675b3ba397ff2dd3aeb641b5feb72a2"
+      }
+    },
+    {
+      "relative_path": "helpers/pressure_native_output_binding134.py",
+      "original": {
+        "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\pressure_native_output_binding134.py",
+        "bytes": 14487,
+        "sha256": "1b462f36fcdc385623c446a7696ecd287f2dd51ac25838d6b4c1c4c483e86202"
+      },
+      "delivered": {
+        "path": "D:\\skyler\\xm-qwen\\benchmark\\xm_sparse\\source017_controls\\native_metadata_v3\\helpers\\pressure_native_output_binding134.py",
+        "bytes": 14487,
+        "sha256": "1b462f36fcdc385623c446a7696ecd287f2dd51ac25838d6b4c1c4c483e86202"
+      }
+    },
+    {
+      "relative_path": "helpers/pressure_stream_sampling135.py",
+      "original": {
+        "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\pressure_stream_sampling135.py",
+        "bytes": 35538,
+        "sha256": "792501a87f0bd7b80981183b93a7a2a7a2ae1f69414e8417e8ccd34918b700ca"
+      },
+      "delivered": {
+        "path": "D:\\skyler\\xm-qwen\\benchmark\\xm_sparse\\source017_controls\\native_metadata_v3\\helpers\\pressure_stream_sampling135.py",
+        "bytes": 35538,
+        "sha256": "792501a87f0bd7b80981183b93a7a2a7a2ae1f69414e8417e8ccd34918b700ca"
+      }
+    },
+    {
+      "relative_path": "helpers/pressure_native_sampling_entry136.py",
+      "original": {
+        "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\pressure_native_sampling_entry136.py",
+        "bytes": 12926,
+        "sha256": "6046d350a292e1dac3f1461ebe702bcd8bb1c6daa1b9f2c1428b13bd9aadcc59"
+      },
+      "delivered": {
+        "path": "D:\\skyler\\xm-qwen\\benchmark\\xm_sparse\\source017_controls\\native_metadata_v3\\helpers\\pressure_native_sampling_entry136.py",
+        "bytes": 12926,
+        "sha256": "6046d350a292e1dac3f1461ebe702bcd8bb1c6daa1b9f2c1428b13bd9aadcc59"
+      }
+    },
+    {
+      "relative_path": "helpers/test_pressure_native_metadata134.py",
+      "original": {
+        "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\test_pressure_native_metadata134.py",
+        "bytes": 11615,
+        "sha256": "7b88e1f3d696b4e34d875ffc0b1271d2df416e297936d996f7b6216e31d6a602"
+      },
+      "delivered": {
+        "path": "D:\\skyler\\xm-qwen\\benchmark\\xm_sparse\\source017_controls\\native_metadata_v3\\helpers\\test_pressure_native_metadata134.py",
+        "bytes": 11615,
+        "sha256": "7b88e1f3d696b4e34d875ffc0b1271d2df416e297936d996f7b6216e31d6a602"
+      }
+    },
+    {
+      "relative_path": "helpers/native_metadata134_CPU_run139.py",
+      "original": {
+        "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\native_metadata134_CPU_run139.py",
+        "bytes": 4788,
+        "sha256": "dbfd948cd09257f54281bab4ffe22576f623c730f5b8ead1553165b9c5505765"
+      },
+      "delivered": {
+        "path": "D:\\skyler\\xm-qwen\\benchmark\\xm_sparse\\source017_controls\\native_metadata_v3\\helpers\\native_metadata134_CPU_run139.py",
+        "bytes": 4788,
+        "sha256": "dbfd948cd09257f54281bab4ffe22576f623c730f5b8ead1553165b9c5505765"
+      }
+    },
+    {
+      "relative_path": "native_metadata134-CPU-tool-freeze138.json",
+      "original": {
+        "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\native_metadata134-CPU-tool-freeze138.json",
+        "bytes": 6371,
+        "sha256": "62fc98bdef418c362e2fdbf7ad869a28f1dbfe952709e1689f8595f25ffc1d99"
+      },
+      "delivered": {
+        "path": "D:\\skyler\\xm-qwen\\benchmark\\xm_sparse\\source017_controls\\native_metadata_v3\\native_metadata134-CPU-tool-freeze138.json",
+        "bytes": 6371,
+        "sha256": "62fc98bdef418c362e2fdbf7ad869a28f1dbfe952709e1689f8595f25ffc1d99"
+      }
+    },
+    {
+      "relative_path": "cpu_evidence/Linux-CPU-custody139.json",
+      "original": {
+        "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\native_metadata134-Linux-CPU139-custody\\raw\\CPU-custody139.json",
+        "bytes": 25527,
+        "sha256": "681bd33bd6e6ec4f62704ea7307d878b49b6352cf9c91a47b02d4f5a341f691d"
+      },
+      "delivered": {
+        "path": "D:\\skyler\\xm-qwen\\benchmark\\xm_sparse\\source017_controls\\native_metadata_v3\\cpu_evidence\\Linux-CPU-custody139.json",
+        "bytes": 25527,
+        "sha256": "681bd33bd6e6ec4f62704ea7307d878b49b6352cf9c91a47b02d4f5a341f691d"
+      }
+    },
+    {
+      "relative_path": "cpu_evidence/D-custody139.json",
+      "original": {
+        "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\native_metadata134-Linux-CPU139-D-custody.json",
+        "bytes": 3723,
+        "sha256": "700237c8575d6bc973aca560fa4c3c96a8042bca9a9445320bf1d0f1147984a4"
+      },
+      "delivered": {
+        "path": "D:\\skyler\\xm-qwen\\benchmark\\xm_sparse\\source017_controls\\native_metadata_v3\\cpu_evidence\\D-custody139.json",
+        "bytes": 3723,
+        "sha256": "700237c8575d6bc973aca560fa4c3c96a8042bca9a9445320bf1d0f1147984a4"
+      }
+    },
+    {
+      "relative_path": "cpu_evidence/native_metadata134-Linux-CPU139-independent151.json",
+      "original": {
+        "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\native_metadata134-Linux-CPU139-independent151.json",
+        "bytes": 18880,
+        "sha256": "ac215c481dfd6c56ea340b10ad8da85003d9694541a5ab619adfd5a7679955fd"
+      },
+      "delivered": {
+        "path": "D:\\skyler\\xm-qwen\\benchmark\\xm_sparse\\source017_controls\\native_metadata_v3\\cpu_evidence\\native_metadata134-Linux-CPU139-independent151.json",
+        "bytes": 18880,
+        "sha256": "ac215c481dfd6c56ea340b10ad8da85003d9694541a5ab619adfd5a7679955fd"
+      }
+    },
+    {
+      "relative_path": "cpu_evidence/failed126-CPU-diagnostic137.json",
+      "original": {
+        "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\native_metadata134-failed126-CPU-diagnostic137.json",
+        "bytes": 24011,
+        "sha256": "edc9571f96c8515a21e1c0d436a1361e623e640836ae6b5c137cb50ab67aef8e"
+      },
+      "delivered": {
+        "path": "D:\\skyler\\xm-qwen\\benchmark\\xm_sparse\\source017_controls\\native_metadata_v3\\cpu_evidence\\failed126-CPU-diagnostic137.json",
+        "bytes": 24011,
+        "sha256": "edc9571f96c8515a21e1c0d436a1361e623e640836ae6b5c137cb50ab67aef8e"
+      }
+    }
+  ],
+  "independent_review": {
+    "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\native_metadata134-Linux-CPU139-independent151.json",
+    "bytes": 18880,
+    "sha256": "ac215c481dfd6c56ea340b10ad8da85003d9694541a5ab619adfd5a7679955fd"
+  },
+  "CPU_methods_per_platform": 28,
+  "GPU_model_proof": false,
+  "capacity_points_accepted": 0,
+  "performance_points_accepted": 0,
+  "raw_models_or_weights_copied": false
+}

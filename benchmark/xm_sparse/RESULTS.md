@@ -415,10 +415,31 @@ The incomplete SSE responses caused a later empty-metrics error in the
 native benchmark. The original queue stopped, leaving eight points unstarted;
 there is no accepted full-output numerical, capacity or performance result.
 The failed raw logs, Docker events/inspect, source and dependency identities
-are preserved in a separate package. A new isolated client adapter is being
-prepared to use `sampling_seed=1729`, with the actual source constructor and
-frozen model configuration checked before collection. The original 034 and
+are preserved in a separate package. An isolated client adapter uses
+`sampling_seed=1729`; eighteen Windows and eighteen real Linux CPU checks
+validated the actual source constructor, normalization and frozen model
+configuration. This is API compatibility evidence. The original 034 and
 073 tools and failed evidence remain unchanged.
+
+The subsequent pressure115 execution126 saved fourteen complete 512-token
+streams, but the historical output reader rejected the native benchmark's
+top-level `request_rate=Infinity` configuration. Independent review133
+reopened all saved SSE records and eleven native detail fields. Only that
+configuration value was nonfinite; all other 29,078 native numerical values
+were finite. The failed attempt and its eight unstarted points remain failed,
+with zero accepted capacity or performance points.
+
+The same replay exposed a separate reference mismatch: eleven of fourteen
+greedy output sequences differed from the original fixed-B14 CPU reference.
+One of the three identical sequences still exceeded the 0.02 logprob gate
+(maximum difference 0.0212400). Inputs and their order were identical. The
+reference used physical cap 98,304 and a cohort barrier, while execution126
+used cap 79,104 and ordinary NoPD admission, including early B10/B11/B12/B13
+and a shrinking tail. These are confounded settings, so the mismatch cannot
+be attributed to either software mechanism or to batch alone. A separate
+same-cap, barrier-on baseline diagnostic is being prepared with unchanged
+greedy-ID and logprob gates. The successful fixed-cohort controls and local
+QKV replay retain their original, independent scope.
 
 Kernel snapshots, native instructions and synthetic batch tests do not prove
 full greedy generation at other declared contexts/batches.

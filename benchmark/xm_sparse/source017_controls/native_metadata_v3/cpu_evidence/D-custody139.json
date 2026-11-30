@@ -1,0 +1,73 @@
+{
+  "kind": "native_metadata134_Linux_CPU139_D_custody_v1",
+  "status": "passed_exact_CPUonly_D_raw_and_originalfixtures",
+  "actual_Linux_CPU139": {
+    "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\native_metadata134-Linux-CPU139-custody\\raw\\CPU-custody139.json",
+    "bytes": 25527,
+    "sha256": "681bd33bd6e6ec4f62704ea7307d878b49b6352cf9c91a47b02d4f5a341f691d"
+  },
+  "archive": {
+    "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\native_metadata134-Linux-CPU139-custody\\native_metadata134-Linux-CPU139-raw.tar.gz",
+    "bytes": 10640,
+    "sha256": "aa3a0c4f0d4c97e3cdf46b0cfcebe8c5c9cb0e0e27c1e38b9efb7a9cd989c868"
+  },
+  "exact_freeze138": {
+    "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\native_metadata134-CPU-tool-freeze138.json",
+    "bytes": 6371,
+    "sha256": "62fc98bdef418c362e2fdbf7ad869a28f1dbfe952709e1689f8595f25ffc1d99"
+  },
+  "raw_payloads": [
+    {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\native_metadata134-Linux-CPU139-custody\\raw\\CPU-tests139.json",
+      "bytes": 11601,
+      "sha256": "6929318ae77fad89657a87bd089506d0a6a2f57014659e1b95cb93ba62885af1"
+    },
+    {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\native_metadata134-Linux-CPU139-custody\\raw\\after-inspect.json",
+      "bytes": 19438,
+      "sha256": "d897dfcf8001baa3808059ccba5de4dfb2807a2a2ab451c785abfe80391387e2"
+    },
+    {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\native_metadata134-Linux-CPU139-custody\\raw\\before-inspect.json",
+      "bytes": 18877,
+      "sha256": "af92cabbce2e7834a2c0b3591ed7cda043b5ad3efc2780ef6525388eff40f17d"
+    },
+    {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\native_metadata134-Linux-CPU139-custody\\raw\\create-result.json",
+      "bytes": 1187,
+      "sha256": "e3e4a5c32d8cb007aaee90b89957a772011591af0316bc9560e07f2e5df0a94f"
+    },
+    {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\native_metadata134-Linux-CPU139-custody\\raw\\executed-create-argv.json",
+      "bytes": 1096,
+      "sha256": "9a0889d1f6b4695e3e5678159ca841c02170ee5ee5d1a4802bb2f933a714cb33"
+    },
+    {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\native_metadata134-Linux-CPU139-custody\\raw\\gone-inspect.json",
+      "bytes": 192,
+      "sha256": "278da4520814f737f7786f855dd55cef8a69476909e9e5b12fab919a03e514da"
+    },
+    {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\native_metadata134-Linux-CPU139-custody\\raw\\remove-result.json",
+      "bytes": 160,
+      "sha256": "d96c07bd2ed066bc94b2c9e47723d5a952ba64ad63ed16fe251ae0742a282387"
+    },
+    {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\native_metadata134-Linux-CPU139-custody\\raw\\start-terminal.json",
+      "bytes": 5003,
+      "sha256": "e086b87ed6ba3c8778bfe2f43515b735e7de84da4d6420960389d3f45e004402"
+    },
+    {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\native_metadata134-Linux-CPU139-custody\\raw\\tests.xml",
+      "bytes": 4777,
+      "sha256": "b7d1c7944e8445144fe110c1452cd17da1f43defeacd86b6bdab90bfbdc9dcde"
+    }
+  ],
+  "all9_current_frozen_helpers_and7_originalfixtures_match": true,
+  "actual_Windows_and_Linux_tests": 28,
+  "actual_noGPU_runc_networknone_NUMA1_4GiB_RO_and_removed": true,
+  "GPU_execution": false,
+  "model_execution": false,
+  "new_pressure_execution": false,
+  "originalfailed126_or_reference_mismatch_accepted": false
+}

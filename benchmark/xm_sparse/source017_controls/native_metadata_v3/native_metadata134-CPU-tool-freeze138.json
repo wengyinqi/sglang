@@ -1,0 +1,122 @@
+{
+  "kind": "native_metadata134_CPU_tool_freeze138_v1",
+  "GPU_execution": false,
+  "model_execution": false,
+  "expected_test_methods": 28,
+  "expected_test_names": [
+    "test_NaN_rejected_even_at_configuration_path",
+    "test_all14_complete512_SSE_and_original_clock_gates",
+    "test_all_11_detail_arrays_reject_nonfinite_values",
+    "test_all_three_nonfinite_tokens_rejected_in_measurements",
+    "test_argv_output_origin_cannot_point_to_different_file",
+    "test_changed_config_SHA_rejected",
+    "test_changed_native_detail_binding_hash_rejected",
+    "test_changed_native_request_identity_rejected",
+    "test_changed_raw_SHA_rejected",
+    "test_changed_special_path_or_argv_digest_rejected",
+    "test_duplicate_keys_rejected_at_every_depth",
+    "test_exact_config_Infinity_is_preserved_as_configuration",
+    "test_failed_original_capture_cannot_be_accepted",
+    "test_finite_missing_or_string_request_rate_not_reinterpreted",
+    "test_finite_or_negative_rate_argv_rejected",
+    "test_missing_duplicate_or_ambiguous_argv_rejected",
+    "test_multirow_JSONL_rejected",
+    "test_negative_Infinity_rejected_even_at_configuration_path",
+    "test_nested_request_rate_Infinity_rejected",
+    "test_new136_config_must_bind_actual134_tool",
+    "test_numeric_overflow_rejected_at_config_or_measurement",
+    "test_original029_strict_rejection_unchanged",
+    "test_original112_SSE_capture_classes_and_native_argument_gates_AST_exact",
+    "test_original_jsonl_and_all14_native11_details_bind_without_edit",
+    "test_original_logprob_tolerance_stays_exactly002",
+    "test_other_metadata_Infinity_rejected",
+    "test_real_original_fixedB_reference_mismatch_remains_rejected",
+    "test_wrong_benchmark_bytes_rejected"
+  ],
+  "tools": {
+    "pressure_native_output_binding029.py": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\pressure_native_output_binding029.py",
+      "bytes": 12066,
+      "sha256": "2a0b583257b0b7518e629180b218b3b19dba73f98cace6af95d9ad75afb717f3"
+    },
+    "pressure_stream_sampling112.py": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\pressure_stream_sampling112.py",
+      "bytes": 33892,
+      "sha256": "2111bc90aa7987311a5300c4bca17499acea9ce0bca977fd32c10ce0b837d80a"
+    },
+    "pressure_native_sampling_entry112.py": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\pressure_native_sampling_entry112.py",
+      "bytes": 12436,
+      "sha256": "56bdbeb5443967663b48fad371f2dddc716ec6beb1f000ae605311887addc0d3"
+    },
+    "source017_sampling_api112.py": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\source017_sampling_api112.py",
+      "bytes": 6364,
+      "sha256": "0257d24f790dd1b045c22ebae6c5c76a5675b3ba397ff2dd3aeb641b5feb72a2"
+    },
+    "pressure_native_output_binding134.py": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\pressure_native_output_binding134.py",
+      "bytes": 14487,
+      "sha256": "1b462f36fcdc385623c446a7696ecd287f2dd51ac25838d6b4c1c4c483e86202"
+    },
+    "pressure_stream_sampling135.py": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\pressure_stream_sampling135.py",
+      "bytes": 35538,
+      "sha256": "792501a87f0bd7b80981183b93a7a2a7a2ae1f69414e8417e8ccd34918b700ca"
+    },
+    "pressure_native_sampling_entry136.py": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\pressure_native_sampling_entry136.py",
+      "bytes": 12926,
+      "sha256": "6046d350a292e1dac3f1461ebe702bcd8bb1c6daa1b9f2c1428b13bd9aadcc59"
+    },
+    "test_pressure_native_metadata134.py": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\test_pressure_native_metadata134.py",
+      "bytes": 11615,
+      "sha256": "7b88e1f3d696b4e34d875ffc0b1271d2df416e297936d996f7b6216e31d6a602"
+    },
+    "native_metadata134_CPU_run139.py": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\native_metadata134_CPU_run139.py",
+      "bytes": 4788,
+      "sha256": "dbfd948cd09257f54281bab4ffe22576f623c730f5b8ead1553165b9c5505765"
+    }
+  },
+  "fixtures": [
+    {
+      "relative_path": "results/sampling-pressure115-R14-prepare121-001/prepared/repeat0-baseline/native.jsonl",
+      "bytes": 1083449,
+      "sha256": "19b41944b06fea6851ce06ef85e68dba35cf241fbdbf03fd6000e0b95822bc03"
+    },
+    {
+      "relative_path": "results/sampling-pressure115-R14-prepare121-001/prepared/repeat0-baseline/numeric/external-native-configuration.json",
+      "bytes": 3314,
+      "sha256": "f44733302c8a709f9bcac1edcb832e6455b3b80b13511adba01b0108d9f20473"
+    },
+    {
+      "relative_path": "results/sampling-pressure115-R14-prepare121-001/prepared/repeat0-baseline/numeric/failed-terminal-numeric-capture.json",
+      "bytes": 128830077,
+      "sha256": "2aaf5431cfc3524b098e31f68e635a4d9b7c8cb38f60852413d795a5e75b575e"
+    },
+    {
+      "relative_path": "results/sampling-pressure115-R14-prepare121-001/prepared/repeat0-baseline/numeric/actual-inputs-before-HTTP.json",
+      "bytes": 2479001,
+      "sha256": "d6c51b298aeb1925a186685ac2f378e70e53571be50c5763ab6da4c4e306e6e8"
+    },
+    {
+      "relative_path": "results/sampling-pressure115-R14-prepare121-001/prepared/repeat0-baseline/trace/forward-tp0-pp0-dpNone-pid143.jsonl",
+      "bytes": 638259,
+      "sha256": "aad9ce833f1fbc1b4dc2946ebbc86d16ed809e5847da25fa056b0a28e056f1fa"
+    },
+    {
+      "relative_path": "results/sampling-pressure115-R14-prepare121-001/prepared/references/Graph-baseline-full512.json",
+      "bytes": 3414785,
+      "sha256": "c3eede43c0d0132d7d8517122fccb363e3be296e49419922445b7e770fba5690"
+    },
+    {
+      "relative_path": "source-017/python/sglang/bench_serving.py",
+      "bytes": 94056,
+      "sha256": "bc9516dae79482b897bf9c0477a14034e9dc7952106d5514f223d0c009f16140"
+    }
+  ],
+  "source017_API112_adapter_and_old029_112_115_113_or_raw_modified": false,
+  "scope": "Narrow explicit native config Infinity seam CPU tests; actual baseline fixedB reference mismatch remains rejected, no formalpressure/capacity/performance positive."
+}

@@ -1,0 +1,342 @@
+{
+  "kind": "source017_native_metadata_CPU139_independent151",
+  "status": "passed_independent_CPU_only_native_config_seam_review",
+  "freeze138": {
+    "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\native_metadata134-CPU-tool-freeze138.json",
+    "bytes": 6371,
+    "sha256": "62fc98bdef418c362e2fdbf7ad869a28f1dbfe952709e1689f8595f25ffc1d99"
+  },
+  "actual_Linux_CPU139": {
+    "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\native_metadata134-Linux-CPU139-custody\\raw\\CPU-custody139.json",
+    "bytes": 25527,
+    "sha256": "681bd33bd6e6ec4f62704ea7307d878b49b6352cf9c91a47b02d4f5a341f691d"
+  },
+  "D_custody139": {
+    "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\native_metadata134-Linux-CPU139-D-custody.json",
+    "bytes": 3723,
+    "sha256": "700237c8575d6bc973aca560fa4c3c96a8042bca9a9445320bf1d0f1147984a4"
+  },
+  "Windows_CPU139": {
+    "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\native_metadata134-Windows-CPU139\\CPU-tests139.json",
+    "bytes": 14321,
+    "sha256": "ef20699ca8757ec14baeeeb20e88530b865f3a993dc97b231da33c77cec9b3ae"
+  },
+  "sources_current_and_original_before_after": {
+    "pressure_native_output_binding029.py": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\pressure_native_output_binding029.py",
+      "bytes": 12066,
+      "sha256": "2a0b583257b0b7518e629180b218b3b19dba73f98cace6af95d9ad75afb717f3"
+    },
+    "pressure_stream_sampling112.py": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\pressure_stream_sampling112.py",
+      "bytes": 33892,
+      "sha256": "2111bc90aa7987311a5300c4bca17499acea9ce0bca977fd32c10ce0b837d80a"
+    },
+    "pressure_native_sampling_entry112.py": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\pressure_native_sampling_entry112.py",
+      "bytes": 12436,
+      "sha256": "56bdbeb5443967663b48fad371f2dddc716ec6beb1f000ae605311887addc0d3"
+    },
+    "source017_sampling_api112.py": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\source017_sampling_api112.py",
+      "bytes": 6364,
+      "sha256": "0257d24f790dd1b045c22ebae6c5c76a5675b3ba397ff2dd3aeb641b5feb72a2"
+    },
+    "pressure_native_output_binding134.py": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\pressure_native_output_binding134.py",
+      "bytes": 14487,
+      "sha256": "1b462f36fcdc385623c446a7696ecd287f2dd51ac25838d6b4c1c4c483e86202"
+    },
+    "pressure_stream_sampling135.py": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\pressure_stream_sampling135.py",
+      "bytes": 35538,
+      "sha256": "792501a87f0bd7b80981183b93a7a2a7a2ae1f69414e8417e8ccd34918b700ca"
+    },
+    "pressure_native_sampling_entry136.py": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\pressure_native_sampling_entry136.py",
+      "bytes": 12926,
+      "sha256": "6046d350a292e1dac3f1461ebe702bcd8bb1c6daa1b9f2c1428b13bd9aadcc59"
+    },
+    "test_pressure_native_metadata134.py": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\test_pressure_native_metadata134.py",
+      "bytes": 11615,
+      "sha256": "7b88e1f3d696b4e34d875ffc0b1271d2df416e297936d996f7b6216e31d6a602"
+    },
+    "native_metadata134_CPU_run139.py": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\native_metadata134_CPU_run139.py",
+      "bytes": 4788,
+      "sha256": "dbfd948cd09257f54281bab4ffe22576f623c730f5b8ead1553165b9c5505765"
+    }
+  },
+  "original_seven_fixtures": {
+    "results/sampling-pressure115-R14-prepare121-001/prepared/repeat0-baseline/native.jsonl": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\sampling-pressure115-failure130-custody001\\raw\\results\\sampling-pressure115-R14-prepare121-001\\prepared\\repeat0-baseline\\native.jsonl",
+      "bytes": 1083449,
+      "sha256": "19b41944b06fea6851ce06ef85e68dba35cf241fbdbf03fd6000e0b95822bc03"
+    },
+    "results/sampling-pressure115-R14-prepare121-001/prepared/repeat0-baseline/numeric/external-native-configuration.json": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\sampling-pressure115-failure130-custody001\\raw\\results\\sampling-pressure115-R14-prepare121-001\\prepared\\repeat0-baseline\\numeric\\external-native-configuration.json",
+      "bytes": 3314,
+      "sha256": "f44733302c8a709f9bcac1edcb832e6455b3b80b13511adba01b0108d9f20473"
+    },
+    "results/sampling-pressure115-R14-prepare121-001/prepared/repeat0-baseline/numeric/failed-terminal-numeric-capture.json": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\sampling-pressure115-failure130-custody001\\raw\\results\\sampling-pressure115-R14-prepare121-001\\prepared\\repeat0-baseline\\numeric\\failed-terminal-numeric-capture.json",
+      "bytes": 128830077,
+      "sha256": "2aaf5431cfc3524b098e31f68e635a4d9b7c8cb38f60852413d795a5e75b575e"
+    },
+    "results/sampling-pressure115-R14-prepare121-001/prepared/repeat0-baseline/numeric/actual-inputs-before-HTTP.json": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\sampling-pressure115-failure130-custody001\\raw\\results\\sampling-pressure115-R14-prepare121-001\\prepared\\repeat0-baseline\\numeric\\actual-inputs-before-HTTP.json",
+      "bytes": 2479001,
+      "sha256": "d6c51b298aeb1925a186685ac2f378e70e53571be50c5763ab6da4c4e306e6e8"
+    },
+    "results/sampling-pressure115-R14-prepare121-001/prepared/repeat0-baseline/trace/forward-tp0-pp0-dpNone-pid143.jsonl": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\sampling-pressure115-failure130-custody001\\raw\\results\\sampling-pressure115-R14-prepare121-001\\prepared\\repeat0-baseline\\trace\\forward-tp0-pp0-dpNone-pid143.jsonl",
+      "bytes": 638259,
+      "sha256": "aad9ce833f1fbc1b4dc2946ebbc86d16ed809e5847da25fa056b0a28e056f1fa"
+    },
+    "results/sampling-pressure115-R14-prepare121-001/prepared/references/Graph-baseline-full512.json": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\sampling-pressure115-failure130-custody001\\raw\\results\\sampling-pressure115-R14-prepare121-001\\prepared\\references\\Graph-baseline-full512.json",
+      "bytes": 3414785,
+      "sha256": "c3eede43c0d0132d7d8517122fccb363e3be296e49419922445b7e770fba5690"
+    },
+    "source-017/python/sglang/bench_serving.py": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\sampling-pressure115-failure130-custody001\\raw\\source-017\\python\\sglang\\bench_serving.py",
+      "bytes": 94056,
+      "sha256": "bc9516dae79482b897bf9c0477a14034e9dc7952106d5514f223d0c009f16140"
+    }
+  },
+  "actual_original_raw": [
+    {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\native_metadata134-Linux-CPU139-custody\\raw\\CPU-tests139.json",
+      "bytes": 11601,
+      "sha256": "6929318ae77fad89657a87bd089506d0a6a2f57014659e1b95cb93ba62885af1"
+    },
+    {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\native_metadata134-Linux-CPU139-custody\\raw\\after-inspect.json",
+      "bytes": 19438,
+      "sha256": "d897dfcf8001baa3808059ccba5de4dfb2807a2a2ab451c785abfe80391387e2"
+    },
+    {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\native_metadata134-Linux-CPU139-custody\\raw\\before-inspect.json",
+      "bytes": 18877,
+      "sha256": "af92cabbce2e7834a2c0b3591ed7cda043b5ad3efc2780ef6525388eff40f17d"
+    },
+    {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\native_metadata134-Linux-CPU139-custody\\raw\\create-result.json",
+      "bytes": 1187,
+      "sha256": "e3e4a5c32d8cb007aaee90b89957a772011591af0316bc9560e07f2e5df0a94f"
+    },
+    {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\native_metadata134-Linux-CPU139-custody\\raw\\executed-create-argv.json",
+      "bytes": 1096,
+      "sha256": "9a0889d1f6b4695e3e5678159ca841c02170ee5ee5d1a4802bb2f933a714cb33"
+    },
+    {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\native_metadata134-Linux-CPU139-custody\\raw\\gone-inspect.json",
+      "bytes": 192,
+      "sha256": "278da4520814f737f7786f855dd55cef8a69476909e9e5b12fab919a03e514da"
+    },
+    {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\native_metadata134-Linux-CPU139-custody\\raw\\remove-result.json",
+      "bytes": 160,
+      "sha256": "d96c07bd2ed066bc94b2c9e47723d5a952ba64ad63ed16fe251ae0742a282387"
+    },
+    {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\native_metadata134-Linux-CPU139-custody\\raw\\start-terminal.json",
+      "bytes": 5003,
+      "sha256": "e086b87ed6ba3c8778bfe2f43515b735e7de84da4d6420960389d3f45e004402"
+    },
+    {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\native_metadata134-Linux-CPU139-custody\\raw\\tests.xml",
+      "bytes": 4777,
+      "sha256": "b7d1c7944e8445144fe110c1452cd17da1f43defeacd86b6bdab90bfbdc9dcde"
+    }
+  ],
+  "actual_Windows_and_Linux_tests": 28,
+  "archive_original_members": [
+    {
+      "name": "helpers/pressure_native_output_binding029.py",
+      "bytes": 12066,
+      "sha256": "2a0b583257b0b7518e629180b218b3b19dba73f98cace6af95d9ad75afb717f3"
+    },
+    {
+      "name": "helpers/pressure_stream_sampling112.py",
+      "bytes": 33892,
+      "sha256": "2111bc90aa7987311a5300c4bca17499acea9ce0bca977fd32c10ce0b837d80a"
+    },
+    {
+      "name": "helpers/pressure_native_sampling_entry112.py",
+      "bytes": 12436,
+      "sha256": "56bdbeb5443967663b48fad371f2dddc716ec6beb1f000ae605311887addc0d3"
+    },
+    {
+      "name": "helpers/source017_sampling_api112.py",
+      "bytes": 6364,
+      "sha256": "0257d24f790dd1b045c22ebae6c5c76a5675b3ba397ff2dd3aeb641b5feb72a2"
+    },
+    {
+      "name": "helpers/pressure_native_output_binding134.py",
+      "bytes": 14487,
+      "sha256": "1b462f36fcdc385623c446a7696ecd287f2dd51ac25838d6b4c1c4c483e86202"
+    },
+    {
+      "name": "helpers/pressure_stream_sampling135.py",
+      "bytes": 35538,
+      "sha256": "792501a87f0bd7b80981183b93a7a2a7a2ae1f69414e8417e8ccd34918b700ca"
+    },
+    {
+      "name": "helpers/pressure_native_sampling_entry136.py",
+      "bytes": 12926,
+      "sha256": "6046d350a292e1dac3f1461ebe702bcd8bb1c6daa1b9f2c1428b13bd9aadcc59"
+    },
+    {
+      "name": "helpers/test_pressure_native_metadata134.py",
+      "bytes": 11615,
+      "sha256": "7b88e1f3d696b4e34d875ffc0b1271d2df416e297936d996f7b6216e31d6a602"
+    },
+    {
+      "name": "helpers/native_metadata134_CPU_run139.py",
+      "bytes": 4788,
+      "sha256": "dbfd948cd09257f54281bab4ffe22576f623c730f5b8ead1553165b9c5505765"
+    },
+    {
+      "name": "native_metadata134-CPU-tool-freeze138.json",
+      "bytes": 6371,
+      "sha256": "62fc98bdef418c362e2fdbf7ad869a28f1dbfe952709e1689f8595f25ffc1d99"
+    },
+    {
+      "name": "failed126/results/sampling-pressure115-R14-prepare121-001/prepared/repeat0-baseline/native.jsonl",
+      "bytes": 1083449,
+      "sha256": "19b41944b06fea6851ce06ef85e68dba35cf241fbdbf03fd6000e0b95822bc03"
+    },
+    {
+      "name": "failed126/results/sampling-pressure115-R14-prepare121-001/prepared/repeat0-baseline/numeric/external-native-configuration.json",
+      "bytes": 3314,
+      "sha256": "f44733302c8a709f9bcac1edcb832e6455b3b80b13511adba01b0108d9f20473"
+    },
+    {
+      "name": "failed126/results/sampling-pressure115-R14-prepare121-001/prepared/repeat0-baseline/numeric/failed-terminal-numeric-capture.json",
+      "bytes": 128830077,
+      "sha256": "2aaf5431cfc3524b098e31f68e635a4d9b7c8cb38f60852413d795a5e75b575e"
+    },
+    {
+      "name": "failed126/results/sampling-pressure115-R14-prepare121-001/prepared/repeat0-baseline/numeric/actual-inputs-before-HTTP.json",
+      "bytes": 2479001,
+      "sha256": "d6c51b298aeb1925a186685ac2f378e70e53571be50c5763ab6da4c4e306e6e8"
+    },
+    {
+      "name": "failed126/results/sampling-pressure115-R14-prepare121-001/prepared/repeat0-baseline/trace/forward-tp0-pp0-dpNone-pid143.jsonl",
+      "bytes": 638259,
+      "sha256": "aad9ce833f1fbc1b4dc2946ebbc86d16ed809e5847da25fa056b0a28e056f1fa"
+    },
+    {
+      "name": "failed126/results/sampling-pressure115-R14-prepare121-001/prepared/references/Graph-baseline-full512.json",
+      "bytes": 3414785,
+      "sha256": "c3eede43c0d0132d7d8517122fccb363e3be296e49419922445b7e770fba5690"
+    },
+    {
+      "name": "failed126/source-017/python/sglang/bench_serving.py",
+      "bytes": 94056,
+      "sha256": "bc9516dae79482b897bf9c0477a14034e9dc7952106d5514f223d0c009f16140"
+    }
+  ],
+  "actual134_native11_diagnostic_binding": {
+    "schema_version": 2,
+    "kind": "source017_native_pressure_output_details_config_infinity_binding_v2",
+    "status": "passed_unmodified_native_output_details_and_exact_config_infinity_binding",
+    "native_output": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\sampling-pressure115-failure130-custody001\\raw\\results\\sampling-pressure115-R14-prepare121-001\\prepared\\repeat0-baseline\\native.jsonl",
+      "bytes": 1083449,
+      "sha256": "19b41944b06fea6851ce06ef85e68dba35cf241fbdbf03fd6000e0b95822bc03"
+    },
+    "native_output_origin_path": "/results/results/sampling-pressure115-R14-prepare121-001/prepared/repeat0-baseline/native.jsonl",
+    "native_configuration": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\sampling-pressure115-failure130-custody001\\raw\\results\\sampling-pressure115-R14-prepare121-001\\prepared\\repeat0-baseline\\numeric\\external-native-configuration.json",
+      "bytes": 3314,
+      "sha256": "f44733302c8a709f9bcac1edcb832e6455b3b80b13511adba01b0108d9f20473"
+    },
+    "native_argv_typed_sha256": "e34d359cd205bde3669d768948391086195382d552ca1882845292cd95bcd353",
+    "native_benchmark": {
+      "path": "/opt/mpu/ci-stage01/source/python/sglang/bench_serving.py",
+      "bytes": 94056,
+      "sha256": "bc9516dae79482b897bf9c0477a14034e9dc7952106d5514f223d0c009f16140"
+    },
+    "native_benchmark_sha256_expected": "bc9516dae79482b897bf9c0477a14034e9dc7952106d5514f223d0c009f16140",
+    "config_metadata_special_values": [
+      {
+        "json_pointer": "/request_rate",
+        "raw_constant": "Infinity",
+        "role": "configuration_only",
+        "native_argv_option": "--request-rate",
+        "native_argv_value": "inf",
+        "meaning": "Unlimited arrival rate for the explicit finite immediate request burst"
+      }
+    ],
+    "request_slots_R": 14,
+    "request_ids": [
+      "2f0993e10d134cdf84aa7694e4622629",
+      "11d532bdfae34ae784bfff07030ef8f0",
+      "68961ab3c02b40a690ececc5deb5d9bd",
+      "a9d78b32acc0471488e672fd52b6edb3",
+      "a6a628f31e5e4adfbb5872a85cbc05dd",
+      "80d7923a50d545faa91ae4f0db574c31",
+      "794ccfc106c34e50a885e30ef34b51cc",
+      "1369cbecbc264ebdb6f4bf0c7bfe14c5",
+      "a7e0a322fda94b49a436bfa7a35defeb",
+      "7de0506d0d4c47c8a687fa0b8f11a123",
+      "fc5ea16f97e44300bfcea6e92977bae8",
+      "b4b45f83d9914f7689e9f7865b42dd74",
+      "6505a3a4552742ddaeeb94b91e010440",
+      "ec5b02b472f340f98ebfd68744e68973"
+    ],
+    "matched_detail_fields": [
+      "input_lens",
+      "output_lens",
+      "ttfts",
+      "itls",
+      "generated_texts",
+      "errors",
+      "request_ids",
+      "request_latencies",
+      "request_start_monotonic_ns",
+      "request_completion_monotonic_ns",
+      "stream_frames"
+    ],
+    "per_request_details_typed_sha256": [
+      "6eb96ef7df868644516f959fda4b52b10aabbe8e4847cf18ff04287b08cb0f2b",
+      "e9ecb1885f94daf760815e66b8981e4db5ac05fd66821b5630aa1bff7340e3d9",
+      "32cbdeb2284d57b3a7597dcd8155874c056abccf750c0e25f27655249806736a",
+      "f3d250b35ad55c8c6933bb9af43176d9757da692d55b55aac57aad64b2488532",
+      "cb29087a1a4d26014d7ecfefcec34ee82e97745e76652cd072dcfefbf9fc07de",
+      "5d009ec80ab43f7af857b7c23a559bad453f73f4bb05a449a5af2dc5c0791050",
+      "1332d7effd8b1ce72448b12850af813c73d2ee5ed0bd027958e14b772dc734f9",
+      "189a6fbcf1f01b6465d701ef79b60ab69c6b9e9a7084592d61a9d2301e905376",
+      "81ed96f3efe9898b964ed083481bd217219e92b4a1a579e9000e23ec454f458c",
+      "e7b0963afcdfd2728154ae4ea819f71cfed6b0841a151ed836725f847e9eff40",
+      "902ea0f89feeb6b31741816a1c98e9523cee2069df78b304a34d2671a549c790",
+      "103e89b2d71a41d50e860223521857587035150567b59cfe1d1a5788445be740",
+      "5f296176393b047b7ceffb191ac0775fb5aefaea4528b4ee693f10a6151918ad",
+      "3e7b68acbbece2808d757918ce94a8717f603a0e4c26127923ee4664e50c4d5a"
+    ],
+    "scope": "Unmodified native JSONL bytes and original029 typed 11-array details; the sole Infinity token is configuration /request_rate for the exact source-pinned native --request-rate inf argv. All measurements remain finite. Producer/GPU/Graph/owned/numerical/performance acceptance is separate."
+  },
+  "actual135_complete_SSE_clock_requests": 14,
+  "actual135_complete_SSE_clock_typed_SHA256": "59645e1c15cc6171b2475ac6f805fcd2086880dab28fd0b39652bab9b12bf0bf",
+  "actual134_failed_capture_rejection": "Cannot validate a failed original capture as successful",
+  "actual_frozen029_rejection": "Nonfinite native output JSON: Infinity",
+  "actual135_strict_original_reference_rejection": "Greedy token IDs differ at input row0",
+  "explicit_in_memory_descriptor_only": true,
+  "original_capture_status": "failed_terminal_capture",
+  "strict_serializer_roundtrip": {
+    "bytes": 180544,
+    "typed_SHA256": "a85b8801a973e95a8f8c148c5bdf9e5f0feb36481667f9fbc08af069dd073afc",
+    "native_JSONL_original_unchanged": true,
+    "measurement_nonfinite_values_admitted": false
+  },
+  "GPU_execution": false,
+  "model_execution": false,
+  "new_pressure_execution": false,
+  "accepted_pressure_points": 0,
+  "original_raw_or_status_modified": false,
+  "scope": "Only explicit source/argv-bound configuration /request_rate Infinity; all native eleven-field details, saved14 complete512 SSE/clock records and strict serializer exercised on original failed126. Actual Win/Linux28 and original source/fixture/raw/Docker custody independently reopened. Original capture remains failed and original fixedB reference still rejected. No numerical model, dynamicpressure, performance/capacity or MPU/P2P point accepted."
+}

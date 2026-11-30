@@ -1,0 +1,500 @@
+{
+  "kind": "native_metadata134_failed126_CPU_diagnostic137_v1",
+  "status": "CPU_seam_replayed_original_numeric_reference_still_failed",
+  "original_evidence_before_after_exact": {
+    "original_native": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\sampling-pressure115-failure130-custody001\\raw\\results\\sampling-pressure115-R14-prepare121-001\\prepared\\repeat0-baseline\\native.jsonl",
+      "bytes": 1083449,
+      "sha256": "19b41944b06fea6851ce06ef85e68dba35cf241fbdbf03fd6000e0b95822bc03"
+    },
+    "original_failed_capture": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\sampling-pressure115-failure130-custody001\\raw\\results\\sampling-pressure115-R14-prepare121-001\\prepared\\repeat0-baseline\\numeric\\failed-terminal-numeric-capture.json",
+      "bytes": 128830077,
+      "sha256": "2aaf5431cfc3524b098e31f68e635a4d9b7c8cb38f60852413d795a5e75b575e"
+    },
+    "original_external_configuration": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\sampling-pressure115-failure130-custody001\\raw\\results\\sampling-pressure115-R14-prepare121-001\\prepared\\repeat0-baseline\\numeric\\external-native-configuration.json",
+      "bytes": 3314,
+      "sha256": "f44733302c8a709f9bcac1edcb832e6455b3b80b13511adba01b0108d9f20473"
+    },
+    "original_before_HTTP": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\sampling-pressure115-failure130-custody001\\raw\\results\\sampling-pressure115-R14-prepare121-001\\prepared\\repeat0-baseline\\numeric\\actual-inputs-before-HTTP.json",
+      "bytes": 2479001,
+      "sha256": "d6c51b298aeb1925a186685ac2f378e70e53571be50c5763ab6da4c4e306e6e8"
+    },
+    "original_trace": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\sampling-pressure115-failure130-custody001\\raw\\results\\sampling-pressure115-R14-prepare121-001\\prepared\\repeat0-baseline\\trace\\forward-tp0-pp0-dpNone-pid143.jsonl",
+      "bytes": 638259,
+      "sha256": "aad9ce833f1fbc1b4dc2946ebbc86d16ed809e5847da25fa056b0a28e056f1fa"
+    },
+    "original_Graph_sidecar": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\sampling-pressure115-failure130-custody001\\raw\\results\\sampling-pressure115-R14-prepare121-001\\prepared\\repeat0-baseline\\trace\\graphmode-forward-tp0-pp0-dpNone-pid143.ndjson",
+      "bytes": 412241,
+      "sha256": "bb034cd7e41a0287ac1753c03f5569100010cfbc45136bfbf8089cb73476ab52"
+    },
+    "original_reference": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\sampling-pressure115-failure130-custody001\\raw\\results\\sampling-pressure115-R14-prepare121-001\\prepared\\references\\Graph-baseline-full512.json",
+      "bytes": 3414785,
+      "sha256": "c3eede43c0d0132d7d8517122fccb363e3be296e49419922445b7e770fba5690"
+    },
+    "original_benchmark": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\sampling-pressure115-failure130-custody001\\raw\\source-017\\python\\sglang\\bench_serving.py",
+      "bytes": 94056,
+      "sha256": "bc9516dae79482b897bf9c0477a14034e9dc7952106d5514f223d0c009f16140"
+    },
+    "original_D_custody132": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\sampling-pressure115-failure130-custody001\\D-custody132.json",
+      "bytes": 2631,
+      "sha256": "ab8c32a5bca59ef573b43dce23e8f5205d59e4b4756612bfd0e8737884dfae68"
+    },
+    "new_freeze138": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\native_metadata134-CPU-tool-freeze138.json",
+      "bytes": 6371,
+      "sha256": "62fc98bdef418c362e2fdbf7ad869a28f1dbfe952709e1689f8595f25ffc1d99"
+    },
+    "actual_CPU139": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\native_metadata134-Linux-CPU139-custody\\raw\\CPU-custody139.json",
+      "bytes": 25527,
+      "sha256": "681bd33bd6e6ec4f62704ea7307d878b49b6352cf9c91a47b02d4f5a341f691d"
+    }
+  },
+  "explicit_allowed_configuration_path": [
+    {
+      "json_pointer": "/request_rate",
+      "raw_constant": "Infinity",
+      "role": "configuration_only",
+      "native_argv_option": "--request-rate",
+      "native_argv_value": "inf",
+      "meaning": "Unlimited arrival rate for the explicit finite immediate request burst"
+    }
+  ],
+  "all_other_29078_numeric_leaves_finite": true,
+  "original_jsonl_bytes_unchanged": {
+    "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\sampling-pressure115-failure130-custody001\\raw\\results\\sampling-pressure115-R14-prepare121-001\\prepared\\repeat0-baseline\\native.jsonl",
+    "bytes": 1083449,
+    "sha256": "19b41944b06fea6851ce06ef85e68dba35cf241fbdbf03fd6000e0b95822bc03"
+  },
+  "original_native_argv": [
+    "--backend",
+    "sglang",
+    "--model",
+    "/models/qwen",
+    "--host",
+    "127.0.0.1",
+    "--port",
+    "30000",
+    "--dataset-name",
+    "frozen-ids",
+    "--dataset-path",
+    "/data/frozen-xm-qwen-20261127/input-16384.json",
+    "--frozen-ids-sha256",
+    "868559735e958776c93e9d9627148581c39084a694748f2015753d8e031091b5",
+    "--random-input-len",
+    "16384",
+    "--random-output-len",
+    "512",
+    "--random-range-ratio",
+    "1",
+    "--tokenize-prompt",
+    "--num-prompts",
+    "14",
+    "--max-concurrency",
+    "14",
+    "--request-rate",
+    "inf",
+    "--seed",
+    "1729",
+    "--warmup-requests",
+    "0",
+    "--flush-cache",
+    "--output-details",
+    "--output-file",
+    "/results/results/sampling-pressure115-R14-prepare121-001/prepared/repeat0-baseline/native.jsonl"
+  ],
+  "original_native11_all14_requests_replayed": true,
+  "complete_raw_SSE_outputs_replayed": 7168,
+  "actual_singleton_frames_per_request": 512,
+  "original_native_idle_membership_replayed": {
+    "status": "passed_complete_first_R_unique_RID_native_idle_membership",
+    "request_slots_R": 14,
+    "last_sequence": 579
+  },
+  "original_reference_sources": {
+    "source_marker": {
+      "source_commit": "3ca21f0089b30e13b254491f2b086f073ad11f10",
+      "source_archive_sha256": "0398ab41b5220aa08fc083a3668541483bd967638270cea31e06cd45a9368e84",
+      "provenance": "git_archive"
+    },
+    "arm": "baseline",
+    "request_slots_R": 14,
+    "original_control_manifest": {
+      "path": "/results/results/localQKV037-R14-B14-control043-001/b14-baseline/evidence/manifest.json",
+      "bytes": 3491688,
+      "sha256": "0fe9d82feb9b728b3adc2143eae65d7b131727737deda971d003e9d29a4e3b62"
+    },
+    "original_raw_round": {
+      "path": "/results/results/localQKV037-R14-B14-control043-001/b14-baseline/evidence/cpu-graph-ratio8-round0.json",
+      "bytes": 3411968,
+      "sha256": "97a0ea763948c5c1aa0be575aec466a4978b9cef68158e8b85ecee7ef02ce651"
+    },
+    "original_before_HTTP_binding": {
+      "before_HTTP": {
+        "path": "/results/results/localQKV037-R14-B14-control043-001/inputs-baseline/request-0003-beforeHTTP.json",
+        "bytes": 3073382,
+        "sha256": "575f27b0d5f715df8b8d15b4deb9e38eb0c8e60f6ea37dfc018c16145b35aaf9"
+      },
+      "native_response_ids_in_original_order": [
+        "7d60202fdc844c5dbf21a44e8cd4526c",
+        "7e2755a0300e482189ca17b55efd15ab",
+        "76efa2508e3d44a5b9a60305ba7f2744",
+        "77fcfbc46fa24934a2161abfbd1f0f8a",
+        "bdaa9f7ded024099a94fa161cc99dce0",
+        "ccf8d26c88d846e0ae9813043be159ef",
+        "16c6ac0a736747ca9ba2ce7e03ea1bed",
+        "caa6be4137b44a8ea9f08763cb037839",
+        "fbcc7dd47a32453089feb6865eb8ccf0",
+        "98e7df40974c475c9dd68ee75afeae6d",
+        "8ea16a9c99a9492988ec04f6fcc2f241",
+        "d1a81587a5354c2791a5a965278562bf",
+        "6a80495354014e3dafa3bf3acf171b78",
+        "75c254a1a316475393ffec08dad2099f"
+      ],
+      "transport_return_modified": false,
+      "binding": {
+        "path": "/results/results/localQKV037-R14-B14-control043-001/inputs-baseline/request-0003-response-binding.json",
+        "bytes": 889,
+        "sha256": "18cee8b29ebdeba80bd6e223f1cd0225b40ba1f2501ae3b407d6b650ab1a2c7a"
+      }
+    },
+    "original_native_trace": {
+      "path": "/results/results/localQKV037-R14-B14-control043-001/b14-baseline/evidence/cpu-graph-ratio8-trace/forward-tp0-pp0-dpNone-pid1180.jsonl",
+      "sha256": "3eb868f5be7f9b4d5eec594dafb273c28eaf8c8dd4fceb664406fe4dbe59b91a",
+      "bytes": 2694955
+    },
+    "original_Graph_sidecar": {
+      "path": "/results/results/localQKV037-R14-B14-control043-001/b14-baseline/evidence/cpu-graph-ratio8-trace/graphmode-forward-tp0-pp0-dpNone-pid1180.ndjson",
+      "bytes": 2172084,
+      "sha256": "21a09e609d80feabdcf3d5119fbab0f44c0f4868a46f9bd2af4e9221092a89b4"
+    },
+    "mode": "Graph",
+    "scope": "Original FI CPU-DDR resident Quest fullcohort full512 reference"
+  },
+  "per_row_numeric_diagnostics": [
+    {
+      "input_row": 0,
+      "request_id": "2f0993e10d134cdf84aa7694e4622629",
+      "output_tokens": 512,
+      "identical_prefix_tokens": 14,
+      "first_greedy_divergence_zero_based": 14,
+      "matching_positions": 29,
+      "reference_token_at_divergence": 7767,
+      "actual_token_at_divergence": 9257,
+      "reference_logprob_at_divergence_diagnostic_only": -0.6937755942344666,
+      "actual_logprob_at_divergence_diagnostic_only": -0.42948248982429504,
+      "max_same_token_prefix_logprob_abs_error": 0.05696690082550049,
+      "first_same_prefix_logprob_error_gt002_zero_based": 4,
+      "original_native11_and_full512_SSE_clock_replay": "passed_CPU_only",
+      "strict_all_single_token_TBT_frames_replayed": true,
+      "positive_frames": 512,
+      "multi_token_frames": 0
+    },
+    {
+      "input_row": 1,
+      "request_id": "11d532bdfae34ae784bfff07030ef8f0",
+      "output_tokens": 512,
+      "identical_prefix_tokens": 14,
+      "first_greedy_divergence_zero_based": 14,
+      "matching_positions": 41,
+      "reference_token_at_divergence": 3118,
+      "actual_token_at_divergence": 13,
+      "reference_logprob_at_divergence_diagnostic_only": -0.8106652498245239,
+      "actual_logprob_at_divergence_diagnostic_only": -0.8966622352600098,
+      "max_same_token_prefix_logprob_abs_error": 0.0413249135017395,
+      "first_same_prefix_logprob_error_gt002_zero_based": 4,
+      "original_native11_and_full512_SSE_clock_replay": "passed_CPU_only",
+      "strict_all_single_token_TBT_frames_replayed": true,
+      "positive_frames": 512,
+      "multi_token_frames": 0
+    },
+    {
+      "input_row": 2,
+      "request_id": "68961ab3c02b40a690ececc5deb5d9bd",
+      "output_tokens": 512,
+      "identical_prefix_tokens": 41,
+      "first_greedy_divergence_zero_based": 41,
+      "matching_positions": 43,
+      "reference_token_at_divergence": 6871,
+      "actual_token_at_divergence": 279,
+      "reference_logprob_at_divergence_diagnostic_only": -0.6632423400878906,
+      "actual_logprob_at_divergence_diagnostic_only": -0.7256974577903748,
+      "max_same_token_prefix_logprob_abs_error": 0.12134724855422974,
+      "first_same_prefix_logprob_error_gt002_zero_based": 4,
+      "original_native11_and_full512_SSE_clock_replay": "passed_CPU_only",
+      "strict_all_single_token_TBT_frames_replayed": true,
+      "positive_frames": 512,
+      "multi_token_frames": 0
+    },
+    {
+      "input_row": 3,
+      "request_id": "a9d78b32acc0471488e672fd52b6edb3",
+      "output_tokens": 512,
+      "identical_prefix_tokens": 206,
+      "first_greedy_divergence_zero_based": 206,
+      "matching_positions": 302,
+      "reference_token_at_divergence": 594,
+      "actual_token_at_divergence": 572,
+      "reference_logprob_at_divergence_diagnostic_only": -0.9605140089988708,
+      "actual_logprob_at_divergence_diagnostic_only": -1.0256638526916504,
+      "max_same_token_prefix_logprob_abs_error": 0.16265106201171875,
+      "first_same_prefix_logprob_error_gt002_zero_based": 3,
+      "original_native11_and_full512_SSE_clock_replay": "passed_CPU_only",
+      "strict_all_single_token_TBT_frames_replayed": true,
+      "positive_frames": 512,
+      "multi_token_frames": 0
+    },
+    {
+      "input_row": 4,
+      "request_id": "a6a628f31e5e4adfbb5872a85cbc05dd",
+      "output_tokens": 512,
+      "identical_prefix_tokens": 97,
+      "first_greedy_divergence_zero_based": 97,
+      "matching_positions": 139,
+      "reference_token_at_divergence": 320,
+      "actual_token_at_divergence": 279,
+      "reference_logprob_at_divergence_diagnostic_only": -0.8312438726425171,
+      "actual_logprob_at_divergence_diagnostic_only": -1.0215730667114258,
+      "max_same_token_prefix_logprob_abs_error": 0.10457926988601685,
+      "first_same_prefix_logprob_error_gt002_zero_based": 13,
+      "original_native11_and_full512_SSE_clock_replay": "passed_CPU_only",
+      "strict_all_single_token_TBT_frames_replayed": true,
+      "positive_frames": 512,
+      "multi_token_frames": 0
+    },
+    {
+      "input_row": 5,
+      "request_id": "80d7923a50d545faa91ae4f0db574c31",
+      "output_tokens": 512,
+      "identical_prefix_tokens": 71,
+      "first_greedy_divergence_zero_based": 71,
+      "matching_positions": 76,
+      "reference_token_at_divergence": 15122,
+      "actual_token_at_divergence": 822,
+      "reference_logprob_at_divergence_diagnostic_only": -1.223288655281067,
+      "actual_logprob_at_divergence_diagnostic_only": -1.2959038019180298,
+      "max_same_token_prefix_logprob_abs_error": 0.12094807624816895,
+      "first_same_prefix_logprob_error_gt002_zero_based": 5,
+      "original_native11_and_full512_SSE_clock_replay": "passed_CPU_only",
+      "strict_all_single_token_TBT_frames_replayed": true,
+      "positive_frames": 512,
+      "multi_token_frames": 0
+    },
+    {
+      "input_row": 6,
+      "request_id": "794ccfc106c34e50a885e30ef34b51cc",
+      "output_tokens": 512,
+      "identical_prefix_tokens": 27,
+      "first_greedy_divergence_zero_based": 27,
+      "matching_positions": 33,
+      "reference_token_at_divergence": 5338,
+      "actual_token_at_divergence": 785,
+      "reference_logprob_at_divergence_diagnostic_only": -0.928217887878418,
+      "actual_logprob_at_divergence_diagnostic_only": -1.0680086612701416,
+      "max_same_token_prefix_logprob_abs_error": 0.08837506175041199,
+      "first_same_prefix_logprob_error_gt002_zero_based": 2,
+      "original_native11_and_full512_SSE_clock_replay": "passed_CPU_only",
+      "strict_all_single_token_TBT_frames_replayed": true,
+      "positive_frames": 512,
+      "multi_token_frames": 0
+    },
+    {
+      "input_row": 7,
+      "request_id": "1369cbecbc264ebdb6f4bf0c7bfe14c5",
+      "output_tokens": 512,
+      "identical_prefix_tokens": 24,
+      "first_greedy_divergence_zero_based": 24,
+      "matching_positions": 36,
+      "reference_token_at_divergence": 2197,
+      "actual_token_at_divergence": 2661,
+      "reference_logprob_at_divergence_diagnostic_only": -1.0836665630340576,
+      "actual_logprob_at_divergence_diagnostic_only": -0.9980129599571228,
+      "max_same_token_prefix_logprob_abs_error": 0.06465452909469604,
+      "first_same_prefix_logprob_error_gt002_zero_based": 3,
+      "original_native11_and_full512_SSE_clock_replay": "passed_CPU_only",
+      "strict_all_single_token_TBT_frames_replayed": true,
+      "positive_frames": 512,
+      "multi_token_frames": 0
+    },
+    {
+      "input_row": 8,
+      "request_id": "a7e0a322fda94b49a436bfa7a35defeb",
+      "output_tokens": 512,
+      "identical_prefix_tokens": 45,
+      "first_greedy_divergence_zero_based": 45,
+      "matching_positions": 91,
+      "reference_token_at_divergence": 264,
+      "actual_token_at_divergence": 279,
+      "reference_logprob_at_divergence_diagnostic_only": -0.6104066371917725,
+      "actual_logprob_at_divergence_diagnostic_only": -0.6083301305770874,
+      "max_same_token_prefix_logprob_abs_error": 0.10624045133590698,
+      "first_same_prefix_logprob_error_gt002_zero_based": 2,
+      "original_native11_and_full512_SSE_clock_replay": "passed_CPU_only",
+      "strict_all_single_token_TBT_frames_replayed": true,
+      "positive_frames": 512,
+      "multi_token_frames": 0
+    },
+    {
+      "input_row": 9,
+      "request_id": "7de0506d0d4c47c8a687fa0b8f11a123",
+      "output_tokens": 512,
+      "identical_prefix_tokens": 140,
+      "first_greedy_divergence_zero_based": 140,
+      "matching_positions": 214,
+      "reference_token_at_divergence": 1052,
+      "actual_token_at_divergence": 358,
+      "reference_logprob_at_divergence_diagnostic_only": -0.6617389917373657,
+      "actual_logprob_at_divergence_diagnostic_only": -0.7888236045837402,
+      "max_same_token_prefix_logprob_abs_error": 0.18304434418678284,
+      "first_same_prefix_logprob_error_gt002_zero_based": 3,
+      "original_native11_and_full512_SSE_clock_replay": "passed_CPU_only",
+      "strict_all_single_token_TBT_frames_replayed": true,
+      "positive_frames": 512,
+      "multi_token_frames": 0
+    },
+    {
+      "input_row": 10,
+      "request_id": "fc5ea16f97e44300bfcea6e92977bae8",
+      "output_tokens": 512,
+      "identical_prefix_tokens": 52,
+      "first_greedy_divergence_zero_based": 52,
+      "matching_positions": 69,
+      "reference_token_at_divergence": 5139,
+      "actual_token_at_divergence": 330,
+      "reference_logprob_at_divergence_diagnostic_only": -0.7666325569152832,
+      "actual_logprob_at_divergence_diagnostic_only": -0.8643032312393188,
+      "max_same_token_prefix_logprob_abs_error": 0.12811851501464844,
+      "first_same_prefix_logprob_error_gt002_zero_based": 3,
+      "original_native11_and_full512_SSE_clock_replay": "passed_CPU_only",
+      "strict_all_single_token_TBT_frames_replayed": true,
+      "positive_frames": 512,
+      "multi_token_frames": 0
+    },
+    {
+      "input_row": 11,
+      "request_id": "b4b45f83d9914f7689e9f7865b42dd74",
+      "output_tokens": 512,
+      "identical_prefix_tokens": 512,
+      "first_greedy_divergence_zero_based": null,
+      "matching_positions": 512,
+      "reference_token_at_divergence": null,
+      "actual_token_at_divergence": null,
+      "reference_logprob_at_divergence_diagnostic_only": null,
+      "actual_logprob_at_divergence_diagnostic_only": null,
+      "max_same_token_prefix_logprob_abs_error": 0.005691081285476685,
+      "first_same_prefix_logprob_error_gt002_zero_based": null,
+      "original_native11_and_full512_SSE_clock_replay": "passed_CPU_only",
+      "strict_all_single_token_TBT_frames_replayed": true,
+      "positive_frames": 512,
+      "multi_token_frames": 0
+    },
+    {
+      "input_row": 12,
+      "request_id": "6505a3a4552742ddaeeb94b91e010440",
+      "output_tokens": 512,
+      "identical_prefix_tokens": 512,
+      "first_greedy_divergence_zero_based": null,
+      "matching_positions": 512,
+      "reference_token_at_divergence": null,
+      "actual_token_at_divergence": null,
+      "reference_logprob_at_divergence_diagnostic_only": null,
+      "actual_logprob_at_divergence_diagnostic_only": null,
+      "max_same_token_prefix_logprob_abs_error": 0.0003284991253167391,
+      "first_same_prefix_logprob_error_gt002_zero_based": null,
+      "original_native11_and_full512_SSE_clock_replay": "passed_CPU_only",
+      "strict_all_single_token_TBT_frames_replayed": true,
+      "positive_frames": 512,
+      "multi_token_frames": 0
+    },
+    {
+      "input_row": 13,
+      "request_id": "ec5b02b472f340f98ebfd68744e68973",
+      "output_tokens": 512,
+      "identical_prefix_tokens": 512,
+      "first_greedy_divergence_zero_based": null,
+      "matching_positions": 512,
+      "reference_token_at_divergence": null,
+      "actual_token_at_divergence": null,
+      "reference_logprob_at_divergence_diagnostic_only": null,
+      "actual_logprob_at_divergence_diagnostic_only": null,
+      "max_same_token_prefix_logprob_abs_error": 0.02124003693461418,
+      "first_same_prefix_logprob_error_gt002_zero_based": 508,
+      "original_native11_and_full512_SSE_clock_replay": "passed_CPU_only",
+      "strict_all_single_token_TBT_frames_replayed": true,
+      "positive_frames": 512,
+      "multi_token_frames": 0
+    }
+  ],
+  "original_reference_failure": "Greedy token IDs differ at input row0",
+  "exact_ID_rows": [
+    11,
+    12,
+    13
+  ],
+  "full_ID_and_LP002_passing_rows_diagnostic_only": [
+    11,
+    12
+  ],
+  "causal_conclusion": "Unresolved. Original control cap98304/cohort ON/fixedB14 differs from pressure cap79104/cohort OFF/dynamic admission. Input/order and native11/SSE match; this does not distinguish batch numeric effects from NoPD staging/backup/summary admission bugs.",
+  "next_minimal_control": {
+    "relative_to_original126_only_server_factor_changed": "hisparse_cohort_barrier false to true",
+    "preserve": {
+      "cap": 79104,
+      "registered_cache_budget_bytes": 8589934592,
+      "client_requests": 14,
+      "input_tokens": 16384,
+      "output_tokens": 512,
+      "sampling_seed": 1729,
+      "NoPD": true,
+      "independent_native_streams": true
+    },
+    "required_measured_decode": "511 actual forwards with B14, same 14 RIDs/order and identical per-RID ordinal; all prompt prefill/staging complete before decode; actual Graph evidence required",
+    "numerical_gates_unchanged": "All7168 greedy IDs exact and logprob absolute error <=0.02 against the independently source-bound original reference",
+    "interpretation_if_match": "Cap79104 is sufficient for this matched-cohort case; isolate discrepancy to admission/interleaving protocol family. No direct attribution to batch, fusion or summary bugs.",
+    "interpretation_if_fail": "Continue baseline cap/cache/transport/control diagnosis; do not accept performance or change numeric threshold",
+    "GPU_authorization": "Required separately after CPU preparation and independent exact-entry review"
+  },
+  "new_helpers": {
+    "pressure_native_output_binding134.py": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\pressure_native_output_binding134.py",
+      "bytes": 14487,
+      "sha256": "1b462f36fcdc385623c446a7696ecd287f2dd51ac25838d6b4c1c4c483e86202"
+    },
+    "pressure_stream_sampling135.py": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\pressure_stream_sampling135.py",
+      "bytes": 35538,
+      "sha256": "792501a87f0bd7b80981183b93a7a2a7a2ae1f69414e8417e8ccd34918b700ca"
+    },
+    "pressure_native_sampling_entry136.py": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\pressure_native_sampling_entry136.py",
+      "bytes": 12926,
+      "sha256": "6046d350a292e1dac3f1461ebe702bcd8bb1c6daa1b9f2c1428b13bd9aadcc59"
+    },
+    "test_pressure_native_metadata134.py": {
+      "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\test_pressure_native_metadata134.py",
+      "bytes": 11615,
+      "sha256": "7b88e1f3d696b4e34d875ffc0b1271d2df416e297936d996f7b6216e31d6a602"
+    }
+  },
+  "independent_diagnostic_helper": {
+    "path": "D:\\skyler\\mpu-h800-validation\\2026-11-27-xm-sparse-qwen-001\\helpers\\native_metadata134_failed126_diagnostic137.py",
+    "bytes": 10512,
+    "sha256": "8348a61d94b1c174908dbdf3b9e0e7e58074dcbdcab72de4b158f3e4eb2a18f6"
+  },
+  "new_CPU_replay": true,
+  "new_GPU_execution": false,
+  "new_model_execution": false,
+  "original126_status": "failed",
+  "accepted_pressure_points": 0,
+  "formal_capacity_result": false,
+  "formal_performance_result": false,
+  "scope": "New CPU-only conditional raw replay and diagnostic plan; every original failure, raw byte and strict numerical gate remains unchanged. No formalpressure/model/GPU/capacity/performance acceptance."
+}

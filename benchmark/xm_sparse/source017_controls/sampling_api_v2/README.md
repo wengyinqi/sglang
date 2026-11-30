@@ -24,12 +24,15 @@ no GPU or network, read-only source/config fixtures and a 4 GiB limit. These
 checks prove request API compatibility, not generated-output correctness,
 request capacity, throughput or an MPU data path.
 
-The entry now requires `--xm-source-root` and `--xm-model-config`, and saves
-an actual source/config API probe before collecting requests. The fresh
-115/116 pressure orchestration and independent 113/114 acceptance interface
-must be used for the next experiment; the old 073/097 attempt is not a retry
-entry. A complete GPU run still has to pass the original full-output,
-Graph, numerical, budget, NUMA and process-ownership gates.
+The entry requires `--xm-source-root` and `--xm-model-config`, and saves an
+actual source/config API probe before collecting requests. Its subsequent
+115/116 pressure execution126 generated full streams but stopped when the
+historical reader rejected `request_rate=Infinity`. Independent raw replay
+also found a mismatch against the old fixed-B14 reference. The 115 plan and
+113/114 acceptance interface remain historical artifacts, not a retry entry.
+The next diagnostic uses a separately frozen metadata reader and a same-cap
+cohort control. Full-output, Graph, numerical, budget, NUMA and ownership
+evidence must retain its declared scope; CPU compatibility is not GPU proof.
 
 The copied code and CPU receipts are preserved byte for byte in
 `frozen-delivery.json`. CPU tests also need external frozen fixtures; they
