@@ -396,12 +396,29 @@ it did not accept a capacity point.
 
 The new external physical-cap path keeps source017 and every original budget
 and numerical gate. Candidate physical KV limits are 79,104 slots for baseline,
-83,136 for fused and 86,720 for combined. These are predictions until fresh
-three-arm initialization/health allocations pass actual-cap and complete idle
-memory checks. Allocation-only runs contain no benchmark workload and cannot
-establish request capacity or throughput. The new raw reviewer also handles
+83,136 for fused and 86,720 for combined. Independent review099 accepted
+fresh three-arm initialization/health allocations at exactly those limits.
+Their actual cache-plus-backend totals were 8,587,857,674, 8,586,014,918 and
+8,589,058,298 bytes; the respective headrooms were 2,076,918, 3,919,674 and
+876,294 bytes. All nine idle snapshots matched the predictions and passed
+the unchanged budgets, actual Graph, NUMA and owned teardown checks.
+Allocation-only runs contain no benchmark workload and cannot establish
+request capacity or throughput. The new raw reviewer also handles
 the original compact ownership probe separately from its full group member;
 the historical 042 v2 reviewer cannot accept that actual schema unchanged.
+
+The first physical-cap pressure launch (external owner108) passed baseline
+initialization at that same 8 GiB ledger, then failed all fourteen formal
+requests. The frozen numeric034 wrapper sent `sampling_params.seed`, but the
+actual source017 `SamplingParams` constructor accepts `sampling_seed`.
+The incomplete SSE responses caused a later empty-metrics error in the
+native benchmark. The original queue stopped, leaving eight points unstarted;
+there is no accepted full-output numerical, capacity or performance result.
+The failed raw logs, Docker events/inspect, source and dependency identities
+are preserved in a separate package. A new isolated client adapter is being
+prepared to use `sampling_seed=1729`, with the actual source constructor and
+frozen model configuration checked before collection. The original 034 and
+073 tools and failed evidence remain unchanged.
 
 Kernel snapshots, native instructions and synthetic batch tests do not prove
 full greedy generation at other declared contexts/batches.
