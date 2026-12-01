@@ -1,15 +1,15 @@
-"""GPU-produced Quest page descriptors with independent CPU batch publication.
+"""GPU native COPY/WAIT command buffers and CPU GPFIFO/doorbell publication.
 
-The fixed ring and stage addresses are created before capture. A native CPU
-thread publishes bounded CUDA 13 ``cuMemcpyBatchAsync`` segments. Optional
-copy-stream memory waits acquire a GPU stage semaphore before each segment.
-Captured completion dependencies use stream memory-operation graph nodes.
+Ring and stage addresses are fixed before capture. The Hopper RM publisher
+shares CUDA's address space; model completion uses graph memory-operation
+nodes. The earlier CUDA 13 segmented API mode is retained as a control.
 """
 
 from __future__ import annotations
 
 import ctypes
 import hashlib
+import json
 import os
 from pathlib import Path
 import shutil
@@ -19,6 +19,10 @@ import sys
 import torch
 
 from sglang.jit_kernel.utils import cache_once
+
+# A failed native close cannot prove DMA has stopped. Keep pinned buffers and
+# tensor owners reachable until process teardown rather than recycling them.
+_quarantined_engines = []
 
 
 @cache_once
@@ -30,12 +34,14 @@ def native_module(device_index: int):
         raise RuntimeError("Set SGLANG_XM_NVCC to the CUDA 13 compiler")
     source = Path(__file__).parent / "csrc" / "xm_bounds_batch.cu"
     segment_header = source.with_name("xm_bounds_segments.h")
+    command_header = source.with_name("xm_dma_commands.h")
     capability = torch.cuda.get_device_capability(device_index)
     version = subprocess.run(
         [compiler, "--version"], check=True, capture_output=True, text=True
     ).stdout
     identity = hashlib.sha256(
-        source.read_bytes() + segment_header.read_bytes() + version.encode() + str(capability).encode()
+        source.read_bytes() + segment_header.read_bytes() + command_header.read_bytes()
+        + version.encode() + str(capability).encode()
     ).hexdigest()[:20]
     cache = Path(os.environ.get("SGLANG_XM_NATIVE_CACHE", "~/.cache/sglang/xm-native")).expanduser()
     cache.mkdir(parents=True, exist_ok=True)
@@ -47,7 +53,7 @@ def native_module(device_index: int):
         command = [
             compiler, str(source), "-o", str(temporary), "-shared", "-std=c++17",
             "-O3", "-lineinfo", "--cudart=shared", "-Xcompiler", "-fPIC,-pthread",
-            f"-L{cuda_root / 'lib' / 'stubs'}", "-lcuda",
+            f"-L{cuda_root / 'lib' / 'stubs'}", "-lcuda", "-ldl",
             f"-gencode=arch=compute_{architecture},code=sm_{architecture}",
         ]
         result = subprocess.run(command, capture_output=True, text=True)
@@ -58,6 +64,8 @@ def native_module(device_index: int):
     u64, integer = ctypes.c_uint64, ctypes.c_int
     module.xm_batch_last_error.argtypes = []
     module.xm_batch_last_error.restype = ctypes.c_char_p
+    module.xm_batch_provider_metadata.argtypes = [u64]
+    module.xm_batch_provider_metadata.restype = ctypes.c_char_p
     declarations = {
         "xm_batch_mapped_pointer": [u64, integer, ctypes.POINTER(u64)],
         "xm_batch_create": [u64] * 3 + [integer] * 5 + [u64] * 10 + [integer, ctypes.POINTER(u64)],
@@ -71,12 +79,16 @@ def native_module(device_index: int):
         "xm_batch_publish_wait": [u64, u64],
         "xm_batch_statistics": [u64, ctypes.POINTER(u64), integer],
         "xm_batch_destroy": [u64],
+        "xm_batch_enable_gpu_commands": [u64],
+        "xm_batch_command_metadata": [u64, ctypes.POINTER(u64)],
+        "xm_batch_command_snapshot": [u64, integer, ctypes.POINTER(u64), ctypes.POINTER(ctypes.c_uint32), u64],
     }
     for name, arguments in declarations.items():
         function = getattr(module, name)
         function.argtypes, function.restype = arguments, integer
     module._xm_source_sha256 = hashlib.sha256(source.read_bytes()).hexdigest()
     module._xm_segment_header_sha256 = hashlib.sha256(segment_header.read_bytes()).hexdigest()
+    module._xm_command_header_sha256 = hashlib.sha256(command_header.read_bytes()).hexdigest()
     module._xm_library_path = str(library)
     return module
 
@@ -99,11 +111,16 @@ def mapped_host_pointer(backing: torch.Tensor, device_index: int) -> int:
 class HostBatchCopyEngine:
     """Two reusable HBM stages, GPU page coverage, and a fixed descriptor ring."""
 
-    def __init__(self, tier, *, queue_depth: int = 8, protect: bool = False, segment_bytes: int = 1 << 20):
+    def __init__(self, tier, *, queue_depth: int = 8, protect: bool = False,
+                 segment_bytes: int = 1 << 20, command_producer: str = "cpu_ranges"):
         if not 2 <= queue_depth <= 1024:
             raise ValueError("Quest batch queue depth must be between 2 and 1024")
         if type(protect) is not bool or type(segment_bytes) is not int or not 0 < segment_bytes <= (1 << 63) - 1:
             raise ValueError("Quest priority must be boolean and segment bytes a positive int64")
+        if command_producer not in ("cpu_ranges", "gpu_commands"):
+            raise ValueError("Quest command producer must be cpu_ranges or gpu_commands")
+        if command_producer == "gpu_commands" and segment_bytes > 0x7fffffff:
+            raise ValueError("Hopper CE segment bytes must fit a signed 32-bit line length")
         if tier.stage_bounds.shape[0] != 2 or not tier.stage_bounds.is_contiguous():
             raise ValueError("Quest CPU batch transport requires exactly two contiguous stages")
         if (
@@ -121,6 +138,7 @@ class HostBatchCopyEngine:
         self.queue_depth = queue_depth
         self.priority_enabled = protect
         self.segment_bytes = segment_bytes
+        self.command_producer = command_producer
         shape = tier.backing_bounds.shape
         if len(shape) != 6 or shape[0] != tier.layers or shape[-1] != 2:
             raise ValueError("Quest backing layout must be [L,R,P,H,D,2]")
@@ -157,6 +175,46 @@ class HostBatchCopyEngine:
             ctypes.byref(handle),
         )
         self.handle = handle.value
+        try:
+            if command_producer == "gpu_commands":
+                checked(self.module, "xm_batch_enable_gpu_commands", self.handle)
+        except Exception:
+            self.close()
+            raise
+        metadata = self._command_metadata()
+        self.command_capacity_dwords = metadata[1]
+        self.command_slot_stride_bytes = metadata[2]
+        self.allocation_metadata = {
+            "mapped_queue_bytes": queue_depth * self.command_slot_stride_bytes + 64,
+            "command_capacity_dwords": self.command_capacity_dwords,
+            "command_slot_stride_bytes": self.command_slot_stride_bytes,
+            "allocated_prefetch_command_host_bytes": (
+                queue_depth * self.command_capacity_dwords * 4 if command_producer == "gpu_commands" else 0
+            ),
+            "allocated_prefetch_rm_hbm_bytes": metadata[9],
+            "allocated_prefetch_rm_host_bytes": metadata[10],
+            "prefetch_rm_mmio_mapping_bytes": metadata[11],
+        }
+        provider = self.module.xm_batch_provider_metadata(self.handle)
+        if provider is None:
+            self.close()
+            raise RuntimeError("Native publication provider metadata unavailable")
+        self.provider_metadata = json.loads(provider)
+
+    def _command_metadata(self):
+        values = (ctypes.c_uint64 * 14)()
+        checked(self.module, "xm_batch_command_metadata", self.handle, values)
+        return list(values)
+
+    def command_snapshot(self, slot):
+        """Inspect a published/drained slot while the caller holds producers."""
+        metadata = (ctypes.c_uint64 * 12)()
+        words = (ctypes.c_uint32 * self.command_capacity_dwords)()
+        checked(self.module, "xm_batch_command_snapshot", self.handle, slot, metadata,
+                words, self.command_capacity_dwords)
+        names = ("state", "ranges", "stage", "future", "key", "bytes", "dwords",
+                 "copies", "checkpoints", "segments", "max_segment_bytes", "completed")
+        return {**dict(zip(names, metadata)), "words": list(words[:metadata[6]])}
 
     def _stream(self, stream=None):
         if stream is None:
@@ -236,6 +294,23 @@ class HostBatchCopyEngine:
             priority_enabled=self.priority_enabled, segment_bytes=self.segment_bytes,
             gpu_counters_synchronized=bool(synchronize),
         )
+        command = self._command_metadata()
+        result.update(self.allocation_metadata)
+        result["command_producer"] = self.command_producer
+        result["native_command_header_sha256"] = self.module._xm_command_header_sha256
+        result.update(zip(("cpu_publication_batches", "doorbell_writes", "gpu_generated_copy_commands",
+                           "gpu_generated_checkpoint_commands", "gpu_generated_command_dwords"), command[4:9]))
+        result["cpu_publication_batches"] = command[12]
+        result["doorbell_writes"] = command[13]
+        provider = self.module.xm_batch_provider_metadata(self.handle)
+        if provider is None:
+            raise RuntimeError("Native publication provider metadata unavailable")
+        result["publication_provider"] = json.loads(provider)
+        if self.command_producer == "gpu_commands":
+            result.update(transport="gpu_native_commands_cpu_doorbell", batch_api="hopper_rm_gpfifo",
+                          publication_backend="hopper_rm_gpfifo", doorbell_backend="hopper_usermode_mmio")
+        else:
+            result.update(publication_backend="cuda_driver_segment_api", doorbell_backend="cuda_driver_internal")
         if synchronize:
             names = (
                 "gpu_batches", "gpu_descriptors", "requested_bytes",
@@ -249,5 +324,11 @@ class HostBatchCopyEngine:
 
     def close(self):
         if self.handle:
-            handle, self.handle = self.handle, 0
-            checked(self.module, "xm_batch_destroy", handle)
+            try:
+                checked(self.module, "xm_batch_destroy", self.handle)
+            except Exception:
+                if not any(owner is self for owner in _quarantined_engines):
+                    _quarantined_engines.append(self)
+                raise
+            self.handle = 0
+            _quarantined_engines[:] = [owner for owner in _quarantined_engines if owner is not self]

@@ -327,6 +327,27 @@ def memory_snapshot(capacity):
     # The plan is already included in the cache ledger. The backend inventory
     # has separate local allocation-group IDs, so never add its plan twice.
     workspace.pop("fused_plan_bytes", None)
+    external_bytes = ledger.get("named_external_compute_bytes", 0)
+    torch_bytes = ledger.get("named_torch_compute_bytes")
+    if torch_bytes is None:
+        require(
+            external_bytes == 0
+            and capacity.get("allocated_prefetch_rm_hbm_bytes", 0) == 0
+            and not any(
+                entry.get("allocation_kind") == "external_native"
+                for entry in ledger["named_compute_shapes"].values()
+            ),
+            "Missing Torch-only byte count for external HBM allocations",
+        )
+        torch_bytes = ledger["named_compute_bytes"]
+    require(
+        type(torch_bytes) is int
+        and type(external_bytes) is int
+        and min(torch_bytes, external_bytes) >= 0
+        and torch_bytes + external_bytes == ledger["named_compute_bytes"],
+        "Torch and external HBM bytes disagree with the named allocation total",
+    )
+    backend_bytes = sum(workspace.values())
     return {
         "allocation_accounting_schema": "xm_qwen_named_allocations_v2",
         "cache_named_gpu_bytes": ledger["named_compute_bytes"],
@@ -349,10 +370,13 @@ def memory_snapshot(capacity):
             "allocated_backing_quest_summary_bytes", 0
         ),
         "allocator": capacity.get("xm_allocator_snapshot"),
-        "torch_named_total_including_observed_backend_bytes": ledger[
+        "torch_named_total_including_observed_backend_bytes": torch_bytes
+        + backend_bytes,
+        "external_named_hbm_bytes": external_bytes,
+        "total_named_hbm_including_observed_backend_bytes": ledger[
             "named_compute_bytes"
         ]
-        + sum(workspace.values()),
+        + backend_bytes,
         "unobserved": [
             "model weights",
             "activations",

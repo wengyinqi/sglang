@@ -89,7 +89,7 @@ def test_each_stage_holds_ce_until_gpu_resume(operation):
         assert counters["submitted_batches"] == counters["gpu_batches"] == counters["completed_batches"] == 1
         assert counters["host_batch_api_calls"] == counters["submitted_segments"] == counters["completed_segments"]
         assert counters["requested_bytes"] == counters["submitted_bytes"] == counters["completed_bytes"]
-        assert counters["max_submitted_segment_bytes"] <= 4096
+        assert tier.statistics()["max_submitted_segment_bytes"] <= 4096
         assert counters[operation + "_pauses"] == counters[operation + "_resumes"] == 1
         assert counters["errors"] == counters["gpu_errors"] == 0
     finally:
@@ -186,7 +186,7 @@ def test_unprotected_control_uses_identical_segment_budget_without_ce_waits():
         counters = tier.statistics()["counters"]
         assert counters["host_batch_api_calls"] == counters["submitted_segments"] > 1
         assert counters["checkpoint_commands"] == 0
-        assert counters["max_submitted_segment_bytes"] <= 4096
+        assert tier.statistics()["max_submitted_segment_bytes"] <= 4096
         assert counters["submitted_batches"] == counters["completed_batches"] == 1
         assert tier.priority_gate.eq(0).all().item()
     finally:

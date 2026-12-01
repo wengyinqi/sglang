@@ -26,6 +26,7 @@ class QuestBoundsBatchTier:
         protect: bool = False,
         queue_depth: int = 8,
         segment_bytes: int = 1 << 20,
+        command_producer: str = "cpu_ranges",
     ):
         if prefetch_mode not in ("on_demand", "lookahead"):
             raise ValueError("Quest batch offload needs on_demand or lookahead")
@@ -33,8 +34,14 @@ class QuestBoundsBatchTier:
             raise ValueError("Quest batch protection must be a boolean")
         if type(segment_bytes) is not int or not 0 < segment_bytes <= (1 << 63) - 1:
             raise ValueError("Quest batch segment bytes must be a positive integer")
+        if command_producer not in ("cpu_ranges", "gpu_commands"):
+            raise ValueError(
+                "Quest command producer must be cpu_ranges or gpu_commands"
+            )
         if len(shape) != 6 or shape[-1] != 2 or min(shape) <= 0:
             raise ValueError("Quest bounds shape must be positive [L,R,P,H,D,2]")
+        if command_producer == "gpu_commands" and segment_bytes > 0x7FFFFFFF:
+            raise ValueError("gpu_commands segment bytes must fit a positive int32")
         self.device = torch.device(device)
         if (
             self.device.type != "cuda"
@@ -52,6 +59,7 @@ class QuestBoundsBatchTier:
         self.prefetch_mode = prefetch_mode
         self.protect = protect
         self.segment_bytes = segment_bytes
+        self.command_producer = command_producer
         self.closed = False
         self.backing_bounds = torch.empty(
             shape,
@@ -77,10 +85,12 @@ class QuestBoundsBatchTier:
                 queue_depth=queue_depth,
                 protect=protect,
                 segment_bytes=segment_bytes,
+                command_producer=command_producer,
             )
             self.priority_gate = self.engine.gate
             # Expose nested native tensor owners to the persistent-memory ledger.
             self.transfer_tensor_owners = self.engine.tensor_owners
+            self.transfer_allocation_metadata = dict(self.engine.allocation_metadata)
             torch.cuda.current_stream(self.device).synchronize()
         from sglang.srt.mem_cache.sparsity.prefetch_priority import (
             register_prefetch_controller,
@@ -179,14 +189,24 @@ class QuestBoundsBatchTier:
                 "mapped_queue_bytes",
                 "reserved",
                 "segment_bytes",
+                "max_submitted_segment_bytes",
             )
+            and name not in self.transfer_allocation_metadata
         }
         result.update(
-            mechanism="gpu_descriptors_cpu_batched_cuda_memcpy",
+            mechanism=(
+                "gpu_commands_cpu_batch_publication"
+                if self.command_producer == "gpu_commands"
+                else "gpu_descriptors_cpu_batched_cuda_memcpy"
+            ),
             priority_mechanism=(
-                "ce_segment_stream_memory_gate"
-                if self.protect
-                else "independent_copy_stream"
+                "ce_gpu_command_semaphore_gate"
+                if self.protect and self.command_producer == "gpu_commands"
+                else (
+                    "ce_segment_stream_memory_gate"
+                    if self.protect
+                    else "independent_copy_stream"
+                )
             ),
             priority_operations=(
                 ["attention", "dispatch", "combine"] if self.protect else []
@@ -201,9 +221,18 @@ class QuestBoundsBatchTier:
                 "combine_depth",
             ],
             segment_bytes=self.segment_bytes,
+            command_producer=self.command_producer,
             logical_batch_counter="submitted_batches",
-            physical_submission_counter="host_batch_api_calls",
-            segmentation="CPU splits GPU-produced ranges by total byte budget",
+            physical_submission_counter=(
+                "cpu_publication_batches"
+                if self.command_producer == "gpu_commands"
+                else "host_batch_api_calls"
+            ),
+            segmentation=(
+                "GPU emits byte-bounded copy and semaphore commands"
+                if self.command_producer == "gpu_commands"
+                else "CPU splits GPU-produced ranges by total byte budget"
+            ),
             prefetch_mode=self.prefetch_mode,
             cross_step_prefetch=self.prefetch_mode == "lookahead",
             summary_kind="quest_bf16_min_max",

@@ -80,6 +80,7 @@ class QuestAlgorithm:
         xm_prefetch_protect: bool = False,
         xm_transfer_backend: str = "device_graph",
         xm_prefetch_segment_bytes: int = 1 << 20,
+        xm_prefetch_command_producer: str = "cpu_ranges",
     ):
         if page_size <= 0:
             raise ValueError(f"quest page_size must be > 0, got {page_size}")
@@ -110,16 +111,31 @@ class QuestAlgorithm:
             raise ValueError("Quest transfer backend must be device_graph or cpu_batch")
         if xm_transfer_backend == "cpu_batch" and not xm_bounds_offload:
             raise ValueError("cpu_batch requires Quest summary offload")
+        if xm_prefetch_command_producer not in ("cpu_ranges", "gpu_commands"):
+            raise ValueError(
+                "Quest command producer must be cpu_ranges or gpu_commands"
+            )
+        if (
+            xm_prefetch_command_producer == "gpu_commands"
+            and xm_transfer_backend != "cpu_batch"
+        ):
+            raise ValueError("gpu_commands requires cpu_batch transfer")
         if (
             type(xm_prefetch_segment_bytes) is not int
             or not 0 < xm_prefetch_segment_bytes <= (1 << 63) - 1
         ):
             raise ValueError("Quest prefetch segment bytes must be a positive integer")
+        if (
+            xm_prefetch_command_producer == "gpu_commands"
+            and xm_prefetch_segment_bytes > 0x7FFFFFFF
+        ):
+            raise ValueError("gpu_commands segment bytes must fit a positive int32")
         self.xm_bounds_offload = xm_bounds_offload
         self.xm_prefetch_mode = xm_prefetch_mode
         self.xm_prefetch_protect = xm_prefetch_protect
         self.xm_transfer_backend = xm_transfer_backend
         self.xm_prefetch_segment_bytes = xm_prefetch_segment_bytes
+        self.xm_prefetch_command_producer = xm_prefetch_command_producer
         self.bounds_tier = None
         self._summary_req_indices = None
         self._summary_active_count = None
@@ -207,6 +223,7 @@ class QuestAlgorithm:
             )
             if self.xm_transfer_backend == "cpu_batch":
                 tier_options["segment_bytes"] = self.xm_prefetch_segment_bytes
+                tier_options["command_producer"] = self.xm_prefetch_command_producer
             self.bounds_tier = tier_class(
                 bounds_shape,
                 self.device,

@@ -742,6 +742,7 @@ class ModelRunner(ModelRunnerKVCacheMixin):
                     xm_transfer_backend=hisparse_cfg.xm_quest_transfer_backend,
                     xm_prefetch_protect=hisparse_cfg.xm_prefetch_protect,
                     xm_prefetch_segment_bytes=hisparse_cfg.xm_prefetch_segment_bytes,
+                    xm_prefetch_command_producer=hisparse_cfg.xm_prefetch_command_producer,
                 )
                 quest.init_storage(
                     start_layer=self.start_layer,

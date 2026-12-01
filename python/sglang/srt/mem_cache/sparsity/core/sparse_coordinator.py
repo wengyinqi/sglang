@@ -79,6 +79,7 @@ class SparseConfig:
     xm_quest_transfer_backend: str = "device_graph"
     xm_prefetch_protect: bool = False
     xm_prefetch_segment_bytes: int = 1 << 20
+    xm_prefetch_command_producer: str = "cpu_ranges"
     xm_cache_hbm_budget_bytes: Optional[int] = None
     sparse_extra_config: dict = field(
         default_factory=dict

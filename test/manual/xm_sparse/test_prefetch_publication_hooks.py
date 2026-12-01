@@ -283,6 +283,7 @@ def test_real_batch_tier_registers_publication_and_unregisters_on_close(
         def __init__(self, tier, **kwargs):
             self.gate = Tensor()
             self.tensor_owners = []
+            self.allocation_metadata = {}
             self.options = kwargs
 
         def publication_target(self):

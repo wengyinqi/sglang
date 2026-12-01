@@ -1,7 +1,6 @@
-// GPU descriptor production and CPU batch publication for Quest bounds.
-// Payload copies use bounded cuMemcpyBatchAsync command segments. Optional
-// CE stream waits acquire a GPU semaphore before every segment.
-// Completion waits are CUDA Graph batch-memop nodes, not SM polling kernels.
+// Quest bounds prefetch: GPU native Hopper COPY/WAIT command production,
+// CPU GPFIFO batch publication and MMIO doorbell. The prior CUDA 13 segmented
+// API path remains available as an experimental control.
 #include <cuda.h>
 #include <cuda_runtime.h>
 
@@ -12,12 +11,14 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <dlfcn.h>
 #include <mutex>
 #include <stdexcept>
 #include <string>
 #include <thread>
 #include <vector>
 #include "xm_bounds_segments.h"
+#include "xm_dma_commands.h"
 
 #if CUDART_VERSION < 13000
 #error "Quest CPU batch publication requires the CUDA 13 batch memcpy API"
@@ -51,7 +52,13 @@ struct alignas(64) Header {
   unsigned future;
   U64 bytes;
   U64 key;
-  U64 reserved[4];
+  unsigned command_dwords;
+  unsigned copy_commands;
+  unsigned checkpoint_commands;
+  unsigned segments;
+  U64 max_segment_bytes;
+  volatile unsigned completed;
+  unsigned padding;
 };
 static_assert(sizeof(Header) == 64);
 struct alignas(64) Control {
@@ -88,6 +95,10 @@ struct DeviceState {
   U64* counters;
   unsigned* gate; // mask, lock, and attention/dispatch/combine nesting depths
   U64 timeout_cycles;
+  U64 command_capacity;
+  U64 segment_bytes;
+  bool command_mode;
+  bool priority;
 };
 
 __device__ void fatal(DeviceState state) {
@@ -225,6 +236,23 @@ __global__ void produce_kernel(
   __syncthreads();
   if (threadIdx.x == 0) {
     if (descriptors) {
+      if (state.command_mode) {
+        auto* words = reinterpret_cast<uint32_t*>(sizes + state.requests);
+        header->completed = 0;
+        xm_dma::Encoder encoder{words, state.command_capacity, state.segment_bytes,
+            reinterpret_cast<U64>(state.gate), reinterpret_cast<U64>(state.ready + stage),
+            reinterpret_cast<U64>(&header->completed), state.priority};
+        encoder.begin();
+        for (unsigned index = 0; index < descriptors; ++index)
+          encoder.append(sources[index], destinations[index], sizes[index]);
+        encoder.finish();
+        if (encoder.stats.overflow || encoder.stats.dwords > 0x1fffffULL) fatal(state);
+        header->command_dwords = encoder.stats.dwords;
+        header->copy_commands = encoder.stats.copies;
+        header->checkpoint_commands = encoder.stats.checkpoints;
+        header->segments = encoder.stats.segments;
+        header->max_segment_bytes = encoder.stats.max_segment_bytes;
+      }
       header->count = descriptors;
       header->bytes = bytes;
       header->stage = stage;
@@ -272,6 +300,21 @@ struct Engine {
   std::atomic<bool> stop{false};
   std::atomic<bool> worker_ready{false};
   std::atomic<U64> stats[17]{};
+  // Independent from the old CUDA API counters: only the native provider
+  // publishes these command buffers, with one actual doorbell per batch.
+  std::atomic<U64> command_stats[5]{};
+  uint64_t hopper = 0;
+  using HopperCreate = int (*)(int, uint64_t*);
+  using HopperPublish = int (*)(uint64_t, uint64_t, uint32_t);
+  using HopperDestroy = int (*)(uint64_t);
+  using HopperError = const char* (*)();
+  using HopperStats = int (*)(uint64_t, uint64_t*);
+  using HopperMetadata = const char* (*)(uint64_t);
+  HopperPublish hopper_publish = nullptr;
+  HopperDestroy hopper_destroy = nullptr;
+  HopperError hopper_error = nullptr;
+  HopperStats hopper_statistics = nullptr;
+  HopperMetadata hopper_metadata = nullptr;
   std::thread worker;
   std::mutex error_mutex;
   std::string worker_error;
@@ -322,14 +365,19 @@ struct Engine {
         bool progress = false;
         for (int slot = 0; slot < state.depth; ++slot) {
           if (!pending[slot]) continue;
-          const auto status = cuEventQuery(reinterpret_cast<CUevent>(events[slot]));
+          const auto status = state.command_mode
+              ? (__atomic_load_n(&header(slot)->completed, __ATOMIC_ACQUIRE) == 1
+                    ? CUDA_SUCCESS : CUDA_ERROR_NOT_READY)
+              : cuEventQuery(reinterpret_cast<CUevent>(events[slot]));
           if (status == CUDA_SUCCESS) {
             auto* batch = header(slot);
-            stats[1].fetch_add(1, std::memory_order_relaxed);
             stats[2].fetch_add(batch->bytes, std::memory_order_relaxed);
             stats[15].fetch_add(segment_counts[slot], std::memory_order_relaxed);
             pending[slot] = false;
             __atomic_store_n(&batch->state, 0U, __ATOMIC_RELEASE);
+            // Release last: a drain observing this completed count also sees
+            // all byte/segment counters and the retired reusable slot.
+            stats[1].fetch_add(1, std::memory_order_release);
             progress = true;
           } else if (status != CUDA_ERROR_NOT_READY) {
             dr(status, "batch completion event");
@@ -349,7 +397,30 @@ struct Engine {
           auto* sizes = reinterpret_cast<const size_t*>(arrays + state.requests * 2 * sizeof(U64));
           const auto started = std::chrono::steady_clock::now();
           U64 segments = 0;
-          xm_bounds::for_each_copy_segment(sources, destinations, sizes, batch->count,
+          if (state.command_mode) {
+            if (!batch->command_dwords || batch->command_dwords > state.command_capacity ||
+                !batch->copy_commands || !batch->segments ||
+                batch->max_segment_bytes > segment_bytes ||
+                batch->checkpoint_commands != (priority_enabled ? batch->segments : 0))
+              throw std::runtime_error("Invalid GPU-produced native command header");
+            // No interpretation, splitting, address rebuilding, stream wait,
+            // memcpy API, or graph launch takes place on the publication CPU.
+            const uint64_t command_pointer = reinterpret_cast<uint64_t>(state.queue) +
+                slot * state.stride + sizeof(Header) + state.requests * 3 * sizeof(U64);
+            if (hopper_publish(hopper, command_pointer, batch->command_dwords))
+              throw std::runtime_error(std::string("Hopper command publication: ") + hopper_error());
+            command_stats[0].fetch_add(1, std::memory_order_relaxed);
+            command_stats[1].fetch_add(1, std::memory_order_relaxed);
+            command_stats[2].fetch_add(batch->copy_commands, std::memory_order_relaxed);
+            command_stats[3].fetch_add(batch->checkpoint_commands, std::memory_order_relaxed);
+            command_stats[4].fetch_add(batch->command_dwords, std::memory_order_relaxed);
+            segments = batch->segments;
+            stats[12].fetch_add(segments, std::memory_order_relaxed);
+            stats[13].fetch_add(batch->copy_commands, std::memory_order_relaxed);
+            stats[14].fetch_add(batch->checkpoint_commands, std::memory_order_relaxed);
+            stats[16].store(std::max<U64>(stats[16].load(), batch->max_segment_bytes));
+          } else {
+            xm_bounds::for_each_copy_segment(sources, destinations, sizes, batch->count,
               segment_bytes, [&](const auto& src, const auto& dst, const auto& amount,
                                  size_t bytes) {
                 if (priority_enabled) {
@@ -377,13 +448,13 @@ struct Engine {
                 stats[16].store(std::max<U64>(stats[16].load(std::memory_order_relaxed), bytes),
                                 std::memory_order_relaxed);
               });
-          dr(cuStreamWriteValue32(reinterpret_cast<CUstream>(copy_stream),
+            dr(cuStreamWriteValue32(reinterpret_cast<CUstream>(copy_stream),
                                  reinterpret_cast<CUdeviceptr>(state.ready + batch->stage),
                                  1, CU_STREAM_WRITE_VALUE_DEFAULT), "copy completion stream write");
           trace("completion write submitted");
           dr(cuEventRecord(reinterpret_cast<CUevent>(events[slot]),
                            reinterpret_cast<CUstream>(copy_stream)), "batch completion event record");
-          stats[11].fetch_add(1, std::memory_order_release);
+          }
           stats[3].fetch_add(batch->count, std::memory_order_relaxed);
           stats[4].fetch_add(batch->bytes, std::memory_order_relaxed);
           if (batch->future) {
@@ -398,6 +469,7 @@ struct Engine {
           launched[slot] = std::chrono::steady_clock::now();
           __atomic_store_n(&batch->state, 2U, __ATOMIC_RELEASE);
           ++next;
+          stats[11].fetch_add(1, std::memory_order_release);
           progress = true;
         }
         if (!progress) {
@@ -574,6 +646,8 @@ extern "C" int xm_batch_create(
       value->state.gate = reinterpret_cast<unsigned*>(gate);
       value->priority_enabled = priority_enabled != 0;
       value->segment_bytes = segment_bytes;
+      value->state.segment_bytes = segment_bytes;
+      value->state.priority = priority_enabled != 0;
       value->state.stride = ((sizeof(Header) + requests * 3 * sizeof(U64) + 63) / 64) * 64;
       rt(cudaHostAlloc(&value->host_queue, depth * value->state.stride,
                        cudaHostAllocMapped | cudaHostAllocPortable), "cudaHostAlloc(descriptor ring)");
@@ -617,6 +691,102 @@ extern "C" int xm_batch_begin(uint64_t handle, uint64_t stream) {
     auto* value = engine(handle); value->assert_healthy();
     begin_kernel<<<1, 1, 0, reinterpret_cast<cudaStream_t>(stream)>>>(value->state);
     rt(cudaGetLastError(), "begin batch epoch");
+  });
+}
+extern "C" int xm_batch_enable_gpu_commands(uint64_t handle) {
+  return guarded([&] {
+    auto* value = engine(handle);
+    value->assert_healthy();
+    if (value->eager_issued || value->stats[11].load() || value->state.command_mode)
+      throw std::runtime_error("Configure GPU command buffers once, before any producer/capture");
+    auto create = reinterpret_cast<Engine::HopperCreate>(dlsym(RTLD_DEFAULT, "xm_hopper_create"));
+    value->hopper_publish = reinterpret_cast<Engine::HopperPublish>(dlsym(RTLD_DEFAULT, "xm_hopper_publish"));
+    value->hopper_destroy = reinterpret_cast<Engine::HopperDestroy>(dlsym(RTLD_DEFAULT, "xm_hopper_destroy"));
+    value->hopper_error = reinterpret_cast<Engine::HopperError>(dlsym(RTLD_DEFAULT, "xm_hopper_last_error"));
+    value->hopper_statistics = reinterpret_cast<Engine::HopperStats>(dlsym(RTLD_DEFAULT, "xm_hopper_statistics"));
+    value->hopper_metadata = reinterpret_cast<Engine::HopperMetadata>(dlsym(RTLD_DEFAULT, "xm_hopper_metadata"));
+    if (!create || !value->hopper_publish || !value->hopper_destroy || !value->hopper_error ||
+        !value->hopper_statistics || !value->hopper_metadata)
+      throw std::runtime_error("GPU command mode requires the preloaded Hopper RM publisher; no CUDA API fallback");
+    if (value->state.layer_bytes / value->state.requests / value->state.pages != value->state.page_bytes)
+      throw std::invalid_argument("GPU command geometry exceeds uint64 address arithmetic");
+    const auto capacity = xm_dma::capacity_words(value->state.requests, value->state.layer_bytes,
+                                                value->segment_bytes, value->priority_enabled);
+    if (!capacity || capacity > 0x1fffffULL)
+      throw std::invalid_argument("GPU command capacity exceeds one Hopper pushbuffer entry");
+    if (create(value->device, &value->hopper))
+      throw std::runtime_error(std::string("Hopper queue initialization: ") + value->hopper_error());
+    // The observer captures the current CUDA VASpace before this queue is
+    // created. Map the pinned source through that same context, never a raw
+    // CPU pointer in a different RM address space.
+    void* mapped_source = nullptr;
+    rt(cudaHostGetDevicePointer(&mapped_source, reinterpret_cast<void*>(value->state.source), 0),
+       "map source for native CE address space");
+    value->state.source = reinterpret_cast<U64>(mapped_source);
+    value->stop.store(true, std::memory_order_release);
+    value->worker.join();
+    value->state.command_capacity = capacity;
+    value->state.stride = ((sizeof(Header) + value->state.requests * 3 * sizeof(U64) +
+                           capacity * sizeof(uint32_t) + 63) / 64) * 64;
+    rt(cudaFreeHost(value->host_queue), "replace descriptor queue");
+    value->host_queue = nullptr;
+    rt(cudaHostAlloc(&value->host_queue, value->state.depth * value->state.stride,
+                    cudaHostAllocMapped | cudaHostAllocPortable), "allocate native command ring");
+    std::memset(value->host_queue, 0, value->state.depth * value->state.stride);
+    void* device_queue = nullptr;
+    rt(cudaHostGetDevicePointer(&device_queue, value->host_queue, 0), "map native command ring");
+    value->state.queue = reinterpret_cast<unsigned char*>(device_queue);
+    value->state.command_mode = true;
+    value->stop.store(false, std::memory_order_release);
+    value->worker_ready.store(false, std::memory_order_release);
+    value->worker = std::thread([value] { value->run(); });
+    const auto started = std::chrono::steady_clock::now();
+    while (!value->worker_ready.load(std::memory_order_acquire)) {
+      value->assert_healthy();
+      if (std::chrono::steady_clock::now() - started > std::chrono::seconds(10))
+        throw std::runtime_error("Native command publisher initialization timed out");
+      std::this_thread::yield();
+    }
+  });
+}
+extern "C" int xm_batch_command_metadata(uint64_t handle, uint64_t* output) {
+  return guarded([&] {
+    auto* value = engine(handle); value->assert_healthy();
+    output[0] = value->state.command_mode;
+    output[1] = value->state.command_capacity;
+    output[2] = value->state.stride;
+    output[3] = value->state.depth;
+    for (int index = 0; index < 5; ++index) output[4 + index] = value->command_stats[index].load();
+    std::fill(output + 9, output + 14, 0);
+    if (value->hopper && value->hopper_statistics(value->hopper, output + 9))
+      throw std::runtime_error(value->hopper_error());
+  });
+}
+extern "C" const char* xm_batch_provider_metadata(uint64_t handle) {
+  try {
+    auto* value = engine(handle); value->assert_healthy();
+    return value->hopper ? value->hopper_metadata(value->hopper) : "{}";
+  } catch (const std::exception& error) { last_error = error.what(); return nullptr; }
+}
+// Snapshot only after publication or a drain, with subsequent producers held
+// by the caller. Padding is not copied or submitted; dwords is the GPU prefix.
+extern "C" int xm_batch_command_snapshot(uint64_t handle, int slot, uint64_t* metadata,
+                                          uint32_t* output, uint64_t capacity) {
+  return guarded([&] {
+    auto* value = engine(handle); value->assert_healthy();
+    if (!value->state.command_mode || slot < 0 || slot >= value->state.depth)
+      throw std::invalid_argument("Invalid command snapshot slot or transport");
+    auto* header = value->header(slot);
+    const unsigned count = __atomic_load_n(&header->command_dwords, __ATOMIC_ACQUIRE);
+    if (count > capacity || count > value->state.command_capacity)
+      throw std::invalid_argument("Command snapshot capacity is too small");
+    const uint64_t fields[] = {header->state, header->count, header->stage, header->future,
+        header->key, header->bytes, count, header->copy_commands, header->checkpoint_commands,
+        header->segments, header->max_segment_bytes, header->completed};
+    std::copy(fields, fields + 12, metadata);
+    auto* words = reinterpret_cast<uint32_t*>(reinterpret_cast<unsigned char*>(header) +
+                                               sizeof(Header) + value->state.requests * 3 * sizeof(U64));
+    std::copy(words, words + count, output);
   });
 }
 extern "C" int xm_batch_request(
@@ -706,16 +876,32 @@ extern "C" int xm_batch_statistics(uint64_t handle, uint64_t* output, int synchr
 extern "C" int xm_batch_destroy(uint64_t handle) {
   return guarded([&] {
     auto* value = engine(handle);
-    rt(cudaSetDevice(value->device), "cudaSetDevice");
-    __atomic_store_n(&value->host_control->closing, 1U, __ATOMIC_RELEASE);
-    if (value->priority_enabled) {
-      dr(cuStreamWriteValue32(reinterpret_cast<CUstream>(value->recovery_stream),
-                             reinterpret_cast<CUdeviceptr>(value->state.gate), 0,
-                             CU_STREAM_WRITE_VALUE_DEFAULT), "release priority for close");
-      rt(cudaStreamSynchronize(value->recovery_stream), "finish priority recovery");
+    try {
+      rt(cudaSetDevice(value->device), "cudaSetDevice");
+      __atomic_store_n(&value->host_control->closing, 1U, __ATOMIC_RELEASE);
+      if (value->priority_enabled) {
+        dr(cuStreamWriteValue32(reinterpret_cast<CUstream>(value->recovery_stream),
+                               reinterpret_cast<CUdeviceptr>(value->state.gate), 0,
+                               CU_STREAM_WRITE_VALUE_DEFAULT), "release priority for close");
+        rt(cudaStreamSynchronize(value->recovery_stream), "finish priority recovery");
+      }
+      value->drain();
+      value->stop.store(true, std::memory_order_release);
+      if (value->worker.joinable()) value->worker.join();
+      if (value->hopper) {
+        if (value->hopper_destroy(value->hopper))
+          throw std::runtime_error(std::string("Native CE teardown: ") + value->hopper_error());
+        value->hopper = 0;
+      }
+    } catch (...) {
+      // Stop CPU publication but preserve the engine, command/control pinned
+      // buffers, and all GPU address owners. A failed CUDA drain or channel
+      // cancellation is not proof that CE has stopped touching these bytes.
+      __atomic_store_n(&value->host_control->closing, 1U, __ATOMIC_RELEASE);
+      value->stop.store(true, std::memory_order_release);
+      if (value->worker.joinable()) value->worker.join();
+      throw;
     }
-    try { value->drain(); }
-    catch (...) { delete value; throw; }
     delete value;
   });
 }

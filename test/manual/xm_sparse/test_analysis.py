@@ -249,6 +249,8 @@ def test_alias_and_workspace_storage_are_not_double_counted():
     result = A.memory_snapshot(cap)
     assert result["cache_components"]["quest_resident_summary_bytes"] == 128
     assert result["torch_named_total_including_observed_backend_bytes"] == 192 + 64 + 32
+    assert result["external_named_hbm_bytes"] == 0
+    assert result["total_named_hbm_including_observed_backend_bytes"] == 192 + 64 + 32
     assert "fused_plan_bytes" not in result["backend_components"]
     cap["xm_fused_backend_memory"] = {
         "retained_gpu_pool_bytes": 384 << 20,
@@ -260,6 +262,73 @@ def test_alias_and_workspace_storage_are_not_double_counted():
     assert (
         result["backend_components"]["separate_attention_workspace_bytes"] == 384 << 20
     )
+
+
+def rm_capacity():
+    cap = capacity()
+    cap["xm_fused_backend_memory"] = {
+        "retained_gpu_pool_bytes": 112,
+        "retained_gpu_pool_shapes": {
+            "plan.device_locs": {"allocation_group": 0, "storage_bytes": 16},
+            "split_partial_workspace": {"allocation_group": 1, "storage_bytes": 64},
+            "attention_output": {"allocation_group": 2, "storage_bytes": 32},
+        },
+    }
+    cap["allocated_prefetch_rm_hbm_bytes"] = 2 << 20
+    ledger = cap["gpu_memory_ledger"]
+    ledger["named_torch_compute_bytes"] = ledger["named_compute_bytes"]
+    ledger["named_external_compute_bytes"] = 2 << 20
+    ledger["named_compute_bytes"] += 2 << 20
+    ledger["named_compute_shapes"]["backend_specific.prefetch_rm_control_hbm"] = {
+        "allocation_group": 2,
+        "storage_bytes": 2 << 20,
+        "allocation_kind": "external_native",
+        "owner": "nvidia_rm",
+        "included_in_torch_allocated": False,
+    }
+    return cap
+
+
+def test_rm_control_hbm_is_in_total_budget_and_excluded_from_torch_named_bytes():
+    cap = rm_capacity()
+    baseline = capacity()
+    baseline["xm_fused_backend_memory"] = cap["xm_fused_backend_memory"]
+    old, new = A.memory_snapshot(baseline), A.memory_snapshot(cap)
+    assert (
+        new["torch_named_total_including_observed_backend_bytes"]
+        == old["torch_named_total_including_observed_backend_bytes"]
+    )
+    assert new["torch_named_total_including_observed_backend_bytes"] == 192 + 64 + 32
+    assert new["external_named_hbm_bytes"] == 2 << 20
+    assert (
+        new["total_named_hbm_including_observed_backend_bytes"]
+        - old["total_named_hbm_including_observed_backend_bytes"]
+        == 2 << 20
+    )
+    assert (
+        new["torch_named_total_including_observed_backend_bytes"]
+        + new["external_named_hbm_bytes"]
+        == new["total_named_hbm_including_observed_backend_bytes"]
+    )
+    assert new["cache_named_gpu_bytes"] == 192 + (2 << 20)
+    assert "fused_plan_bytes" not in new["backend_components"]
+
+
+def test_external_allocation_cannot_use_the_legacy_torch_byte_fallback():
+    cap = rm_capacity()
+    cap["gpu_memory_ledger"].pop("named_torch_compute_bytes")
+    with pytest.raises(ValueError, match="Missing Torch-only byte count"):
+        A.memory_snapshot(cap)
+
+
+@pytest.mark.parametrize(
+    "field", ["named_torch_compute_bytes", "named_external_compute_bytes"]
+)
+def test_inconsistent_rm_torch_split_is_rejected(field):
+    cap = rm_capacity()
+    cap["gpu_memory_ledger"][field] += 1
+    with pytest.raises(ValueError, match="disagree with the named allocation total"):
+        A.memory_snapshot(cap)
 
 
 def test_cache_management_groups_retain_verifiable_names_and_aliases():

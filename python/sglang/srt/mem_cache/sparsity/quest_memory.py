@@ -13,11 +13,13 @@ def estimate_quest_storage_bytes(
     *,
     xm_bounds_offload: bool = False,
     xm_transfer_backend: str = "device_graph",
+    xm_prefetch_command_producer: str = "cpu_ranges",
 ) -> int:
-    """Bytes of persistent tensors allocated by QuestAlgorithm.init_storage.
+    """Persistent compute HBM reserved by QuestAlgorithm.init_storage.
 
     Views do not add storage. This excludes allocator rounding and temporary
-    tensors used by page scoring, prefill and graph capture.
+    tensors used by page scoring, prefill and graph capture. The GPU-command
+    publisher's RM control allocation is explicit HBM outside Torch's allocator.
     """
     layers = end_layer - start_layer
     if (
@@ -41,6 +43,14 @@ def estimate_quest_storage_bytes(
             bounds += 88 + 44 * max_reqs
     if xm_transfer_backend not in ("device_graph", "cpu_batch"):
         raise ValueError("Quest transfer backend must be device_graph or cpu_batch")
+    if xm_prefetch_command_producer not in ("cpu_ranges", "gpu_commands"):
+        raise ValueError("Quest command producer must be cpu_ranges or gpu_commands")
+    if xm_prefetch_command_producer == "gpu_commands":
+        if not xm_bounds_offload or xm_transfer_backend != "cpu_batch":
+            raise ValueError("gpu_commands requires CPU batch summary offload")
+        # Explicit Hopper RM channel/USERD storage. Mapped pinned command
+        # buffers and CPU MMIO mappings do not consume compute HBM.
+        bounds += 2 << 20
     step_and_counters = max_reqs * (4 * page_size + 4 * top_k + 21)
     constants = 8 * (2 * page_size + top_k + pages)
     return bounds + step_and_counters + constants
@@ -64,6 +74,7 @@ def estimate_quest_auxiliary_bytes(
     xm_bounds_offload: bool = False,
     xm_fused_retrieval_attention: bool = False,
     xm_transfer_backend: str = "device_graph",
+    xm_prefetch_command_producer: str = "cpu_ranges",
 ) -> int:
     """Reserve Quest tensors and request/address tables outside the KV pool.
 
@@ -83,6 +94,7 @@ def estimate_quest_auxiliary_bytes(
         head_dim,
         xm_bounds_offload=xm_bounds_offload,
         xm_transfer_backend=xm_transfer_backend,
+        xm_prefetch_command_producer=xm_prefetch_command_producer,
     )
     # ReqToTokenPool plus the sparse backend's packed indices and lengths.
     total += 4 * max_reqs * max_context_len

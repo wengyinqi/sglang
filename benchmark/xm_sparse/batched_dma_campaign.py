@@ -29,38 +29,71 @@ def load_campaign(*, segment_bytes=1 << 20):
         "batched-prefetch-protected": (False, True, "lookahead", True),
         "batched-combined": (True, True, "lookahead", False),
         "batched-combined-protected": (True, True, "lookahead", True),
+        "gpucommand-on-demand": (False, True, "on_demand", False),
+        "gpucommand-prefetch": (False, True, "lookahead", False),
+        "gpucommand-prefetch-protected": (False, True, "lookahead", True),
+        "gpucommand-combined": (True, True, "lookahead", False),
+        "gpucommand-combined-protected": (True, True, "lookahead", True),
     }
 
     def recipe(arm, *, budget=None, cohort_barrier=False):
         stage = original_recipe(arm, budget=budget, cohort_barrier=cohort_barrier)
-        backend = "cpu_batch" if arm.startswith("batched-") else "device_graph"
+        gpu_commands = arm.startswith("gpucommand-")
+        if gpu_commands and segment_bytes > 0x7FFFFFFF:
+            raise ValueError("gpu_commands segment bytes must fit a positive int32")
+        backend = (
+            "cpu_batch"
+            if gpu_commands or arm.startswith("batched-")
+            else "device_graph"
+        )
+        command_producer = "gpu_commands" if gpu_commands else "cpu_ranges"
         stage["variants"]["cpu"]["hisparse_config"][
             "xm_quest_transfer_backend"
         ] = backend
         config = stage["variants"]["cpu"]["hisparse_config"]
         if backend == "cpu_batch":
             config["xm_prefetch_segment_bytes"] = segment_bytes
+            config["xm_prefetch_command_producer"] = command_producer
         stage["xm_adaptation"].update(
             transfer_backend=backend,
+            command_producer=command_producer if backend == "cpu_batch" else None,
             producer=(
-                "GPU complete-page descriptors"
-                if backend == "cpu_batch"
-                else "GPU device-graph launch"
+                "GPU byte-bounded copy and semaphore command buffer"
+                if gpu_commands
+                else (
+                    "GPU complete-page descriptors"
+                    if backend == "cpu_batch"
+                    else "GPU device-graph launch"
+                )
             ),
             publication=(
-                "CPU worker cuMemcpyBatchAsync"
-                if backend == "cpu_batch"
-                else "CUDA child memcpy graph"
+                "CPU publishes one prebuilt mixed command batch through Hopper RM GPFIFO"
+                if gpu_commands
+                else (
+                    "CPU worker cuMemcpyBatchAsync"
+                    if backend == "cpu_batch"
+                    else "CUDA child memcpy graph"
+                )
             ),
+            required_publication_backend=("hopper_rm_gpfifo" if gpu_commands else None),
+            per_operation_api_fallback_allowed=False if gpu_commands else None,
             transfer_scope=(
                 "live complete Quest min/max pages"
                 if backend == "cpu_batch"
                 else "preallocated summary tensor"
             ),
             priority_mechanism=(
-                "ce_segment_stream_memory_gate"
-                if backend == "cpu_batch" and config["xm_prefetch_protect"]
-                else "independent_copy_stream" if backend == "cpu_batch" else "disabled"
+                "ce_gpu_command_semaphore_gate"
+                if gpu_commands and config["xm_prefetch_protect"]
+                else (
+                    "ce_segment_stream_memory_gate"
+                    if backend == "cpu_batch" and config["xm_prefetch_protect"]
+                    else (
+                        "independent_copy_stream"
+                        if backend == "cpu_batch"
+                        else "disabled"
+                    )
+                )
             ),
             priority_operations=(
                 ["attention", "dispatch", "combine"]
@@ -69,9 +102,13 @@ def load_campaign(*, segment_bytes=1 << 20):
             ),
             segment_bytes=segment_bytes if backend == "cpu_batch" else None,
             batching_scope=(
-                "GPU logical list; CPU submits one batch API call per byte-bounded CE segment"
-                if backend == "cpu_batch"
-                else "CUDA child memcpy graph"
+                "GPU command list; CPU batch publication with one doorbell per nonempty list"
+                if gpu_commands
+                else (
+                    "GPU logical list; CPU submits one batch API call per byte-bounded CE segment"
+                    if backend == "cpu_batch"
+                    else "CUDA child memcpy graph"
+                )
             ),
         )
         if not stage["variants"]["cpu"]["hisparse_config"]["xm_quest_bounds_offload"]:
@@ -98,9 +135,10 @@ def load_campaign(*, segment_bytes=1 << 20):
         plan = original_make_plan(args)
         plan["settings"]["xm_prefetch_segment_bytes"] = segment_bytes
         plan["settings"]["priority_ablation"] = {
-            "scope": "Same CPU segment byte budget with CE protection disabled or enabled",
+            "scope": "Same segment byte budget with CE protection disabled or enabled",
             "logical_batches": "GPU descriptor lists",
-            "physical_segments": "CPU cuMemcpyBatchAsync submissions",
+            "cpu_ranges": "CPU cuMemcpyBatchAsync submission per segment",
+            "gpu_commands": "GPU segment commands; CPU mixed-command batch publication",
         }
         return plan
 

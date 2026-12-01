@@ -142,6 +142,7 @@ def _parse_sparse_config(server_args) -> SparseConfig:
     xm_transfer = extra_config.pop("xm_quest_transfer_backend", "device_graph")
     xm_protect = extra_config.pop("xm_prefetch_protect", False)
     xm_segment_bytes = extra_config.pop("xm_prefetch_segment_bytes", 1 << 20)
+    xm_command_producer = extra_config.pop("xm_prefetch_command_producer", "cpu_ranges")
     if type(xm_segment_bytes) is not int or not 0 < xm_segment_bytes <= (1 << 63) - 1:
         raise ValueError("xm_prefetch_segment_bytes must be a positive integer")
     xm_budget = extra_config.pop("xm_cache_hbm_budget_bytes", None)
@@ -164,6 +165,14 @@ def _parse_sparse_config(server_args) -> SparseConfig:
         raise ValueError("xm_quest_transfer_backend must be device_graph or cpu_batch")
     if xm_transfer == "cpu_batch" and not xm_offload:
         raise ValueError("cpu_batch requires xm_quest_bounds_offload")
+    if xm_command_producer not in ("cpu_ranges", "gpu_commands"):
+        raise ValueError(
+            "xm_prefetch_command_producer must be cpu_ranges or gpu_commands"
+        )
+    if xm_command_producer == "gpu_commands" and xm_transfer != "cpu_batch":
+        raise ValueError("gpu_commands requires cpu_batch transfer")
+    if xm_command_producer == "gpu_commands" and xm_segment_bytes > 0x7FFFFFFF:
+        raise ValueError("gpu_commands segment bytes must fit a positive int32")
     if xm_protect and not (xm_offload and xm_mode == "lookahead"):
         raise ValueError("xm_prefetch_protect requires lookahead bounds offload")
     if xm_fused or xm_offload or xm_budget is not None:
@@ -206,6 +215,7 @@ def _parse_sparse_config(server_args) -> SparseConfig:
         xm_quest_transfer_backend=xm_transfer,
         xm_prefetch_protect=xm_protect,
         xm_prefetch_segment_bytes=xm_segment_bytes,
+        xm_prefetch_command_producer=xm_command_producer,
         xm_cache_hbm_budget_bytes=xm_budget,
         sparse_extra_config=extra_config,
     )
