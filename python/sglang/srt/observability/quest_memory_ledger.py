@@ -59,7 +59,12 @@ def allocation_bytes(tensors):
 def collect_quest_memory(coordinator):
     c = coordinator
     pool, backing = c.mem_pool_device, c.mem_pool_host
-    selector = cuda_attributes(c.quest_algorithm)
+    # These batch-sized views alias fixed owners: the transfer request buffer
+    # and coordinator.num_real_reqs. Inventory their stable owners so a change
+    # in actual decode batch does not look like a new persistent allocation.
+    selector = cuda_attributes(
+        c.quest_algorithm, exclude=("_summary_req_indices", "_summary_active_count")
+    )
     tier = getattr(c.quest_algorithm, "bounds_tier", None)
     required = {"running_k_min", "running_k_max"}
     if tier is None:

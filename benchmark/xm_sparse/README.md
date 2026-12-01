@@ -1,5 +1,8 @@
 # Qwen adaptation of XM-Sparse software mechanisms
 
+The GPU-descriptor / CPU-batch transport extension is documented in
+[BATCHED_DMA.md](BATCHED_DMA.md), with its own research branch and ablation entry point.
+
 Branch: `research/qwen-quest-xm-sparse-1gpu-0mpu`.
 Frozen parent: `b61d8c7f1529ff1971026ae68dcc42af80e7a592` on stage 01.
 The official branches and the six existing stage branches are unchanged.

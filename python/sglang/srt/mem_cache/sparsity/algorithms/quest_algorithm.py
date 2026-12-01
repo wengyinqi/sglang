@@ -78,6 +78,7 @@ class QuestAlgorithm:
         xm_bounds_offload: bool = False,
         xm_prefetch_mode: str = "none",
         xm_prefetch_protect: bool = False,
+        xm_transfer_backend: str = "device_graph",
     ):
         if page_size <= 0:
             raise ValueError(f"quest page_size must be > 0, got {page_size}")
@@ -104,10 +105,19 @@ class QuestAlgorithm:
             )
         if xm_prefetch_protect and not xm_bounds_offload:
             raise ValueError("Quest prefetch protection requires summary offload")
+        if xm_transfer_backend not in ("device_graph", "cpu_batch"):
+            raise ValueError("Quest transfer backend must be device_graph or cpu_batch")
+        if xm_transfer_backend == "cpu_batch" and not xm_bounds_offload:
+            raise ValueError("cpu_batch requires Quest summary offload")
+        if xm_transfer_backend == "cpu_batch" and xm_prefetch_protect:
+            raise ValueError("cpu_batch does not use DeviceGraph checkpoint protection")
         self.xm_bounds_offload = xm_bounds_offload
         self.xm_prefetch_mode = xm_prefetch_mode
         self.xm_prefetch_protect = xm_prefetch_protect
+        self.xm_transfer_backend = xm_transfer_backend
         self.bounds_tier = None
+        self._summary_req_indices = None
+        self._summary_active_count = None
 
         # Set in init_storage()
         self.start_layer: Optional[int] = None
@@ -177,9 +187,16 @@ class QuestAlgorithm:
         # Both scoring paths check validity explicitly before arithmetic.
         bounds_shape = (num_layers, max_reqs, max_pages_per_req, kv_heads, head_dim, 2)
         if self.xm_bounds_offload:
-            from .quest_bounds_tier import QuestBoundsTier
+            if self.xm_transfer_backend == "cpu_batch":
+                from .quest_bounds_batch_tier import QuestBoundsBatchTier
 
-            self.bounds_tier = QuestBoundsTier(
+                tier_class = QuestBoundsBatchTier
+            else:
+                from .quest_bounds_tier import QuestBoundsTier
+
+                tier_class = QuestBoundsTier
+
+            self.bounds_tier = tier_class(
                 bounds_shape,
                 self.device,
                 prefetch_mode=self.xm_prefetch_mode,
@@ -213,6 +230,13 @@ class QuestAlgorithm:
         self.running_page_idx = torch.zeros(
             max_reqs, dtype=torch.int32, device=self.device
         )
+        if self.xm_transfer_backend == "cpu_batch":
+            self._step_transfer_req_buf = torch.full(
+                (max_reqs,), -1, dtype=torch.int64, device=self.device
+            )
+            self._step_transfer_row_const = torch.arange(
+                max_reqs, dtype=torch.int32, device=self.device
+            )
 
         # Total static memory:
         bounds_mb = (
@@ -287,17 +311,23 @@ class QuestAlgorithm:
             self.page_size,
             device=self.device,
             dtype=torch.int64,
-        ).unsqueeze(0)  # [1, page_size]
+        ).unsqueeze(
+            0
+        )  # [1, page_size]
         self._all_positions_const = torch.arange(
             self.top_k,
             device=self.device,
             dtype=torch.int64,
-        ).unsqueeze(0)  # [1, top_k]
+        ).unsqueeze(
+            0
+        )  # [1, top_k]
         self._page_offsets_const = torch.arange(
             self.page_size,
             device=self.device,
             dtype=torch.int64,
-        ).view(1, 1, -1)  # [1, 1, page_size]
+        ).view(
+            1, 1, -1
+        )  # [1, 1, page_size]
         self._page_idx_const = torch.arange(
             self.max_pages_per_req,
             device=self.device,
@@ -333,6 +363,8 @@ class QuestAlgorithm:
         """
         layer_offset = layer_id - self.start_layer
         prefill_len = int(prefill_indices.shape[0])
+        if self.xm_transfer_backend == "cpu_batch" and layer_id == self.start_layer:
+            self.bounds_tier.invalidate_staged_request(req_pool_idx)
 
         if self.bounds_tier is not None and prefill_len:
             # The layer-wise extend hook must publish mapped-host summaries on
@@ -428,6 +460,8 @@ class QuestAlgorithm:
             )
         if prefill_indices.numel() == 0:
             return
+        if self.xm_transfer_backend == "cpu_batch":
+            self.bounds_tier.invalidate_staged_request(req_pool_idx)
 
         from sglang.srt.mem_cache.sparsity.algorithms.quest_prefill_bounds_kernel import (
             quest_prefill_bounds,
@@ -495,6 +529,7 @@ class QuestAlgorithm:
         k_data_ptrs: torch.Tensor,
         req_indices: torch.Tensor,
         device_locs: torch.Tensor,
+        active_count: Optional[torch.Tensor] = None,
     ) -> None:
         """All-layer fused variant of :meth:`update_decode_representations`.
 
@@ -527,9 +562,14 @@ class QuestAlgorithm:
             running_k_min=self.running_k_min,
             running_k_max=self.running_k_max,
             layer_offset_start=self.start_layer,
+            active_count=active_count,
         )
 
-    def maybe_finalize_decode_representations(self, req_indices: torch.Tensor) -> None:
+    def maybe_finalize_decode_representations(
+        self,
+        req_indices: torch.Tensor,
+        active_count: Optional[torch.Tensor] = None,
+    ) -> None:
         """Advance counters; finalize any page whose count just hit page_size.
 
         Must be called once per decode step, AFTER
@@ -549,7 +589,7 @@ class QuestAlgorithm:
         incremented (mod ``page_size``).
         """
         if self.bounds_tier is not None:
-            self.bounds_tier.finalize(
+            args = (
                 req_indices,
                 self.running_k_min,
                 self.running_k_max,
@@ -557,6 +597,10 @@ class QuestAlgorithm:
                 self.running_page_idx,
                 self.page_size,
             )
+            if self.xm_transfer_backend == "cpu_batch":
+                self.bounds_tier.finalize(*args, active_count=active_count)
+            else:
+                self.bounds_tier.finalize(*args)
             return
 
         counts = self.running_token_count[req_indices]
@@ -624,7 +668,9 @@ class QuestAlgorithm:
         short_layout = torch.minimum(
             self._all_positions_const,
             last_valid,
-        ).to(torch.int32)  # [bs, top_k]
+        ).to(
+            torch.int32
+        )  # [bs, top_k]
         self._step_short_layout_buf[:bs].copy_(short_layout, non_blocking=True)
 
         is_short = (seq_lens_i64 <= self.top_k).unsqueeze(1)
@@ -636,7 +682,13 @@ class QuestAlgorithm:
         ).to(torch.int32)
         self._step_actual_lens_buf[:bs].copy_(actual_lens, non_blocking=True)
 
-    def begin_summary_step(self) -> None:
+    def begin_summary_step(
+        self,
+        req_pool_indices=None,
+        seq_lens=None,
+        active_count=None,
+        resolved_write_locs=None,
+    ) -> None:
         """Give each complete forward a fresh GPU summary-prefetch epoch.
 
         Graph setup can initialize metadata once and execute multiple warmup,
@@ -645,7 +697,51 @@ class QuestAlgorithm:
         the original prepare_step behavior by default.
         """
         if self.bounds_tier is not None:
+            if self.xm_transfer_backend == "cpu_batch":
+                self._summary_req_indices = None
+                self._summary_active_count = None
+                if req_pool_indices is not None:
+                    bs = req_pool_indices.numel()
+                    valid = seq_lens[:bs] > 0
+                    if resolved_write_locs is not None:
+                        # Model graph warmup uses dummy request slot 0 and
+                        # unresolved writes routed to pad row 0. Those rows
+                        # must not publish summaries or advance page counters.
+                        valid = valid & (resolved_write_locs[:bs] > 0)
+                    if active_count is not None:
+                        valid = valid & (
+                            self._step_transfer_row_const[:bs] < active_count[0]
+                        )
+                    self._step_transfer_req_buf[:bs].copy_(
+                        torch.where(valid, req_pool_indices, -1), non_blocking=True
+                    )
+                    self._summary_req_indices = self._step_transfer_req_buf[:bs]
+                    self._summary_active_count = active_count
             self.bounds_tier.begin_step()
+
+    def finish_summary_step(self, k_data_ptrs, device_locs) -> None:
+        """Publish current-token summaries before the last layer's MoE tail."""
+        if self.xm_transfer_backend != "cpu_batch":
+            return
+        if self._summary_req_indices is None:
+            raise RuntimeError(
+                "cpu_batch finish needs active requests from begin_summary_step"
+            )
+        self.update_decode_representations_fused(
+            k_data_ptrs,
+            self._summary_req_indices,
+            device_locs,
+            active_count=self._summary_active_count,
+        )
+        self.maybe_finalize_decode_representations(
+            self._summary_req_indices,
+            active_count=self._summary_active_count,
+        )
+        self.bounds_tier.prefetch_next_step(
+            self._summary_req_indices,
+            self.running_page_idx,
+            self._summary_active_count,
+        )
 
     @property
     def page_valid(self) -> torch.Tensor:
@@ -751,7 +847,20 @@ class QuestAlgorithm:
         score_bounds = self.page_k_bounds
         score_layer_offset = layer_offset
         if self.bounds_tier is not None:
-            score_bounds = self.bounds_tier.read_layer(layer_offset)
+            if self.xm_transfer_backend == "cpu_batch":
+                transfer_reqs = (
+                    self._summary_req_indices
+                    if self._summary_req_indices is not None
+                    else torch.where(seq_lens > 0, req_pool_indices, -1)
+                )
+                score_bounds = self.bounds_tier.read_layer(
+                    layer_offset,
+                    transfer_reqs,
+                    self.running_page_idx,
+                    self._summary_active_count,
+                )
+            else:
+                score_bounds = self.bounds_tier.read_layer(layer_offset)
             score_layer_offset = 0
 
         # Read step-level cached state (set by prepare_step before this step).

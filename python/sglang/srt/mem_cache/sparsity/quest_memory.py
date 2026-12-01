@@ -12,6 +12,7 @@ def estimate_quest_storage_bytes(
     head_dim: int,
     *,
     xm_bounds_offload: bool = False,
+    xm_transfer_backend: str = "device_graph",
 ) -> int:
     """Bytes of persistent tensors allocated by QuestAlgorithm.init_storage.
 
@@ -32,6 +33,13 @@ def estimate_quest_storage_bytes(
         # Historical page summaries belong to pinned DDR. Only two reusable
         # layer stages and the in-progress page remain on the compute GPU.
         bounds = 4 * (2 * pages + layers) * max_reqs * kv_heads * head_dim + 116
+        if xm_transfer_backend == "cpu_batch":
+            # Native epoch/descriptor cursor, per-request generation/coverage,
+            # stage semaphores and counters: 128 + 32R. Tier pointer: 8.
+            # Graph-stable active-request and row-index buffers: 12R.
+            bounds += 20 + 44 * max_reqs
+    if xm_transfer_backend not in ("device_graph", "cpu_batch"):
+        raise ValueError("Quest transfer backend must be device_graph or cpu_batch")
     step_and_counters = max_reqs * (4 * page_size + 4 * top_k + 21)
     constants = 8 * (2 * page_size + top_k + pages)
     return bounds + step_and_counters + constants
@@ -54,6 +62,7 @@ def estimate_quest_auxiliary_bytes(
     logical_token_capacity: int | None = None,
     xm_bounds_offload: bool = False,
     xm_fused_retrieval_attention: bool = False,
+    xm_transfer_backend: str = "device_graph",
 ) -> int:
     """Reserve Quest tensors and request/address tables outside the KV pool.
 
@@ -72,6 +81,7 @@ def estimate_quest_auxiliary_bytes(
         kv_heads,
         head_dim,
         xm_bounds_offload=xm_bounds_offload,
+        xm_transfer_backend=xm_transfer_backend,
     )
     # ReqToTokenPool plus the sparse backend's packed indices and lengths.
     total += 4 * max_reqs * max_context_len

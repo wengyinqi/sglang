@@ -3379,6 +3379,12 @@ class Scheduler(
             capacity = self.hisparse_coordinator.get_mpu_capacity_info()
             if capacity is not None:
                 ret["hisparse_mpu_capacity"] = capacity
+            quest = getattr(self.hisparse_coordinator, "quest_algorithm", None)
+            tier = getattr(quest, "bounds_tier", None)
+            if getattr(quest, "xm_transfer_backend", None) == "cpu_batch" and tier:
+                # CPU worker atomics only: querying serving state must not join
+                # the model stream or read GPU counters synchronously.
+                ret["quest_summary_transfer"] = tier.statistics(synchronize=False)
 
         if not self.spec_algorithm.is_none() and self.spec_total_num_forward_ct > 0:
             ret["avg_spec_accept_length"] = (

@@ -735,6 +735,7 @@ class ModelRunner(ModelRunnerKVCacheMixin):
                     device=torch.device(self.device),
                     xm_bounds_offload=hisparse_cfg.xm_quest_bounds_offload,
                     xm_prefetch_mode=hisparse_cfg.xm_quest_prefetch_mode,
+                    xm_transfer_backend=hisparse_cfg.xm_quest_transfer_backend,
                     xm_prefetch_protect=hisparse_cfg.xm_prefetch_protect,
                 )
                 quest.init_storage(

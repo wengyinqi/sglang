@@ -1,0 +1,204 @@
+"""GPU-produced Quest page descriptors with independent CPU batch publication.
+
+The fixed ring and stage addresses are created before capture. A native CPU
+thread submits each GPU list with one CUDA 13 ``cudaMemcpyBatchAsync`` call.
+Captured completion dependencies use stream memory-operation graph nodes.
+"""
+
+from __future__ import annotations
+
+import ctypes
+import hashlib
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+
+import torch
+
+from sglang.jit_kernel.utils import cache_once
+
+
+@cache_once
+def native_module(device_index: int):
+    if sys.platform != "linux" or not torch.cuda.is_available() or torch.version.hip:
+        raise RuntimeError("Quest CPU batch publication requires Linux NVIDIA CUDA")
+    compiler = os.environ.get("SGLANG_XM_NVCC") or shutil.which("nvcc")
+    if not compiler:
+        raise RuntimeError("Set SGLANG_XM_NVCC to the CUDA 13 compiler")
+    source = Path(__file__).parent / "csrc" / "xm_bounds_batch.cu"
+    capability = torch.cuda.get_device_capability(device_index)
+    version = subprocess.run(
+        [compiler, "--version"], check=True, capture_output=True, text=True
+    ).stdout
+    identity = hashlib.sha256(
+        source.read_bytes() + version.encode() + str(capability).encode()
+    ).hexdigest()[:20]
+    cache = Path(os.environ.get("SGLANG_XM_NATIVE_CACHE", "~/.cache/sglang/xm-native")).expanduser()
+    cache.mkdir(parents=True, exist_ok=True)
+    library = cache / f"quest_bounds_batch_{identity}.so"
+    if not library.is_file():
+        temporary = cache / f"quest_bounds_batch_{identity}.{os.getpid()}.tmp.so"
+        architecture = f"{capability[0]}{capability[1]}"
+        cuda_root = Path(compiler).resolve().parent.parent
+        command = [
+            compiler, str(source), "-o", str(temporary), "-shared", "-std=c++17",
+            "-O3", "-lineinfo", "--cudart=shared", "-Xcompiler", "-fPIC,-pthread",
+            f"-L{cuda_root / 'lib' / 'stubs'}", "-lcuda",
+            f"-gencode=arch=compute_{architecture},code=sm_{architecture}",
+        ]
+        result = subprocess.run(command, capture_output=True, text=True)
+        if result.returncode:
+            raise RuntimeError("Quest CPU batch compilation failed:\n" + result.stdout + result.stderr)
+        temporary.replace(library)
+    module = ctypes.CDLL(str(library))
+    u64, integer = ctypes.c_uint64, ctypes.c_int
+    module.xm_batch_last_error.argtypes = []
+    module.xm_batch_last_error.restype = ctypes.c_char_p
+    declarations = {
+        "xm_batch_mapped_pointer": [u64, integer, ctypes.POINTER(u64)],
+        "xm_batch_create": [u64] * 3 + [integer] * 5 + [u64] * 8 + [ctypes.POINTER(u64)],
+        "xm_batch_begin": [u64, u64],
+        "xm_batch_request": [u64, integer, u64, u64, integer, u64, integer, u64],
+        "xm_batch_wait": [u64, integer, u64],
+        "xm_batch_invalidate": [u64, integer, u64],
+        "xm_batch_statistics": [u64, ctypes.POINTER(u64), integer],
+        "xm_batch_destroy": [u64],
+    }
+    for name, arguments in declarations.items():
+        function = getattr(module, name)
+        function.argtypes, function.restype = arguments, integer
+    module._xm_source_sha256 = hashlib.sha256(source.read_bytes()).hexdigest()
+    module._xm_library_path = str(library)
+    return module
+
+
+def checked(module, name, *arguments):
+    if getattr(module, name)(*arguments):
+        message = module.xm_batch_last_error().decode("utf-8", errors="replace")
+        raise RuntimeError(f"{name}: {message}")
+
+
+def mapped_host_pointer(backing: torch.Tensor, device_index: int) -> int:
+    if backing.device.type != "cpu" or not backing.is_pinned() or not backing.is_contiguous():
+        raise ValueError("Quest backing must be a contiguous pinned CPU tensor")
+    module = native_module(device_index)
+    pointer = ctypes.c_uint64()
+    checked(module, "xm_batch_mapped_pointer", backing.data_ptr(), device_index, ctypes.byref(pointer))
+    return pointer.value
+
+
+class HostBatchCopyEngine:
+    """Two reusable HBM stages, GPU page coverage, and a fixed descriptor ring."""
+
+    def __init__(self, tier, *, queue_depth: int = 8):
+        if not 2 <= queue_depth <= 1024:
+            raise ValueError("Quest batch queue depth must be between 2 and 1024")
+        if tier.stage_bounds.shape[0] != 2 or not tier.stage_bounds.is_contiguous():
+            raise ValueError("Quest CPU batch transport requires exactly two contiguous stages")
+        if (
+            tier.backing_bounds.device.type != "cpu"
+            or not tier.backing_bounds.is_pinned()
+            or not tier.backing_bounds.is_contiguous()
+            or tier.backing_bounds.dtype != torch.bfloat16
+            or tier.stage_bounds.dtype != torch.bfloat16
+            or tier.stage_bounds.device != torch.device(tier.device)
+        ):
+            raise ValueError("Quest batch transport requires pinned BF16 backing and BF16 GPU stages")
+        self.tier = tier
+        self.module = native_module(tier.device_index)
+        self.device = tier.device
+        self.queue_depth = queue_depth
+        shape = tier.backing_bounds.shape
+        if len(shape) != 6 or shape[0] != tier.layers or shape[-1] != 2:
+            raise ValueError("Quest backing layout must be [L,R,P,H,D,2]")
+        _, self.requests, self.pages, heads, width, bound = shape
+        if tier.stage_bounds.shape[1:] != shape[1:]:
+            raise ValueError("Quest stage and backing page layouts must agree")
+        self.page_bytes = heads * width * bound * tier.backing_bounds.element_size()
+        self.epoch = torch.zeros(1, dtype=torch.int64, device=self.device)
+        self.cursor = torch.zeros_like(self.epoch)
+        self.generations = torch.zeros(self.requests, dtype=torch.int64, device=self.device)
+        self.stage_generations = torch.zeros((2, self.requests), dtype=torch.int64, device=self.device)
+        self.coverage = torch.zeros((2, self.requests), dtype=torch.int32, device=self.device)
+        self.stage_keys = torch.zeros(2, dtype=torch.int64, device=self.device)
+        self.ready = torch.ones(2, dtype=torch.int32, device=self.device)
+        self.counters = torch.zeros(11, dtype=torch.int64, device=self.device)
+        self.tensor_owners = (
+            tier.backing_bounds, tier.stage_bounds, self.epoch, self.cursor,
+            self.generations, self.stage_generations, self.coverage,
+            self.stage_keys, self.ready, self.counters,
+        )
+        # State initialization must finish before the independent worker and any
+        # captured model stream can use the stage semaphores.
+        torch.cuda.current_stream(self.device).synchronize()
+        handle = ctypes.c_uint64()
+        checked(
+            self.module, "xm_batch_create", tier.backing_bounds.data_ptr(),
+            tier.stage_bounds.data_ptr(), self.page_bytes, self.requests,
+            self.pages, tier.layers, queue_depth, tier.device_index,
+            self.epoch.data_ptr(), self.cursor.data_ptr(), self.generations.data_ptr(),
+            self.stage_generations.data_ptr(), self.coverage.data_ptr(),
+            self.stage_keys.data_ptr(), self.ready.data_ptr(), self.counters.data_ptr(),
+            ctypes.byref(handle),
+        )
+        self.handle = handle.value
+
+    def _stream(self):
+        return torch.cuda.current_stream(self.device).cuda_stream
+
+    def begin_step(self):
+        checked(self.module, "xm_batch_begin", self.handle, self._stream())
+
+    def request_layer(self, layer, req_indices, page_counts, active_count=None, *, next_step=False):
+        if req_indices.dtype != torch.int64 or req_indices.device != self.epoch.device or not req_indices.is_contiguous():
+            raise ValueError("Quest active request slots must be contiguous GPU int64")
+        if page_counts.dtype != torch.int32 or page_counts.device != self.epoch.device or not page_counts.is_contiguous() or page_counts.numel() != self.requests:
+            raise ValueError("Quest complete-page counts must be GPU int32 indexed by request slot")
+        if active_count is not None and (active_count.dtype != torch.int32 or active_count.device != self.epoch.device or not active_count.is_contiguous() or active_count.numel() != 1):
+            raise ValueError("Quest active count must be a one-element GPU int32 tensor")
+        checked(
+            self.module, "xm_batch_request", self.handle, layer,
+            req_indices.data_ptr(), page_counts.data_ptr(), req_indices.numel(),
+            active_count.data_ptr() if active_count is not None else 0,
+            int(next_step), self._stream(),
+        )
+
+    def wait_layer(self, layer):
+        checked(self.module, "xm_batch_wait", self.handle, layer, self._stream())
+
+    def invalidate_request(self, req_pool_idx):
+        checked(self.module, "xm_batch_invalidate", self.handle, req_pool_idx, self._stream())
+
+    def statistics(self, *, synchronize=True):
+        """Non-synchronizing snapshots read CPU worker atomics only."""
+        values = (ctypes.c_uint64 * 12)()
+        checked(self.module, "xm_batch_statistics", self.handle, values, int(synchronize))
+        names = (
+            "host_batch_api_calls", "completed_batches", "completed_bytes",
+            "submitted_descriptors", "submitted_bytes", "future_batches",
+            "future_submitted_bytes", "cpu_idle_polls", "errors",
+            "cpu_submission_ns", "mapped_queue_bytes", "reserved",
+        )
+        result = dict(zip(names, values))
+        result.update(
+            transport="gpu_descriptors_cpu_batch", batch_api="cudaMemcpyBatchAsync",
+            completion_dependency="cuda_graph_batch_memop", queue_depth=self.queue_depth,
+            native_source_sha256=self.module._xm_source_sha256,
+            gpu_counters_synchronized=bool(synchronize),
+        )
+        if synchronize:
+            names = (
+                "gpu_batches", "gpu_descriptors", "requested_bytes",
+                "gpu_future_batches", "gpu_future_bytes", "empty_batches",
+                "reused_requests", "delta_requests", "current_reused_requests",
+                "queue_wait_cycles", "gpu_errors",
+            )
+            result.update(zip(names, self.counters.cpu().tolist()))
+        return result
+
+    def close(self):
+        if self.handle:
+            handle, self.handle = self.handle, 0
+            checked(self.module, "xm_batch_destroy", handle)

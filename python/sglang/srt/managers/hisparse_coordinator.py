@@ -822,7 +822,11 @@ class HiSparseCoordinator:
             # the same device K rows.  The next forward pass waits on
             # _backup_done_event (recorded after the DMA), so retrieve_topk
             # in the next step sees fully-updated bounds.
-            if self.mode == MODE_QUEST:
+            if (
+                self.mode == MODE_QUEST
+                and getattr(self.quest_algorithm, "xm_transfer_backend", "device_graph")
+                != "cpu_batch"
+            ):
                 self._update_quest_decode_representations(
                     backup_req_indices, device_locs
                 )

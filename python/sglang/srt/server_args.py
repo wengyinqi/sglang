@@ -5749,6 +5749,10 @@ class ServerArgs:
             "mpu_device_ids (1-4 CUDA-visible storage ordinals), mpu_capacity_ratio "
             "(total backing slots / physical compute slots, default 2.0), and "
             "mpu_memory_reserve_bytes (per storage GPU, default 1073741824). "
+            "CPU-backed Quest summary offload selects xm_quest_transfer_backend "
+            "(device_graph by default, or cpu_batch for GPU-produced page "
+            "descriptors and a CPU batch publisher) and xm_quest_prefetch_mode "
+            "(on_demand or lookahead with cross-step prefetch in cpu_batch). "
             'Example: \'{"algorithm": "quest", "backing_store": "mpu", "mpu_device_ids": [1]}\'',
         )
         parser.add_argument(

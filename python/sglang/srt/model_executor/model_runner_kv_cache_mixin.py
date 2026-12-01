@@ -800,6 +800,7 @@ class ModelRunnerKVCacheMixin:
             head_dim=self.model_config.head_dim,
             device_buffer_size=cfg.device_buffer_size if self.enable_hisparse else 0,
             xm_bounds_offload=cfg.xm_quest_bounds_offload,
+            xm_transfer_backend=cfg.xm_quest_transfer_backend,
             xm_fused_retrieval_attention=cfg.xm_fused_retrieval_attention,
             device_token_capacity=token_capacity,
             host_to_device_ratio=cfg.host_to_device_ratio,

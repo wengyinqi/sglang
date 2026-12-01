@@ -45,6 +45,7 @@ def scheduler_observation(port):
                         "disable_cuda_graph",
                         "cuda_graph_bs",
                         "effective_max_running_requests_per_dp",
+                        "quest_summary_transfer",
                     )
                     if key in state
                 }

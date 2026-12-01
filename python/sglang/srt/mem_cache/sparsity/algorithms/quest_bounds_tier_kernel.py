@@ -14,6 +14,8 @@ def _finalize_bounds(
     pages,
     running_min,
     running_max,
+    active_count,
+    HAS_ACTIVE_COUNT: tl.constexpr,
     MAX_REQS: tl.constexpr,
     MAX_PAGES: tl.constexpr,
     KVHD: tl.constexpr,
@@ -24,11 +26,14 @@ def _finalize_bounds(
     active = tl.program_id(1)
     tile = tl.program_id(2)
     req = tl.load(req_indices + active).to(tl.int64)
-    page = tl.load(pages + req).to(tl.int64)
-    count = tl.load(counts + req)
-    complete = (count == PAGE_SIZE - 1) & (page < MAX_PAGES)
+    valid = (req >= 0) & (req < MAX_REQS)
+    if HAS_ACTIVE_COUNT:
+        valid = valid & (active < tl.load(active_count))
+    page = tl.load(pages + req, mask=valid, other=0).to(tl.int64)
+    count = tl.load(counts + req, mask=valid, other=0)
+    complete = valid & (count == PAGE_SIZE - 1) & (page < MAX_PAGES)
     d = tile * BLOCK + tl.arange(0, BLOCK)
-    mask = d < KVHD
+    mask = (d < KVHD) & valid
     source = (layer * MAX_REQS + req) * KVHD + d
     minimum = tl.load(running_min + source, mask=mask, other=0)
     maximum = tl.load(running_max + source, mask=mask, other=0)
@@ -57,12 +62,24 @@ def _finalize_bounds(
 
 
 @triton.jit
-def _advance_counts(req_indices, counts, pages, PAGE_SIZE: tl.constexpr):
-    req = tl.load(req_indices + tl.program_id(0)).to(tl.int64)
-    count = tl.load(counts + req)
-    page = tl.load(pages + req)
-    tl.store(pages + req, page + (count == PAGE_SIZE - 1).to(tl.int32))
-    tl.store(counts + req, (count + 1) % PAGE_SIZE)
+def _advance_counts(
+    req_indices,
+    counts,
+    pages,
+    active_count,
+    MAX_REQS: tl.constexpr,
+    PAGE_SIZE: tl.constexpr,
+    HAS_ACTIVE_COUNT: tl.constexpr,
+):
+    row = tl.program_id(0)
+    req = tl.load(req_indices + row).to(tl.int64)
+    valid = (req >= 0) & (req < MAX_REQS)
+    if HAS_ACTIVE_COUNT:
+        valid = valid & (row < tl.load(active_count))
+    count = tl.load(counts + req, mask=valid, other=0)
+    page = tl.load(pages + req, mask=valid, other=0)
+    tl.store(pages + req, page + (count == PAGE_SIZE - 1).to(tl.int32), mask=valid)
+    tl.store(counts + req, (count + 1) % PAGE_SIZE, mask=valid)
 
 
 @triton.jit
@@ -92,7 +109,14 @@ def _invalidate_bounds(
 
 
 def finalize_bounds(
-    tier, req_indices, running_min, running_max, counts, pages, page_size
+    tier,
+    req_indices,
+    running_min,
+    running_max,
+    counts,
+    pages,
+    page_size,
+    active_count=None,
 ):
     if not req_indices.numel():
         return
@@ -105,6 +129,8 @@ def finalize_bounds(
         pages,
         running_min,
         running_max,
+        active_count if active_count is not None else req_indices,
+        HAS_ACTIVE_COUNT=active_count is not None,
         MAX_REQS=tier.backing_bounds.shape[1],
         MAX_PAGES=tier.backing_bounds.shape[2],
         KVHD=kvhd,
@@ -114,7 +140,13 @@ def finalize_bounds(
     )
     # Keep counters immutable until every layer has consumed the old values.
     _advance_counts[(req_indices.numel(),)](
-        req_indices, counts, pages, PAGE_SIZE=page_size
+        req_indices,
+        counts,
+        pages,
+        active_count if active_count is not None else req_indices,
+        MAX_REQS=tier.backing_bounds.shape[1],
+        PAGE_SIZE=page_size,
+        HAS_ACTIVE_COUNT=active_count is not None,
     )
 
 

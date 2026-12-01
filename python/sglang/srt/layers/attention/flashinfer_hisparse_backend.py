@@ -607,7 +607,20 @@ class FlashInferHiSparseDecodeBackend(AttentionBackend):
             # Metadata is initialized only once before two warmup forwards
             # and capture. Put the epoch increment/first copy in the actual
             # first layer so every warmup and every replay gets a fresh key.
-            self.quest.begin_summary_step()
+            if (
+                getattr(self.quest, "xm_transfer_backend", "device_graph")
+                == "cpu_batch"
+            ):
+                self.quest.begin_summary_step(
+                    forward_batch.req_pool_indices,
+                    forward_batch.seq_lens,
+                    self.coord.num_real_reqs,
+                    resolved_write_locs=forward_batch.token_to_kv_pool._resolve_write_loc(
+                        forward_batch.out_cache_loc
+                    ),
+                )
+            else:
+                self.quest.begin_summary_step()
 
         # 1. Save new K/V to the hot buffer.  HiSparseMHATokenToKVPool's
         #    _resolve_write_loc reroutes loc → reserved hot-buffer slot.
@@ -656,6 +669,20 @@ class FlashInferHiSparseDecodeBackend(AttentionBackend):
         finally:
             if use_protection:
                 protect(False)
+        if (
+            getattr(self.quest, "xm_transfer_backend", "device_graph") == "cpu_batch"
+            and layer.layer_id == self.quest.end_layer - 1
+            and save_kv_cache
+            and k is not None
+        ):
+            # Every attention layer has now stored this token's K at the same
+            # resolved hot-buffer row. Publish all-layer bounds once, then
+            # prefetch early next-step layers while the final MoE/logits run.
+            pool = forward_batch.token_to_kv_pool
+            self.quest.finish_summary_step(
+                pool.k_data_ptrs,
+                pool._resolve_write_loc(forward_batch.out_cache_loc),
+            )
         if (
             protection_enabled
             and not capturing

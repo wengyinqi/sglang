@@ -26,12 +26,14 @@ import triton.language as tl
 
 @triton.jit
 def _quest_decode_bounds_kernel(
-    k_data_ptrs,          # [num_total_layers] uint64 (pointer per layer)
-    device_locs_ptr,      # [num_active_reqs] int (32 or 64)
-    req_indices_ptr,      # [num_active_reqs] int64
-    running_k_min_ptr,    # [num_quest_layers, max_reqs, kv_heads, head_dim] bf16
-    running_k_max_ptr,    # ditto
+    k_data_ptrs,  # [num_total_layers] uint64 (pointer per layer)
+    device_locs_ptr,  # [num_active_reqs] int (32 or 64)
+    req_indices_ptr,  # [num_active_reqs] int64
+    running_k_min_ptr,  # [num_quest_layers, max_reqs, kv_heads, head_dim] bf16
+    running_k_max_ptr,  # ditto
+    active_count,
     layer_offset_start,
+    HAS_ACTIVE_COUNT: tl.constexpr,
     MAX_REQS: tl.constexpr,
     KVHD: tl.constexpr,
     BLOCK_KVHD: tl.constexpr,
@@ -48,6 +50,9 @@ def _quest_decode_bounds_kernel(
     # Per-active-req metadata.
     device_loc = tl.load(device_locs_ptr + pid_req).to(tl.int64)
     req_idx = tl.load(req_indices_ptr + pid_req).to(tl.int64)
+    active = (req_idx >= 0) & (req_idx < MAX_REQS)
+    if HAS_ACTIVE_COUNT:
+        active = active & (pid_req < tl.load(active_count))
 
     # KVHD tile.
     d_off_local = tl.arange(0, BLOCK_KVHD)
@@ -55,12 +60,13 @@ def _quest_decode_bounds_kernel(
 
     # Read K[device_loc, kvhd_tile] from this layer's buffer.
     k_offsets = device_loc * KVHD + d_off
-    new_k = tl.load(k_buf_ptr + k_offsets)  # [BLOCK_KVHD] bf16
+    mask = active & (d_off < KVHD)
+    new_k = tl.load(k_buf_ptr + k_offsets, mask=mask, other=0)
 
     # Read running min/max for this (layer, req, kvhd_tile).
     out_base = pid_layer * MAX_REQS * KVHD + req_idx * KVHD + d_off
-    cur_min = tl.load(running_k_min_ptr + out_base)
-    cur_max = tl.load(running_k_max_ptr + out_base)
+    cur_min = tl.load(running_k_min_ptr + out_base, mask=mask, other=0)
+    cur_max = tl.load(running_k_max_ptr + out_base, mask=mask, other=0)
 
     # Element-wise min/max in fp32 to be safe with bf16 NaN handling
     # (running buffers are seeded with bf16 ±max which equal each other in bf16
@@ -71,8 +77,8 @@ def _quest_decode_bounds_kernel(
     new_min = tl.minimum(cur_min_f32, new_k_f32).to(tl.bfloat16)
     new_max = tl.maximum(cur_max_f32, new_k_f32).to(tl.bfloat16)
 
-    tl.store(running_k_min_ptr + out_base, new_min)
-    tl.store(running_k_max_ptr + out_base, new_max)
+    tl.store(running_k_min_ptr + out_base, new_min, mask=mask)
+    tl.store(running_k_max_ptr + out_base, new_max, mask=mask)
 
 
 def quest_decode_bounds(
@@ -82,6 +88,7 @@ def quest_decode_bounds(
     running_k_min: torch.Tensor,
     running_k_max: torch.Tensor,
     layer_offset_start: int,
+    active_count: torch.Tensor | None = None,
 ) -> None:
     """Fused all-layer Quest decode-bounds update.
 
@@ -132,7 +139,9 @@ def quest_decode_bounds(
         req_indices,
         running_k_min,
         running_k_max,
+        active_count if active_count is not None else req_indices,
         layer_offset_start,
+        HAS_ACTIVE_COUNT=active_count is not None,
         MAX_REQS=max_reqs,
         KVHD=kvhd,
         BLOCK_KVHD=block_kvhd,

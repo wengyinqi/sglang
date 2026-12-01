@@ -128,6 +128,24 @@ def test_capacity_mapping_growth_does_not_change_fixed_selector_budget():
     )
 
 
+def test_batch_sized_transfer_views_keep_fixed_owners_and_shapes_stable():
+    value = fixture()
+    quest = value.quest_algorithm
+    quest._step_transfer_req_buf = Tensor(99, 64, (8,))
+    quest._summary_req_indices = Tensor(99, 64, (1,))
+    quest._summary_active_count = value.num_real_reqs
+    first = LEDGER.collect_quest_memory(value)
+    quest._summary_req_indices = Tensor(99, 64, (2,))
+    second = LEDGER.collect_quest_memory(value)
+    assert first["retained_gpu_pool_bytes"] == second["retained_gpu_pool_bytes"]
+    assert first["retained_gpu_pool_shapes"] == second["retained_gpu_pool_shapes"]
+    shapes = second["retained_gpu_pool_shapes"]
+    assert "quest._step_transfer_req_buf" in shapes
+    assert "coordinator.num_real_reqs" in shapes
+    assert "quest._summary_req_indices" not in shapes
+    assert "quest._summary_active_count" not in shapes
+
+
 def test_missing_cuda_selector_storage_is_an_error():
     value = fixture()
     value.quest_algorithm.page_k_min = Tensor(99, kind="cpu")
