@@ -124,6 +124,10 @@ from sglang.srt.lora.lora_registry import LoRARef
 from sglang.srt.managers.schedule_batch import sanity_check_mm_pad_shift_value
 from sglang.srt.mem_cache.allocator import BaseTokenToKVPoolAllocator
 from sglang.srt.mem_cache.memory_pool import ReqToTokenPool
+from sglang.srt.mem_cache.sparsity.prefetch_priority import (
+    begin_prefetch_publication,
+    wait_prefetch_publication,
+)
 from sglang.srt.model_executor.breakable_cuda_graph_runner import (
     BreakableCudaGraphRunner,
 )
@@ -737,6 +741,7 @@ class ModelRunner(ModelRunnerKVCacheMixin):
                     xm_prefetch_mode=hisparse_cfg.xm_quest_prefetch_mode,
                     xm_transfer_backend=hisparse_cfg.xm_quest_transfer_backend,
                     xm_prefetch_protect=hisparse_cfg.xm_prefetch_protect,
+                    xm_prefetch_segment_bytes=hisparse_cfg.xm_prefetch_segment_bytes,
                 )
                 quest.init_storage(
                     start_layer=self.start_layer,
@@ -3003,7 +3008,7 @@ class ModelRunner(ModelRunnerKVCacheMixin):
                 forward_batch,
             ) as recorder_outputs,
         ):
-            output = self._forward_raw(
+            output = self._forward_with_prefetch_publication(
                 forward_batch,
                 skip_attn_backend_init,
                 pp_proxy_tensors,
@@ -3024,7 +3029,7 @@ class ModelRunner(ModelRunnerKVCacheMixin):
                         next(gen)
                     except StopIteration:
                         break
-                output = self._forward_raw(
+                output = self._forward_with_prefetch_publication(
                     forward_batch,
                     skip_attn_backend_init,
                     pp_proxy_tensors,
@@ -3051,6 +3056,34 @@ class ModelRunner(ModelRunnerKVCacheMixin):
             self.msprobe_debugger.stop()
             self.msprobe_debugger.step()
 
+        return output
+
+    def _forward_with_prefetch_publication(
+        self,
+        forward_batch: ForwardBatch,
+        skip_attn_backend_init: bool,
+        pp_proxy_tensors: Optional[PPProxyTensors],
+        reinit_attn_backend: bool = False,
+        split_forward_count: int = 1,
+    ) -> ModelRunnerOutput:
+        publication_targets = (
+            begin_prefetch_publication(
+                self.gpu_id if self.device == "cuda" else self.device
+            )
+            if forward_batch.forward_mode.is_decode() and forward_batch.batch_size > 0
+            else ()
+        )
+        output = self._forward_raw(
+            forward_batch,
+            skip_attn_backend_init,
+            pp_proxy_tensors,
+            reinit_attn_backend,
+            split_forward_count,
+        )
+        # A later pageable D2H/synchronizing CUDA API can hold the context lock
+        # needed by the publisher. Let it submit this forward's commands first.
+        # This mapped-CPU checkpoint does not wait for CE payload completion.
+        wait_prefetch_publication(publication_targets)
         return output
 
     def _forward_raw(

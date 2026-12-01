@@ -434,7 +434,9 @@ def verify_provenance(
                 "xm_fused_retrieval_attention",
                 "xm_quest_bounds_offload",
                 "xm_quest_prefetch_mode",
+                "xm_quest_transfer_backend",
                 "xm_prefetch_protect",
+                "xm_prefetch_segment_bytes",
                 "xm_cache_hbm_budget_bytes",
             )
         )

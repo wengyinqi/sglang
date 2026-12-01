@@ -9,12 +9,15 @@ TASK_PYTHON=/opt/mpu/ci-stage01/runtime/bin/python
 mkdir -p "$TASK_ROOT/results" "$TASK_ROOT/cache/torch_extensions" "$TASK_ROOT/cache/triton" "$TASK_ROOT/cache/jit"
 test -d "$SOURCE_ROOT/python/sglang"
 PROFILE_DOCKER_ARGS=()
+if [[ "${SGLANG_XM_BATCH_DEBUG:-0}" == "1" ]]; then
+  PROFILE_DOCKER_ARGS+=(-e SGLANG_XM_BATCH_DEBUG=1)
+fi
 if [[ -n "${XM_NSIGHT_ROOT:-}" ]]; then
   # Explicitly opt in only for independent, bounded profiling commands.
   test -f "$XM_NSIGHT_ROOT/nsys-bin-relative.txt"
   NSYS_RELATIVE_DIR=$(< "$XM_NSIGHT_ROOT/nsys-bin-relative.txt")
   test -x "$XM_NSIGHT_ROOT/$NSYS_RELATIVE_DIR/nsys"
-  PROFILE_DOCKER_ARGS=(
+  PROFILE_DOCKER_ARGS+=(
     --cap-add SYS_PTRACE --security-opt seccomp=unconfined
     --mount "type=bind,src=$XM_NSIGHT_ROOT,dst=/nsight,readonly"
     -e "PATH=/nsight/$NSYS_RELATIVE_DIR:/opt/mpu/ci-stage01/runtime/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"

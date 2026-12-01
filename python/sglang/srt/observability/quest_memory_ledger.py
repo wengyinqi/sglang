@@ -71,9 +71,7 @@ def collect_quest_memory(coordinator):
         required.update(("page_k_bounds", "page_k_min", "page_k_max"))
     else:
         selector["bounds_tier"] = cuda_attributes(tier)
-    if (
-        not required <= selector.keys()
-    ):
+    if not required <= selector.keys():
         raise ValueError(
             "Quest memory ledger requires initialized CUDA selector storage"
         )
@@ -118,6 +116,11 @@ def collect_quest_memory(coordinator):
         "allocated_backing_kv_bytes": backing_bytes,
         "allocated_backing_quest_summary_bytes": (
             allocation_bytes(tier.backing_bounds) if tier is not None else 0
+        ),
+        "allocated_prefetch_priority_state_bytes": (
+            allocation_bytes(tier.priority_gate)
+            if tier is not None and hasattr(tier, "priority_gate")
+            else 0
         ),
         "gpu_memory_ledger": {
             "schema_version": 1,

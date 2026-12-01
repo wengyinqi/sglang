@@ -1,5 +1,6 @@
 // GPU descriptor production and CPU batch publication for Quest bounds.
-// Payload copies use one cudaMemcpyBatchAsync call per published GPU batch.
+// Payload copies use bounded cuMemcpyBatchAsync command segments. Optional
+// CE stream waits acquire a GPU semaphore before every segment.
 // Completion waits are CUDA Graph batch-memop nodes, not SM polling kernels.
 #include <cuda.h>
 #include <cuda_runtime.h>
@@ -8,12 +9,15 @@
 #include <atomic>
 #include <chrono>
 #include <cstdint>
+#include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <mutex>
 #include <stdexcept>
 #include <string>
 #include <thread>
 #include <vector>
+#include "xm_bounds_segments.h"
 
 #if CUDART_VERSION < 13000
 #error "Quest CPU batch publication requires the CUDA 13 batch memcpy API"
@@ -52,8 +56,14 @@ struct alignas(64) Header {
 static_assert(sizeof(Header) == 64);
 struct alignas(64) Control {
   volatile unsigned fatal;
-  unsigned padding[15];
+  volatile unsigned closing;
+  volatile U64 eager_done;
+  volatile U64 eager_batches;
+  volatile U64 forward_done;
+  volatile U64 forward_batches;
+  unsigned padding[6];
 };
+static_assert(sizeof(Control) == 64);
 
 struct DeviceState {
   unsigned char* queue;
@@ -76,6 +86,7 @@ struct DeviceState {
   U64* keys;
   unsigned* ready;
   U64* counters;
+  unsigned* gate; // mask, lock, and attention/dispatch/combine nesting depths
   U64 timeout_cycles;
 };
 
@@ -92,15 +103,55 @@ __global__ void invalidate_kernel(DeviceState state, int request) {
   if (state.control->fatal) fatal(state);
   ++state.generations[request];
 }
+__global__ void forward_done_kernel(DeviceState state, const int* active_count) {
+  if (state.control->fatal) fatal(state);
+  if (active_count && *active_count == 0) return; // Graph warmup / idle padding.
+  state.control->forward_batches = *state.cursor;
+  __threadfence_system();
+  ++state.control->forward_done;
+  __threadfence_system();
+}
 __global__ void check_kernel(DeviceState state, int stage) {
   if (state.control->fatal || state.ready[stage] != 1) fatal(state);
+}
+
+__global__ void protect_kernel(DeviceState state, int operation, bool protected_operation) {
+  if (state.control->closing) return;
+  if (state.control->fatal) fatal(state);
+  const U64 start = clock64();
+  while (atomicCAS(state.gate + 1, 0U, 1U) != 0) {
+    if (clock64() - start > state.timeout_cycles) fatal(state);
+    __nanosleep(128);
+  }
+  if (state.control->closing) {
+    atomicExch(state.gate, 0U);
+    __threadfence_system();
+    atomicExch(state.gate + 1, 0U);
+    return;
+  }
+  unsigned& depth = state.gate[2 + operation];
+  if (protected_operation) {
+    if (depth == ~0U) fatal(state);
+    ++depth;
+    atomicOr(state.gate, 1U << operation);
+    atomicAdd(state.counters + 11 + operation, 1ULL);
+  } else {
+    if (!depth) fatal(state);
+    if (--depth == 0) atomicAnd(state.gate, ~(1U << operation));
+    atomicAdd(state.counters + 14 + operation, 1ULL);
+  }
+  // Close is allowed while a captured model stream still has gate writes in
+  // flight. Its host-visible flag prevents a late close from re-blocking CE.
+  if (state.control->closing) atomicExch(state.gate, 0U);
+  __threadfence_system();
+  atomicExch(state.gate + 1, 0U);
 }
 
 // One block compacts contiguous, uncovered complete-page ranges. The CPU never
 // walks requests, computes page coverage, or constructs transfer addresses.
 __global__ void produce_kernel(
     DeviceState state, int layer, const int64_t* requests,
-    const int* page_counts, int rows, const int* active_count, bool future) {
+    const int* page_counts, int rows, const int* active_count, bool future, U64 eager_token) {
   __shared__ Header* header;
   __shared__ U64* sources;
   __shared__ U64* destinations;
@@ -194,6 +245,12 @@ __global__ void produce_kernel(
       __threadfence_system();
       state.ready[stage] = 1;
     }
+    if (eager_token) {
+      state.control->eager_batches = *state.cursor;
+      __threadfence_system();
+      state.control->eager_done = eager_token;
+      __threadfence_system();
+    }
   }
 }
 
@@ -204,14 +261,27 @@ struct Engine {
   int device = 0;
   CUcontext context = nullptr;
   cudaStream_t copy_stream = nullptr;
+  cudaStream_t recovery_stream = nullptr;
+  bool priority_enabled = false;
+  size_t segment_bytes = 0;
+  U64 eager_issued = 0;
   std::vector<cudaEvent_t> events;
   std::vector<bool> pending;
+  std::vector<U64> segment_counts;
   std::vector<std::chrono::steady_clock::time_point> launched;
   std::atomic<bool> stop{false};
-  std::atomic<U64> stats[12]{};
+  std::atomic<bool> worker_ready{false};
+  std::atomic<U64> stats[17]{};
   std::thread worker;
   std::mutex error_mutex;
   std::string worker_error;
+
+  void trace(const char* phase, U64 value = 0) {
+    if (std::getenv("SGLANG_XM_BATCH_DEBUG")) {
+      std::fprintf(stderr, "Quest CPU batch %s: %llu\n", phase, value);
+      std::fflush(stderr);
+    }
+  }
 
   Header* header(int slot) {
     return reinterpret_cast<Header*>(reinterpret_cast<unsigned char*>(host_queue) + slot * state.stride);
@@ -220,6 +290,13 @@ struct Engine {
     { std::lock_guard<std::mutex> lock(error_mutex); worker_error = message; }
     stats[8].fetch_add(1, std::memory_order_relaxed);
     __atomic_store_n(&host_control->fatal, 1U, __ATOMIC_RELEASE);
+    // A failure must release CE checkpoint waits from an independent stream.
+    if (priority_enabled && recovery_stream) {
+      cuStreamWriteValue32(reinterpret_cast<CUstream>(recovery_stream),
+                          reinterpret_cast<CUdeviceptr>(state.gate), 0,
+                          CU_STREAM_WRITE_VALUE_DEFAULT);
+      cuStreamSynchronize(reinterpret_cast<CUstream>(recovery_stream));
+    }
     // Release graph waits into an explicit fatal guard. Value 3 is never data-ready.
     for (int stage = 0; stage < 2; ++stage)
       cuStreamWriteValue32(reinterpret_cast<CUstream>(copy_stream),
@@ -230,24 +307,32 @@ struct Engine {
     try {
       rt(cudaSetDevice(device), "worker cudaSetDevice");
       dr(cuCtxSetCurrent(context), "worker cuCtxSetCurrent");
+      // Model capture can overlap retirement of an earlier eager batch. This
+      // thread only touches its independent streams; event queries and async
+      // publication must not invalidate another thread's global capture.
+      auto capture_mode = cudaStreamCaptureModeRelaxed;
+      rt(cudaThreadExchangeStreamCaptureMode(&capture_mode), "publisher capture mode");
+      worker_ready.store(true, std::memory_order_release);
+      trace("worker initialized");
       U64 next = 0;
-      cudaMemcpyAttributes attributes{};
-      attributes.srcAccessOrder = cudaMemcpySrcAccessOrderStream;
+      CUmemcpyAttributes attributes{};
+      attributes.srcAccessOrder = CU_MEMCPY_SRC_ACCESS_ORDER_STREAM;
       size_t attribute_index = 0;
       while (!stop.load(std::memory_order_acquire)) {
         bool progress = false;
         for (int slot = 0; slot < state.depth; ++slot) {
           if (!pending[slot]) continue;
-          const auto status = cudaEventQuery(events[slot]);
-          if (status == cudaSuccess) {
+          const auto status = cuEventQuery(reinterpret_cast<CUevent>(events[slot]));
+          if (status == CUDA_SUCCESS) {
             auto* batch = header(slot);
             stats[1].fetch_add(1, std::memory_order_relaxed);
             stats[2].fetch_add(batch->bytes, std::memory_order_relaxed);
+            stats[15].fetch_add(segment_counts[slot], std::memory_order_relaxed);
             pending[slot] = false;
             __atomic_store_n(&batch->state, 0U, __ATOMIC_RELEASE);
             progress = true;
-          } else if (status != cudaErrorNotReady) {
-            rt(status, "batch completion event");
+          } else if (status != CUDA_ERROR_NOT_READY) {
+            dr(status, "batch completion event");
           } else if (std::chrono::steady_clock::now() - launched[slot] > std::chrono::seconds(30)) {
             throw std::runtime_error("Quest batch copy completion exceeded 30 seconds");
           }
@@ -255,6 +340,7 @@ struct Engine {
         const int slot = next % state.depth;
         auto* batch = header(slot);
         if (__atomic_load_n(&batch->state, __ATOMIC_ACQUIRE) == 1) {
+          trace("logical batch", batch->key);
           if (!batch->count || batch->count > static_cast<unsigned>(state.requests) || batch->stage > 1)
             throw std::runtime_error("Invalid GPU-produced batch header");
           auto* arrays = reinterpret_cast<unsigned char*>(batch) + sizeof(Header);
@@ -262,15 +348,42 @@ struct Engine {
           auto* destinations = reinterpret_cast<void* const*>(arrays + state.requests * sizeof(U64));
           auto* sizes = reinterpret_cast<const size_t*>(arrays + state.requests * 2 * sizeof(U64));
           const auto started = std::chrono::steady_clock::now();
-          // Exactly one publication API call for the whole GPU-generated list.
-          rt(cudaMemcpyBatchAsync(destinations, sources, sizes, batch->count,
-                                  &attributes, &attribute_index, 1, copy_stream),
-             "cudaMemcpyBatchAsync");
+          U64 segments = 0;
+          xm_bounds::for_each_copy_segment(sources, destinations, sizes, batch->count,
+              segment_bytes, [&](const auto& src, const auto& dst, const auto& amount,
+                                 size_t bytes) {
+                if (priority_enabled) {
+                  dr(cuStreamWaitValue32(reinterpret_cast<CUstream>(copy_stream),
+                      reinterpret_cast<CUdeviceptr>(state.gate), 0,
+                      CU_STREAM_WAIT_VALUE_EQ), "CE priority checkpoint wait");
+                  stats[14].fetch_add(1, std::memory_order_relaxed);
+                }
+                trace("segment submit begin", bytes);
+                // Publication fences keep a host-blocking consumer from
+                // holding CUDA's lock while these Driver commands are appended.
+                std::vector<CUdeviceptr> source_addresses(src.size()), destination_addresses(src.size());
+                for (size_t index = 0; index < src.size(); ++index) {
+                  source_addresses[index] = reinterpret_cast<CUdeviceptr>(src[index]);
+                  destination_addresses[index] = reinterpret_cast<CUdeviceptr>(dst[index]);
+                }
+                dr(cuMemcpyBatchAsync(destination_addresses.data(), source_addresses.data(),
+                    const_cast<size_t*>(amount.data()), src.size(), &attributes,
+                    &attribute_index, 1, reinterpret_cast<CUstream>(copy_stream)), "cuMemcpyBatchAsync");
+                trace("segment submitted", bytes);
+                ++segments;
+                stats[0].fetch_add(1, std::memory_order_relaxed);
+                stats[12].fetch_add(1, std::memory_order_relaxed);
+                stats[13].fetch_add(src.size(), std::memory_order_relaxed);
+                stats[16].store(std::max<U64>(stats[16].load(std::memory_order_relaxed), bytes),
+                                std::memory_order_relaxed);
+              });
           dr(cuStreamWriteValue32(reinterpret_cast<CUstream>(copy_stream),
                                  reinterpret_cast<CUdeviceptr>(state.ready + batch->stage),
                                  1, CU_STREAM_WRITE_VALUE_DEFAULT), "copy completion stream write");
-          rt(cudaEventRecord(events[slot], copy_stream), "batch completion event record");
-          stats[0].fetch_add(1, std::memory_order_relaxed);
+          trace("completion write submitted");
+          dr(cuEventRecord(reinterpret_cast<CUevent>(events[slot]),
+                           reinterpret_cast<CUstream>(copy_stream)), "batch completion event record");
+          stats[11].fetch_add(1, std::memory_order_release);
           stats[3].fetch_add(batch->count, std::memory_order_relaxed);
           stats[4].fetch_add(batch->bytes, std::memory_order_relaxed);
           if (batch->future) {
@@ -281,6 +394,7 @@ struct Engine {
                                 std::chrono::steady_clock::now() - started).count(),
                             std::memory_order_relaxed);
           pending[slot] = true;
+          segment_counts[slot] = segments;
           launched[slot] = std::chrono::steady_clock::now();
           __atomic_store_n(&batch->state, 2U, __ATOMIC_RELEASE);
           ++next;
@@ -299,7 +413,38 @@ struct Engine {
       throw std::runtime_error(worker_error.empty() ? "Quest CPU batch worker failed" : worker_error);
     }
   }
+  void wait_publication(volatile U64* done, volatile U64* batches, U64 target) {
+    // A host-blocking pageable D2H can hold CUDA's submission lock. Poll only
+    // mapped CPU memory/atomics until all relevant commands have been queued.
+    // This is a publication fence, not a payload or GPU-compute completion wait.
+    const auto started = std::chrono::steady_clock::now();
+    while (__atomic_load_n(done, __ATOMIC_ACQUIRE) < target ||
+           stats[11].load(std::memory_order_acquire) <
+               __atomic_load_n(batches, __ATOMIC_ACQUIRE)) {
+      assert_healthy();
+      if (std::chrono::steady_clock::now() - started > std::chrono::seconds(30))
+        throw std::runtime_error("Quest CPU command publication fence timed out");
+      std::this_thread::yield();
+    }
+  }
   void drain() {
+    // Do not enter a blocking device sync while an abandoned protected scope
+    // holds CE waits. Normal scopes enqueue their GPU release without a CPU
+    // round trip; this bounded check is only a diagnostic drain safeguard.
+    if (priority_enabled) {
+      const auto start = std::chrono::steady_clock::now();
+      unsigned mask = 0;
+      do {
+        rt(cudaMemcpyAsync(&mask, state.gate, sizeof(mask), cudaMemcpyDeviceToHost,
+                           recovery_stream), "read priority gate for drain");
+        rt(cudaStreamSynchronize(recovery_stream), "priority drain check");
+        if (!mask) break;
+        assert_healthy();
+        if (std::chrono::steady_clock::now() - start > std::chrono::seconds(30))
+          throw std::runtime_error("Quest drain has an unreleased protected stage");
+        std::this_thread::yield();
+      } while (true);
+    }
     rt(cudaDeviceSynchronize(), "finish GPU descriptor producers");
     U64 expected = 0;
     rt(cudaMemcpy(&expected, state.cursor, sizeof(expected), cudaMemcpyDeviceToHost),
@@ -307,7 +452,7 @@ struct Engine {
     // Future descriptors have no consumer wait in their producing graph.
     // Wait for their CPU publication as well as the recorded DMA completion.
     const auto start = std::chrono::steady_clock::now();
-    while (stats[0].load(std::memory_order_acquire) < expected ||
+    while (stats[11].load(std::memory_order_acquire) < expected ||
            stats[1].load(std::memory_order_acquire) < expected) {
       assert_healthy();
       if (std::chrono::steady_clock::now() - start > std::chrono::seconds(30))
@@ -318,11 +463,20 @@ struct Engine {
     assert_healthy();
   }
   ~Engine() {
+    if (host_control) __atomic_store_n(&host_control->closing, 1U, __ATOMIC_RELEASE);
+    // Teardown cannot depend on a model stream which may itself wait for CE.
+    if (priority_enabled && recovery_stream) {
+      cuStreamWriteValue32(reinterpret_cast<CUstream>(recovery_stream),
+                          reinterpret_cast<CUdeviceptr>(state.gate), 0,
+                          CU_STREAM_WRITE_VALUE_DEFAULT);
+      cudaStreamSynchronize(recovery_stream);
+    }
     stop.store(true, std::memory_order_release);
     if (worker.joinable()) worker.join();
     if (copy_stream) cudaStreamSynchronize(copy_stream);
     for (auto event : events) if (event) cudaEventDestroy(event);
     if (copy_stream) cudaStreamDestroy(copy_stream);
+    if (recovery_stream) cudaStreamDestroy(recovery_stream);
     if (host_queue) cudaFreeHost(host_queue);
     if (host_control) cudaFreeHost(host_control);
   }
@@ -389,10 +543,11 @@ extern "C" int xm_batch_create(
     int requests, int pages, int layers, int depth, int device,
     uint64_t epoch, uint64_t cursor, uint64_t generations,
     uint64_t stage_generations, uint64_t coverage, uint64_t keys,
-    uint64_t ready, uint64_t counters, uint64_t* output) {
+    uint64_t ready, uint64_t counters, uint64_t gate, uint64_t segment_bytes,
+    int priority_enabled, uint64_t* output) {
   return guarded([&] {
     if (!source || !destination || !page_bytes || requests < 1 || pages < 1 ||
-        layers < 2 || depth < 2 || depth > 1024)
+        layers < 2 || depth < 2 || depth > 1024 || !gate || !segment_bytes)
       throw std::invalid_argument("Invalid Quest batch geometry");
     rt(cudaSetDevice(device), "cudaSetDevice");
     auto* value = new Engine;
@@ -416,6 +571,9 @@ extern "C" int xm_batch_create(
       value->state.keys = reinterpret_cast<U64*>(keys);
       value->state.ready = reinterpret_cast<unsigned*>(ready);
       value->state.counters = reinterpret_cast<U64*>(counters);
+      value->state.gate = reinterpret_cast<unsigned*>(gate);
+      value->priority_enabled = priority_enabled != 0;
+      value->segment_bytes = segment_bytes;
       value->state.stride = ((sizeof(Header) + requests * 3 * sizeof(U64) + 63) / 64) * 64;
       rt(cudaHostAlloc(&value->host_queue, depth * value->state.stride,
                        cudaHostAllocMapped | cudaHostAllocPortable), "cudaHostAlloc(descriptor ring)");
@@ -433,12 +591,23 @@ extern "C" int xm_batch_create(
       rt(cudaDeviceGetAttribute(&clock_rate, cudaDevAttrClockRate, device), "device clock rate");
       value->state.timeout_cycles = static_cast<U64>(clock_rate) * 1000ULL * 30ULL;
       rt(cudaStreamCreateWithFlags(&value->copy_stream, cudaStreamNonBlocking), "create batch-copy stream");
+      rt(cudaStreamCreateWithFlags(&value->recovery_stream, cudaStreamNonBlocking), "create recovery stream");
       value->events.resize(depth, nullptr);
       value->pending.resize(depth, false);
+      value->segment_counts.resize(depth, 0);
       value->launched.resize(depth);
       for (int slot = 0; slot < depth; ++slot)
         rt(cudaEventCreateWithFlags(&value->events[slot], cudaEventDisableTiming), "create batch event");
       value->worker = std::thread([value] { value->run(); });
+      // Finish one-time Runtime initialization before model D2H can depend on
+      // this worker. Steady-state publication only uses Driver APIs.
+      const auto started = std::chrono::steady_clock::now();
+      while (!value->worker_ready.load(std::memory_order_acquire)) {
+        value->assert_healthy();
+        if (std::chrono::steady_clock::now() - started > std::chrono::seconds(10))
+          throw std::runtime_error("Quest CPU publisher initialization timed out");
+        std::this_thread::yield();
+      }
       *output = reinterpret_cast<uint64_t>(value);
     } catch (...) { delete value; throw; }
   });
@@ -460,11 +629,14 @@ extern "C" int xm_batch_request(
         (!requests && rows > 0) || !pages)
       throw std::invalid_argument("Invalid Quest layer request");
     auto target = reinterpret_cast<cudaStream_t>(stream);
+    cudaStreamCaptureStatus capture;
+    rt(cudaStreamIsCapturing(target, &capture), "query producer capture");
+    const U64 eager_token = capture == cudaStreamCaptureStatusActive ? 0 : ++value->eager_issued;
     // Do not reset a semaphore while its older prefetch is still in flight.
     wait_ready(value, layer & 1, target);
     produce_kernel<<<1, 128, 0, target>>>(value->state, layer,
         reinterpret_cast<const int64_t*>(requests), reinterpret_cast<const int*>(pages),
-        rows, reinterpret_cast<const int*>(active_count), future != 0);
+        rows, reinterpret_cast<const int*>(active_count), future != 0, eager_token);
     rt(cudaGetLastError(), "produce Quest batch descriptors");
   });
 }
@@ -473,6 +645,11 @@ extern "C" int xm_batch_wait(uint64_t handle, int layer, uint64_t stream) {
     auto* value = engine(handle); value->assert_healthy();
     if (layer < 0 || layer >= value->state.layers) throw std::invalid_argument("Invalid Quest wait layer");
     auto target = reinterpret_cast<cudaStream_t>(stream);
+    cudaStreamCaptureStatus capture;
+    rt(cudaStreamIsCapturing(target, &capture), "query consumer capture");
+    if (capture != cudaStreamCaptureStatusActive && value->eager_issued)
+      value->wait_publication(&value->host_control->eager_done,
+                              &value->host_control->eager_batches, value->eager_issued);
     wait_ready(value, layer & 1, target);
     check_kernel<<<1, 1, 0, target>>>(value->state, layer & 1);
     rt(cudaGetLastError(), "batch completion fatal guard");
@@ -486,11 +663,43 @@ extern "C" int xm_batch_invalidate(uint64_t handle, int request, uint64_t stream
     rt(cudaGetLastError(), "invalidate request generation");
   });
 }
+extern "C" int xm_batch_protect(uint64_t handle, int operation, int protected_operation,
+                                uint64_t stream) {
+  return guarded([&] {
+    auto* value = engine(handle); value->assert_healthy();
+    if (!value->priority_enabled || operation < 0 || operation > 2)
+      throw std::invalid_argument("Quest priority protection is disabled or operation is invalid");
+    protect_kernel<<<1, 1, 0, reinterpret_cast<cudaStream_t>(stream)>>>(
+        value->state, operation, protected_operation != 0);
+    rt(cudaGetLastError(), "priority semaphore update");
+  });
+}
+extern "C" int xm_batch_mark_forward(uint64_t handle, uint64_t active_count, uint64_t stream) {
+  return guarded([&] {
+    auto* value = engine(handle); value->assert_healthy();
+    forward_done_kernel<<<1, 1, 0, reinterpret_cast<cudaStream_t>(stream)>>>(
+        value->state, reinterpret_cast<const int*>(active_count));
+    rt(cudaGetLastError(), "mark forward publication boundary");
+  });
+}
+extern "C" int xm_batch_forward_target(uint64_t handle, uint64_t* output) {
+  return guarded([&] {
+    auto* value = engine(handle); value->assert_healthy();
+    *output = __atomic_load_n(&value->host_control->forward_done, __ATOMIC_ACQUIRE) + 1;
+  });
+}
+extern "C" int xm_batch_publish_wait(uint64_t handle, uint64_t target) {
+  return guarded([&] {
+    auto* value = engine(handle); value->assert_healthy();
+    value->wait_publication(&value->host_control->forward_done,
+                            &value->host_control->forward_batches, target);
+  });
+}
 extern "C" int xm_batch_statistics(uint64_t handle, uint64_t* output, int synchronize) {
   return guarded([&] {
     auto* value = engine(handle); value->assert_healthy();
     if (synchronize) value->drain();
-    for (int index = 0; index < 12; ++index) output[index] = value->stats[index].load(std::memory_order_relaxed);
+    for (int index = 0; index < 17; ++index) output[index] = value->stats[index].load(std::memory_order_relaxed);
     output[10] = value->state.stride * value->state.depth + sizeof(Control);
   });
 }
@@ -498,6 +707,13 @@ extern "C" int xm_batch_destroy(uint64_t handle) {
   return guarded([&] {
     auto* value = engine(handle);
     rt(cudaSetDevice(value->device), "cudaSetDevice");
+    __atomic_store_n(&value->host_control->closing, 1U, __ATOMIC_RELEASE);
+    if (value->priority_enabled) {
+      dr(cuStreamWriteValue32(reinterpret_cast<CUstream>(value->recovery_stream),
+                             reinterpret_cast<CUdeviceptr>(value->state.gate), 0,
+                             CU_STREAM_WRITE_VALUE_DEFAULT), "release priority for close");
+      rt(cudaStreamSynchronize(value->recovery_stream), "finish priority recovery");
+    }
     try { value->drain(); }
     catch (...) { delete value; throw; }
     delete value;

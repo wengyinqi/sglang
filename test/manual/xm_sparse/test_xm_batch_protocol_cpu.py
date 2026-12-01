@@ -9,6 +9,10 @@ import importlib.util
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock, call
+from dataclasses import dataclass, field
+from typing import Optional
+import json
+import math
 
 import pytest
 import torch
@@ -71,6 +75,7 @@ def test_begin_masks_padded_duplicate_slots_and_finish_publishes_after_finalizat
     quest.bounds_tier = SimpleNamespace(
         begin_step=trace.begin,
         prefetch_next_step=trace.prefetch,
+        engine=SimpleNamespace(mark_forward_end=trace.mark_forward_end),
     )
     quest.update_decode_representations_fused = trace.update
     quest.maybe_finalize_decode_representations = trace.finalize
@@ -92,6 +97,7 @@ def test_begin_masks_padded_duplicate_slots_and_finish_publishes_after_finalizat
         ),
         call.finalize(quest._summary_req_indices, active_count=active_count),
         call.prefetch(quest._summary_req_indices, quest.running_page_idx, active_count),
+        call.mark_forward_end(active_count),
     ]
 
 
@@ -264,3 +270,247 @@ def test_begin_excludes_unresolved_model_graph_writes(
     assert quest._summary_req_indices.tolist() == expected
     assert quest._summary_req_indices.data_ptr() == backing_pointer
     quest.bounds_tier.begin_step.assert_called_once()
+
+
+def load_module(path, name):
+    spec = importlib.util.spec_from_file_location(name, path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def top_definition(path, name, namespace):
+    tree = ast.parse(path.read_text(encoding="utf-8"))
+    node = next(node for node in tree.body if getattr(node, "name", None) == name)
+    exec(
+        compile(ast.Module(body=[node], type_ignores=[]), str(path), "exec"), namespace
+    )
+    return namespace[name]
+
+
+def test_cpu_batch_protection_and_segmentation_are_real_configuration_fields():
+    base = ROOT / "python/sglang/srt/mem_cache/sparsity"
+    config_type = top_definition(
+        base / "core/sparse_coordinator.py",
+        "SparseConfig",
+        dict(dataclass=dataclass, field=field, Optional=Optional, math=math),
+    )
+    parser = top_definition(
+        base / "factory.py",
+        "_parse_sparse_config",
+        dict(json=json, math=math, SparseConfig=config_type),
+    )
+    config = dict(
+        algorithm="quest",
+        xm_quest_bounds_offload=True,
+        xm_quest_prefetch_mode="lookahead",
+        xm_quest_transfer_backend="cpu_batch",
+        xm_prefetch_protect=True,
+        xm_prefetch_segment_bytes=4096,
+    )
+    result = parser(
+        SimpleNamespace(hisparse_config=json.dumps(config), enable_hisparse=True)
+    )
+    assert result.xm_prefetch_protect is True
+    assert result.xm_prefetch_segment_bytes == 4096
+    assert not result.sparse_extra_config
+    quest = algorithm.QuestAlgorithm(
+        128,
+        64,
+        torch.device("cpu"),
+        xm_bounds_offload=True,
+        xm_prefetch_mode="lookahead",
+        xm_transfer_backend="cpu_batch",
+        xm_prefetch_protect=True,
+        xm_prefetch_segment_bytes=4096,
+    )
+    assert quest.xm_prefetch_protect is True
+    assert quest.xm_prefetch_segment_bytes == 4096
+    for value in (0, -1, True, 1.5, 1 << 63):
+        config["xm_prefetch_segment_bytes"] = value
+        with pytest.raises(ValueError, match="segment"):
+            parser(
+                SimpleNamespace(
+                    hisparse_config=json.dumps(config), enable_hisparse=True
+                )
+            )
+
+
+def test_priority_stream_and_operation_forwarding_preserves_device_graph_contract():
+    native = Mock()
+    stream = object()
+    tier_method = actual_method(
+        ALGORITHM_SOURCE.with_name("quest_bounds_batch_tier.py"),
+        "QuestBoundsBatchTier",
+        "set_protected",
+    )
+    tier = SimpleNamespace(protect=True, engine=SimpleNamespace(protect=native))
+    tier_method(tier, True, operation="dispatch", stream=stream)
+    tier_method(tier, False, operation="dispatch", stream=stream)
+    assert native.mock_calls == [
+        call(True, operation="dispatch", stream=stream),
+        call(False, operation="dispatch", stream=stream),
+    ]
+    tier.protect = False
+    tier_method(tier, True, operation="attention", stream=stream)
+    assert native.call_count == 2
+    for backend in ("cpu_batch", "device_graph"):
+        quest = algorithm.QuestAlgorithm(
+            128,
+            64,
+            torch.device("cpu"),
+            xm_bounds_offload=True,
+            xm_prefetch_mode="lookahead",
+            xm_transfer_backend=backend,
+            xm_prefetch_protect=True,
+        )
+        forwarded = Mock()
+        quest.bounds_tier = SimpleNamespace(set_protected=forwarded)
+        quest.set_prefetch_protected(True, operation="combine", stream=stream)
+        if backend == "cpu_batch":
+            forwarded.assert_called_once_with(True, operation="combine", stream=stream)
+        else:
+            forwarded.assert_called_once_with(True)
+
+
+def test_cpu_batch_memory_reserves_priority_state_and_extended_counters():
+    memory = load_module(
+        ROOT / "python/sglang/srt/mem_cache/sparsity/quest_memory.py",
+        "priority_memory_cpu",
+    )
+    dims = (128, 64, 0, 4, 8, 512, 2, 32)
+    device_graph = memory.estimate_quest_storage_bytes(*dims, xm_bounds_offload=True)
+    cpu_batch = memory.estimate_quest_storage_bytes(
+        *dims,
+        xm_bounds_offload=True,
+        xm_transfer_backend="cpu_batch",
+    )
+    # Fixed native/tier state 204 + 44R replaces DeviceGraph's 116 bytes.
+    assert cpu_batch - device_graph == 204 + 44 * 8 - 116
+
+
+def test_protected_campaign_uses_same_segment_cap_and_binds_correctness(tmp_path):
+    wrapper = load_module(
+        ROOT / "benchmark/xm_sparse/batched_dma_campaign.py",
+        "priority_campaign_cpu",
+    )
+    campaign = wrapper.load_campaign(segment_bytes=4096)
+    for plain, protected in (
+        ("batched-prefetch", "batched-prefetch-protected"),
+        ("batched-combined", "batched-combined-protected"),
+    ):
+        configs = [
+            campaign.recipe(arm)["variants"]["cpu"]["hisparse_config"]
+            for arm in (plain, protected)
+        ]
+        assert [config["xm_prefetch_segment_bytes"] for config in configs] == [
+            4096,
+            4096,
+        ]
+        assert [config["xm_prefetch_protect"] for config in configs] == [False, True]
+    proof = tmp_path / "correctness.json"
+    wrong_recipe = wrapper.load_campaign().recipe(
+        "batched-prefetch-protected", cohort_barrier=True
+    )
+    proof.write_text(
+        json.dumps(
+            dict(
+                status="success",
+                phase="correctness",
+                source_fingerprint={"sha256": "same"},
+                workload_identity=None,
+                settings=dict(
+                    model="local-model",
+                    input_lens=[512],
+                    disable_cuda_graph=False,
+                    xm_correctness_cohort_barrier=True,
+                ),
+                cases=[
+                    dict(
+                        arm="batched-prefetch-protected",
+                        status="success",
+                        stage=wrong_recipe,
+                    )
+                ],
+            )
+        ),
+        encoding="utf-8",
+    )
+    args = SimpleNamespace(
+        correctness_campaign=proof,
+        model="local-model",
+        input_lens=[512],
+        disable_cuda_graph=False,
+        arms=["batched-prefetch-protected"],
+    )
+    with pytest.raises(ValueError, match="exact cohort control recipe"):
+        campaign.correctness_gate(
+            args,
+            dict(
+                source_fingerprint={"sha256": "same"},
+                workload_identity=None,
+            ),
+        )
+
+
+def test_segment_cli_is_written_to_the_bound_campaign_plan(tmp_path):
+    wrapper = load_module(
+        ROOT / "benchmark/xm_sparse/batched_dma_campaign.py",
+        "priority_cli_cpu",
+    )
+    campaign = wrapper.load_campaign()
+    args = campaign.parse(
+        [
+            "--model",
+            "local-model",
+            "--workload",
+            str(tmp_path / "workload.json"),
+            "--output-dir",
+            str(tmp_path / "result"),
+            "--input-lens",
+            "512",
+            "--concurrencies",
+            "1",
+            "--repeats",
+            "1",
+            "--prefetch-segment-bytes",
+            "4096",
+            "--arms",
+            "batched-prefetch",
+            "batched-prefetch-protected",
+        ]
+    )
+    plan = campaign.make_plan(args)
+    assert plan["settings"]["xm_prefetch_segment_bytes"] == 4096
+    assert len(plan["cases"]) == 2
+    for case in plan["cases"]:
+        assert (
+            case["stage"]["variants"]["cpu"]["hisparse_config"][
+                "xm_prefetch_segment_bytes"
+            ]
+            == 4096
+        )
+        assert case["stage"]["xm_adaptation"]["segment_bytes"] == 4096
+
+
+def test_priority_gpu_state_has_one_named_allocation_despite_owner_aliases():
+    ledger_test = load_module(
+        ROOT / "test/manual/mpu_stages/test_quest_memory_ledger.py",
+        "priority_ledger_fixture_cpu",
+    )
+    coordinator = ledger_test.fixture("cpu")
+    gate = ledger_test.Tensor(901, 20, (5,))
+    coordinator.quest_algorithm.bounds_tier = SimpleNamespace(
+        backing_bounds=ledger_test.Tensor(902, 128, kind="cpu"),
+        priority_gate=gate,
+        transfer_tensor_owners=(gate, gate),
+    )
+    result = ledger_test.LEDGER.collect_quest_memory(coordinator)
+    assert result["allocated_prefetch_priority_state_bytes"] == 20
+    shapes = result["retained_gpu_pool_shapes"]
+    gate_allocation = shapes["quest.bounds_tier.priority_gate"]["allocation_group"]
+    for key in (
+        "quest.bounds_tier.transfer_tensor_owners.0",
+        "quest.bounds_tier.transfer_tensor_owners.1",
+    ):
+        assert shapes[key]["allocation_group"] == gate_allocation

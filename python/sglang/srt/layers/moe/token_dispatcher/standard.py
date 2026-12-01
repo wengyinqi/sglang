@@ -30,6 +30,9 @@ from sglang.srt.layers.moe.utils import (
     get_moe_runner_backend,
     should_use_flashinfer_cutlass_moe_fp4_allgather,
 )
+from sglang.srt.mem_cache.sparsity.prefetch_priority import (
+    prefetch_priority_warm_scope,
+)
 from sglang.srt.utils.common import (
     get_bool_env_var,
     get_device,
@@ -143,9 +146,12 @@ class StandardDispatcher(BaseDispatcher):
                     x_sf = torch.zeros(
                         0, x_col // 16, dtype=torch.uint8, device=hidden_states.device
                     )
-            topk_weights, topk_ids, x, x_sf = get_tp_group().all_gatherv(
-                [topk_weights, topk_ids, x, x_sf], sizes=get_dp_global_num_tokens()
-            )
+            with prefetch_priority_warm_scope(
+                self, "dispatch", x, x_sf, topk_ids, topk_weights
+            ):
+                topk_weights, topk_ids, x, x_sf = get_tp_group().all_gatherv(
+                    [topk_weights, topk_ids, x, x_sf], sizes=get_dp_global_num_tokens()
+                )
             # TODO: fuse into cutlass moe
             x_sf = nvfp4_block_scale_interleave_flashinfer(x_sf)
 
@@ -217,9 +223,12 @@ class StandardDispatcher(BaseDispatcher):
         (hidden_states,) = combine_input
         if should_use_flashinfer_cutlass_moe_fp4_allgather():
             hidden_states, global_hidden_states = get_local_dp_buffer(), hidden_states
-            get_tp_group().reduce_scatterv(
-                global_hidden_states,
-                output=hidden_states,
-                sizes=get_dp_global_num_tokens(),
-            )
+            with prefetch_priority_warm_scope(
+                self, "combine", global_hidden_states, hidden_states
+            ):
+                get_tp_group().reduce_scatterv(
+                    global_hidden_states,
+                    output=hidden_states,
+                    sizes=get_dp_global_num_tokens(),
+                )
         return hidden_states

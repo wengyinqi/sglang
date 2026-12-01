@@ -1,7 +1,8 @@
 """GPU-produced Quest page descriptors with independent CPU batch publication.
 
 The fixed ring and stage addresses are created before capture. A native CPU
-thread submits each GPU list with one CUDA 13 ``cudaMemcpyBatchAsync`` call.
+thread publishes bounded CUDA 13 ``cuMemcpyBatchAsync`` segments. Optional
+copy-stream memory waits acquire a GPU stage semaphore before each segment.
 Captured completion dependencies use stream memory-operation graph nodes.
 """
 
@@ -28,12 +29,13 @@ def native_module(device_index: int):
     if not compiler:
         raise RuntimeError("Set SGLANG_XM_NVCC to the CUDA 13 compiler")
     source = Path(__file__).parent / "csrc" / "xm_bounds_batch.cu"
+    segment_header = source.with_name("xm_bounds_segments.h")
     capability = torch.cuda.get_device_capability(device_index)
     version = subprocess.run(
         [compiler, "--version"], check=True, capture_output=True, text=True
     ).stdout
     identity = hashlib.sha256(
-        source.read_bytes() + version.encode() + str(capability).encode()
+        source.read_bytes() + segment_header.read_bytes() + version.encode() + str(capability).encode()
     ).hexdigest()[:20]
     cache = Path(os.environ.get("SGLANG_XM_NATIVE_CACHE", "~/.cache/sglang/xm-native")).expanduser()
     cache.mkdir(parents=True, exist_ok=True)
@@ -58,11 +60,15 @@ def native_module(device_index: int):
     module.xm_batch_last_error.restype = ctypes.c_char_p
     declarations = {
         "xm_batch_mapped_pointer": [u64, integer, ctypes.POINTER(u64)],
-        "xm_batch_create": [u64] * 3 + [integer] * 5 + [u64] * 8 + [ctypes.POINTER(u64)],
+        "xm_batch_create": [u64] * 3 + [integer] * 5 + [u64] * 10 + [integer, ctypes.POINTER(u64)],
         "xm_batch_begin": [u64, u64],
         "xm_batch_request": [u64, integer, u64, u64, integer, u64, integer, u64],
         "xm_batch_wait": [u64, integer, u64],
         "xm_batch_invalidate": [u64, integer, u64],
+        "xm_batch_protect": [u64, integer, integer, u64],
+        "xm_batch_mark_forward": [u64, u64, u64],
+        "xm_batch_forward_target": [u64, ctypes.POINTER(u64)],
+        "xm_batch_publish_wait": [u64, u64],
         "xm_batch_statistics": [u64, ctypes.POINTER(u64), integer],
         "xm_batch_destroy": [u64],
     }
@@ -70,6 +76,7 @@ def native_module(device_index: int):
         function = getattr(module, name)
         function.argtypes, function.restype = arguments, integer
     module._xm_source_sha256 = hashlib.sha256(source.read_bytes()).hexdigest()
+    module._xm_segment_header_sha256 = hashlib.sha256(segment_header.read_bytes()).hexdigest()
     module._xm_library_path = str(library)
     return module
 
@@ -92,9 +99,11 @@ def mapped_host_pointer(backing: torch.Tensor, device_index: int) -> int:
 class HostBatchCopyEngine:
     """Two reusable HBM stages, GPU page coverage, and a fixed descriptor ring."""
 
-    def __init__(self, tier, *, queue_depth: int = 8):
+    def __init__(self, tier, *, queue_depth: int = 8, protect: bool = False, segment_bytes: int = 1 << 20):
         if not 2 <= queue_depth <= 1024:
             raise ValueError("Quest batch queue depth must be between 2 and 1024")
+        if type(protect) is not bool or type(segment_bytes) is not int or not 0 < segment_bytes <= (1 << 63) - 1:
+            raise ValueError("Quest priority must be boolean and segment bytes a positive int64")
         if tier.stage_bounds.shape[0] != 2 or not tier.stage_bounds.is_contiguous():
             raise ValueError("Quest CPU batch transport requires exactly two contiguous stages")
         if (
@@ -110,6 +119,8 @@ class HostBatchCopyEngine:
         self.module = native_module(tier.device_index)
         self.device = tier.device
         self.queue_depth = queue_depth
+        self.priority_enabled = protect
+        self.segment_bytes = segment_bytes
         shape = tier.backing_bounds.shape
         if len(shape) != 6 or shape[0] != tier.layers or shape[-1] != 2:
             raise ValueError("Quest backing layout must be [L,R,P,H,D,2]")
@@ -124,11 +135,12 @@ class HostBatchCopyEngine:
         self.coverage = torch.zeros((2, self.requests), dtype=torch.int32, device=self.device)
         self.stage_keys = torch.zeros(2, dtype=torch.int64, device=self.device)
         self.ready = torch.ones(2, dtype=torch.int32, device=self.device)
-        self.counters = torch.zeros(11, dtype=torch.int64, device=self.device)
+        self.counters = torch.zeros(17, dtype=torch.int64, device=self.device)
+        self.gate = torch.zeros(5, dtype=torch.int32, device=self.device)
         self.tensor_owners = (
             tier.backing_bounds, tier.stage_bounds, self.epoch, self.cursor,
             self.generations, self.stage_generations, self.coverage,
-            self.stage_keys, self.ready, self.counters,
+            self.stage_keys, self.ready, self.counters, self.gate,
         )
         # State initialization must finish before the independent worker and any
         # captured model stream can use the stage semaphores.
@@ -141,15 +153,47 @@ class HostBatchCopyEngine:
             self.epoch.data_ptr(), self.cursor.data_ptr(), self.generations.data_ptr(),
             self.stage_generations.data_ptr(), self.coverage.data_ptr(),
             self.stage_keys.data_ptr(), self.ready.data_ptr(), self.counters.data_ptr(),
+            self.gate.data_ptr(), self.segment_bytes, int(protect),
             ctypes.byref(handle),
         )
         self.handle = handle.value
 
-    def _stream(self):
-        return torch.cuda.current_stream(self.device).cuda_stream
+    def _stream(self, stream=None):
+        if stream is None:
+            stream = torch.cuda.current_stream(self.device)
+        if torch.device(stream.device) != self.epoch.device:
+            raise ValueError("Quest priority stream must belong to the compute device")
+        return stream.cuda_stream
+
+    def protect(self, protected: bool, operation: str = "attention", stream=None):
+        if type(protected) is not bool or operation not in ("attention", "dispatch", "combine"):
+            raise ValueError("Quest protected stage must be attention, dispatch, or combine")
+        if not self.priority_enabled:
+            if protected:
+                raise ValueError("Quest CE priority is disabled")
+            return
+        checked(self.module, "xm_batch_protect", self.handle,
+                ("attention", "dispatch", "combine").index(operation), int(protected), self._stream(stream))
 
     def begin_step(self):
         checked(self.module, "xm_batch_begin", self.handle, self._stream())
+
+    def publication_target(self):
+        target = ctypes.c_uint64()
+        checked(self.module, "xm_batch_forward_target", self.handle, ctypes.byref(target))
+        return target.value
+
+    def mark_forward_end(self, active_count=None):
+        if active_count is not None and (
+            active_count.dtype != torch.int32 or active_count.device != self.epoch.device
+            or not active_count.is_contiguous() or active_count.numel() != 1
+        ):
+            raise ValueError("Forward active count must be a one-element GPU int32 tensor")
+        checked(self.module, "xm_batch_mark_forward", self.handle,
+                active_count.data_ptr() if active_count is not None else 0, self._stream())
+
+    def wait_forward_publication(self, target):
+        checked(self.module, "xm_batch_publish_wait", self.handle, target)
 
     def request_layer(self, layer, req_indices, page_counts, active_count=None, *, next_step=False):
         if req_indices.dtype != torch.int64 or req_indices.device != self.epoch.device or not req_indices.is_contiguous():
@@ -173,19 +217,23 @@ class HostBatchCopyEngine:
 
     def statistics(self, *, synchronize=True):
         """Non-synchronizing snapshots read CPU worker atomics only."""
-        values = (ctypes.c_uint64 * 12)()
+        values = (ctypes.c_uint64 * 17)()
         checked(self.module, "xm_batch_statistics", self.handle, values, int(synchronize))
         names = (
             "host_batch_api_calls", "completed_batches", "completed_bytes",
             "submitted_descriptors", "submitted_bytes", "future_batches",
             "future_submitted_bytes", "cpu_idle_polls", "errors",
-            "cpu_submission_ns", "mapped_queue_bytes", "reserved",
+            "cpu_submission_ns", "mapped_queue_bytes", "submitted_batches",
+            "submitted_segments", "segment_descriptors", "checkpoint_commands",
+            "completed_segments", "max_submitted_segment_bytes",
         )
         result = dict(zip(names, values))
         result.update(
-            transport="gpu_descriptors_cpu_batch", batch_api="cudaMemcpyBatchAsync",
+            transport="gpu_descriptors_cpu_batch", batch_api="cuMemcpyBatchAsync",
             completion_dependency="cuda_graph_batch_memop", queue_depth=self.queue_depth,
             native_source_sha256=self.module._xm_source_sha256,
+            native_segment_header_sha256=self.module._xm_segment_header_sha256,
+            priority_enabled=self.priority_enabled, segment_bytes=self.segment_bytes,
             gpu_counters_synchronized=bool(synchronize),
         )
         if synchronize:
@@ -193,7 +241,8 @@ class HostBatchCopyEngine:
                 "gpu_batches", "gpu_descriptors", "requested_bytes",
                 "gpu_future_batches", "gpu_future_bytes", "empty_batches",
                 "reused_requests", "delta_requests", "current_reused_requests",
-                "queue_wait_cycles", "gpu_errors",
+                "queue_wait_cycles", "gpu_errors", "attention_pauses", "dispatch_pauses",
+                "combine_pauses", "attention_resumes", "dispatch_resumes", "combine_resumes",
             )
             result.update(zip(names, self.counters.cpu().tolist()))
         return result

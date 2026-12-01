@@ -35,9 +35,10 @@ def estimate_quest_storage_bytes(
         bounds = 4 * (2 * pages + layers) * max_reqs * kv_heads * head_dim + 116
         if xm_transfer_backend == "cpu_batch":
             # Native epoch/descriptor cursor, per-request generation/coverage,
-            # stage semaphores and counters: 128 + 32R. Tier pointer: 8.
+            # stage semaphores, priority state and counters: 196 + 32R.
+            # Tier pointer: 8.
             # Graph-stable active-request and row-index buffers: 12R.
-            bounds += 20 + 44 * max_reqs
+            bounds += 88 + 44 * max_reqs
     if xm_transfer_backend not in ("device_graph", "cpu_batch"):
         raise ValueError("Quest transfer backend must be device_graph or cpu_batch")
     step_and_counters = max_reqs * (4 * page_size + 4 * top_k + 21)

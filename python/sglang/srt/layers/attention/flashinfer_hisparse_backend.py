@@ -655,7 +655,17 @@ class FlashInferHiSparseDecodeBackend(AttentionBackend):
         # module setup with the copy gate open. A synchronous first-time JIT
         # while a child memcpy waits behind a closed gate would deadlock.
         use_protection = protection_enabled and ready and protect is not None
+        prepared_output = None
         if use_protection:
+            # CUDA allocation may synchronize the whole device. Prepare the
+            # strided QKV-split query and FI output before CE starts waiting.
+            q = q.contiguous()
+            if not self.xm_fused_retrieval_attention:
+                prepared_output = torch.empty(
+                    (bs, self.num_qo_heads, self.head_dim),
+                    dtype=q.dtype,
+                    device=q.device,
+                )
             protect(True)
         try:
             if self.xm_fused_retrieval_attention:
@@ -664,7 +674,7 @@ class FlashInferHiSparseDecodeBackend(AttentionBackend):
                 )
             else:
                 output = self._run_separate_attention(
-                    q, layer, forward_batch, topk_token_positions
+                    q, layer, forward_batch, topk_token_positions, out=prepared_output
                 )
         finally:
             if use_protection:
@@ -719,7 +729,7 @@ class FlashInferHiSparseDecodeBackend(AttentionBackend):
         )
         return output.view(bs, self.num_qo_heads * self.head_dim)
 
-    def _run_separate_attention(self, q, layer, forward_batch, topk_token_positions):
+    def _run_separate_attention(self, q, layer, forward_batch, topk_token_positions, out=None):
         bs = self._current_bs
         # 3. Materialize host pages into the device buffer; returns
         #    [bs, top_k] device-buffer indices.  Some indices may be
@@ -766,6 +776,7 @@ class FlashInferHiSparseDecodeBackend(AttentionBackend):
             kv_paged,
             k_scale=getattr(layer, "k_scale_float", None),
             v_scale=getattr(layer, "v_scale_float", None),
+            out=out,
         )
         return o.view(-1, self.num_qo_heads * self.head_dim)
 

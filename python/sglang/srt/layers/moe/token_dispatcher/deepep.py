@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import sys
 from contextlib import nullcontext
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, List, NamedTuple, Optional, Tuple, Union
@@ -25,6 +26,9 @@ from sglang.srt.layers.moe.utils import (
     get_deepep_config,
     get_moe_runner_backend,
     is_tbo_enabled,
+)
+from sglang.srt.mem_cache.sparsity.prefetch_priority import (
+    prefetch_priority_warm_scope,
 )
 from sglang.srt.utils import (
     get_bool_env_var,
@@ -350,6 +354,12 @@ class _DeepEPDispatcherImplBase:
     def dispatch_b(self, *args, **kwargs):
         raise NotImplementedError
 
+    def prepare_dispatch_inputs(self, hidden_states, topk_output):
+        raise NotImplementedError
+
+    def dispatch_prepared(self, prepared):
+        raise NotImplementedError
+
     def combine_a(
         self,
         hidden_states: torch.Tensor,
@@ -359,6 +369,12 @@ class _DeepEPDispatcherImplBase:
         raise NotImplementedError
 
     def combine_b(self, *args, **kwargs):
+        raise NotImplementedError
+
+    def prepare_combine_inputs(self, hidden_states, topk_ids, topk_weights):
+        raise NotImplementedError
+
+    def combine_prepared(self, prepared):
         raise NotImplementedError
 
     def _get_buffer(self):
@@ -378,6 +394,23 @@ class _DeepEPDispatcherImplBase:
         self.meta_overlap_args = None
 
 
+class _PreparedDispatchInputs(NamedTuple):
+    hidden_states: Union[torch.Tensor, Tuple[torch.Tensor, torch.Tensor]]
+    topk_ids: torch.Tensor
+    topk_weights: torch.Tensor
+    buffer: object
+    options: dict
+    expected_m: Optional[int] = None
+
+
+class _PreparedCombineInputs(NamedTuple):
+    hidden_states: torch.Tensor
+    topk_ids: torch.Tensor
+    topk_weights: torch.Tensor
+    buffer: object
+    options: dict
+
+
 class _DeepEPDispatcherImplNormal(_DeepEPDispatcherImplBase):
     def __init__(self, async_finish: bool, **kwargs):
         super().__init__(**kwargs)
@@ -391,6 +424,11 @@ class _DeepEPDispatcherImplNormal(_DeepEPDispatcherImplBase):
         hidden_states: torch.Tensor,
         topk_output: TopKOutput,
     ):
+        return self.dispatch_prepared(
+            self.prepare_dispatch_inputs(hidden_states, topk_output)
+        )
+
+    def prepare_dispatch_inputs(self, hidden_states, topk_output):
         topk_weights, topk_ids = topk_output.topk_weights, topk_output.topk_ids
         topk_ids = topk_ids.to(torch.int64)
         if (
@@ -406,18 +444,40 @@ class _DeepEPDispatcherImplNormal(_DeepEPDispatcherImplBase):
                 scale_tma_aligned=deep_gemm_wrapper.DEEPGEMM_SCALE_UE8M0,
                 scale_ue8m0=deep_gemm_wrapper.DEEPGEMM_SCALE_UE8M0,
             )
-        previous_event = Buffer.capture() if self.async_finish else None
-        return hidden_states, topk_ids, topk_weights, previous_event
+        buffer = self._get_buffer()
+        options = dict(
+            config=DeepEPConfig.get_instance().normal_dispatch_config,
+            expert_alignment=128 if deep_gemm_wrapper.ENABLE_JIT_DEEPGEMM else 1,
+        )
+        _deepep_precompile_tp_barrier()
+        return _PreparedDispatchInputs(
+            hidden_states, topk_ids, topk_weights, buffer, options
+        )
 
-    def dispatch_b(self, hidden_states, topk_ids, topk_weights, previous_event):
+    def dispatch_prepared(self, prepared):
+        previous_event = Buffer.capture() if self.async_finish else None
+        return (
+            prepared.hidden_states,
+            prepared.topk_ids,
+            prepared.topk_weights,
+            previous_event,
+            prepared.buffer,
+            prepared.options,
+        )
+
+    def dispatch_b(
+        self, hidden_states, topk_ids, topk_weights, previous_event, buffer, options
+    ):
         (
             hidden_states,
             topk_ids,
             topk_weights,
             num_recv_tokens_per_expert,
             event,
-        ) = self._dispatch_core(hidden_states, topk_ids, topk_weights, previous_event)
-        event.current_stream_wait() if self.async_finish else ()
+        ) = self._dispatch_core(
+            hidden_states, topk_ids, topk_weights, previous_event, buffer, options
+        )
+        self._complete_pending_prefetch("dispatch")
 
         if isinstance(hidden_states, tuple):
             hidden_states, hidden_states_scale = hidden_states
@@ -438,8 +498,12 @@ class _DeepEPDispatcherImplNormal(_DeepEPDispatcherImplBase):
         topk_ids: torch.Tensor,
         topk_weights: torch.Tensor,
         previous_event,
+        buffer,
+        options,
     ):
-        buffer = self._get_buffer()
+        # Split normal a/b can interleave with an LL a. Preserve actual mode
+        # tracking without repeating buffer allocation / cleanup in this scope.
+        DeepEPBuffer.set_dispatch_mode_as_normal()
         (
             num_tokens_per_rank,
             num_tokens_per_rdma_rank,
@@ -457,7 +521,6 @@ class _DeepEPDispatcherImplNormal(_DeepEPDispatcherImplBase):
         # However, doing this would incur an unknown synchronization error, but keeping
         # `handle` as a member variable works.
 
-        _deepep_precompile_tp_barrier()
         (
             recv_x,
             recv_topk_ids,
@@ -476,9 +539,9 @@ class _DeepEPDispatcherImplNormal(_DeepEPDispatcherImplBase):
             previous_event=previous_event,
             async_finish=self.async_finish,
             allocate_on_comm_stream=(previous_event is not None) and self.async_finish,
-            expert_alignment=128 if deep_gemm_wrapper.ENABLE_JIT_DEEPGEMM else 1,
-            config=DeepEPConfig.get_instance().normal_dispatch_config,
+            **options,
         )
+        self._dispatch_prefetch_completion = event
         get_global_expert_distribution_recorder().on_deepep_dispatch_normal(
             num_recv_tokens_per_expert,
             num_tokens_per_rank=num_tokens_per_rank,
@@ -500,34 +563,53 @@ class _DeepEPDispatcherImplNormal(_DeepEPDispatcherImplBase):
         topk_ids: torch.Tensor,
         topk_weights: torch.Tensor,
     ):
+        return self.combine_prepared(
+            self.prepare_combine_inputs(hidden_states, topk_ids, topk_weights)
+        )
 
+    def prepare_combine_inputs(self, hidden_states, topk_ids, topk_weights):
         if deep_gemm_wrapper.ENABLE_JIT_DEEPGEMM or _use_aiter or _is_npu:
             output = hidden_states
         else:
             raise NotImplementedError()  # triton runner was supported but it's temporarily disabled
+        buffer = self._get_buffer()
+        options = dict(config=DeepEPConfig.get_instance().normal_combine_config)
+        _deepep_precompile_tp_barrier()
+        return _PreparedCombineInputs(output, topk_ids, topk_weights, buffer, options)
 
+    def combine_prepared(self, prepared):
         previous_event = Buffer.capture() if self.async_finish else None
-        return output, previous_event
+        return prepared.hidden_states, previous_event, prepared.buffer, prepared.options
 
-    def combine_b(self, output, previous_event):
-        hidden_states, event = self._combine_core(output, previous_event)
-        event.current_stream_wait() if self.async_finish else ()
+    def combine_b(self, output, previous_event, buffer, options):
+        hidden_states, event = self._combine_core(
+            output, previous_event, buffer, options
+        )
+        self._complete_pending_prefetch("combine")
         self.handle = None
         self.src2dst = None
         return hidden_states
 
-    def _combine_core(self, x: torch.Tensor, previous_event):
-        buffer = self._get_buffer()
-        _deepep_precompile_tp_barrier()
+    def _combine_core(self, x: torch.Tensor, previous_event, buffer, options):
+        DeepEPBuffer.set_dispatch_mode_as_normal()
         combined_x, _, event = buffer.combine(
             x,
             self.handle,
             async_finish=self.async_finish,
             previous_event=previous_event,
             allocate_on_comm_stream=previous_event is not None,
-            config=DeepEPConfig.get_instance().normal_combine_config,
+            **options,
         )
+        self._combine_prefetch_completion = event
         return combined_x, event
+
+    def _complete_pending_prefetch(self, operation):
+        attribute = f"_{operation}_prefetch_completion"
+        event = getattr(self, attribute, None)
+        if event is not None:
+            if self.async_finish:
+                event.current_stream_wait()
+            setattr(self, attribute, None)
 
     def _get_buffer(self):
         DeepEPBuffer.set_dispatch_mode_as_normal()
@@ -559,6 +641,11 @@ class _DeepEPDispatcherImplLowLatency(_DeepEPDispatcherImplBase):
         hidden_states: torch.Tensor,
         topk_output: TopKOutput,
     ):
+        return self.dispatch_prepared(
+            self.prepare_dispatch_inputs(hidden_states, topk_output)
+        )
+
+    def prepare_dispatch_inputs(self, hidden_states, topk_output):
         buffer = self._get_buffer()
         topk_weights, topk_ids = topk_output.topk_weights, topk_output.topk_ids
         topk_ids = topk_ids.to(torch.int64)
@@ -566,56 +653,6 @@ class _DeepEPDispatcherImplLowLatency(_DeepEPDispatcherImplBase):
             hidden_states.shape[0] * buffer.group_size * topk_ids.shape[1]
             + self.num_experts
         ) // self.num_experts
-        hidden_states, masked_m, event, hook = self._dispatch_core(
-            hidden_states,
-            topk_ids,
-        )
-        return (
-            hidden_states,
-            topk_ids,
-            topk_weights,
-            masked_m,
-            expected_m,
-            event,
-            hook,
-        )
-
-    def dispatch_b(
-        self,
-        hidden_states,
-        topk_ids,
-        topk_weights,
-        masked_m,
-        expected_m,
-        event,
-        hook,
-    ):
-        hook() if self.return_recv_hook else event.current_stream_wait()
-
-        get_global_expert_distribution_recorder().on_deepep_dispatch_low_latency(
-            masked_m
-        )
-
-        if isinstance(hidden_states, tuple):
-            hidden_states, hidden_states_scale = hidden_states
-        else:
-            hidden_states_scale = None
-
-        deepep_output = DeepEPLLDispatchOutput(
-            hidden_states,
-            hidden_states_scale,
-            topk_ids,
-            topk_weights,
-            masked_m,
-            expected_m,
-        )
-        return deepep_output
-
-    def _dispatch_core(
-        self,
-        hidden_states: torch.Tensor,
-        topk_ids: torch.Tensor,
-    ):
         use_nvfp4 = use_fp8 = False
         input_global_scale = self.quant_config.get("input_global_scale", None)
         if input_global_scale is not None:
@@ -639,26 +676,79 @@ class _DeepEPDispatcherImplLowLatency(_DeepEPDispatcherImplBase):
             else dict()
         )
 
-        buffer = self._get_buffer()
+        options = dict(
+            use_fp8=use_fp8,
+            **(dict(use_nvfp4=True) if use_nvfp4 else dict()),
+            **(
+                dict(x_global_scale=input_global_scale)
+                if input_global_scale is not None
+                else dict()
+            ),
+            async_finish=not self.return_recv_hook,
+            return_recv_hook=self.return_recv_hook,
+            **fp8_deepgemm_scale_opts,
+        )
         _deepep_precompile_tp_barrier()
+        return _PreparedDispatchInputs(
+            hidden_states, topk_ids, topk_weights, buffer, options, expected_m
+        )
+
+    def dispatch_prepared(self, prepared):
+        hidden_states, masked_m, event, hook = self._dispatch_core(
+            prepared.hidden_states, prepared.topk_ids, prepared.buffer, prepared.options
+        )
+        return (
+            hidden_states,
+            prepared.topk_ids,
+            prepared.topk_weights,
+            masked_m,
+            prepared.expected_m,
+            event,
+            hook,
+        )
+
+    def dispatch_b(
+        self,
+        hidden_states,
+        topk_ids,
+        topk_weights,
+        masked_m,
+        expected_m,
+        event,
+        hook,
+    ):
+        self._complete_pending_prefetch("dispatch")
+
+        get_global_expert_distribution_recorder().on_deepep_dispatch_low_latency(
+            masked_m
+        )
+
+        if isinstance(hidden_states, tuple):
+            hidden_states, hidden_states_scale = hidden_states
+        else:
+            hidden_states_scale = None
+
+        deepep_output = DeepEPLLDispatchOutput(
+            hidden_states,
+            hidden_states_scale,
+            topk_ids,
+            topk_weights,
+            masked_m,
+            expected_m,
+        )
+        return deepep_output
+
+    def _dispatch_core(self, hidden_states, topk_ids, buffer, options):
         packed_recv_hidden, self.packed_recv_count, self.handle, event, hook = (
             buffer.low_latency_dispatch(
                 hidden_states,
                 topk_ids,
                 self.num_max_dispatch_tokens_per_rank,
                 self.num_experts,
-                use_fp8=use_fp8,
-                **(dict(use_nvfp4=True) if use_nvfp4 else dict()),
-                **(
-                    dict(x_global_scale=input_global_scale)
-                    if input_global_scale is not None
-                    else dict()
-                ),
-                async_finish=not self.return_recv_hook,
-                return_recv_hook=self.return_recv_hook,
-                **fp8_deepgemm_scale_opts,
+                **options,
             )
         )
+        self._dispatch_prefetch_completion = (event, hook)
         return packed_recv_hidden, self.packed_recv_count, event, hook
 
     def combine_a(
@@ -667,40 +757,46 @@ class _DeepEPDispatcherImplLowLatency(_DeepEPDispatcherImplBase):
         topk_ids: torch.Tensor,
         topk_weights: torch.Tensor,
     ):
+        return self.combine_prepared(
+            self.prepare_combine_inputs(hidden_states, topk_ids, topk_weights)
+        )
+
+    def combine_prepared(self, prepared):
         hidden_states, event, hook = self._combine_core(
-            hidden_states,
-            topk_ids,
-            topk_weights,
+            prepared.hidden_states,
+            prepared.topk_ids,
+            prepared.topk_weights,
+            prepared.buffer,
+            prepared.options,
         )
         return hidden_states, event, hook
 
     def combine_b(self, hidden_states, event, hook):
+        self._complete_pending_prefetch("combine")
+        return hidden_states
+
+    def _complete_pending_prefetch(self, operation):
+        attribute = f"_{operation}_prefetch_completion"
+        pending = getattr(self, attribute, None)
+        if pending is None:
+            return
+        event, hook = pending
         overlap_args = self.overlap_args
-        if overlap_args is not None:
+        if operation == "combine" and overlap_args is not None:
             overlap_args.stream.wait_stream(self.device_module.current_stream())
 
         hook() if self.return_recv_hook else event.current_stream_wait()
 
-        if overlap_args is not None:
+        if operation == "combine" and overlap_args is not None:
             self.device_module.current_stream().wait_stream(overlap_args.stream)
+        setattr(self, attribute, None)
 
-        return hidden_states
-
-    def _combine_core(
-        self,
-        hidden_states: torch.Tensor,
-        topk_ids: torch.Tensor,
-        topk_weights: torch.Tensor,
-    ):
+    def prepare_combine_inputs(self, hidden_states, topk_ids, topk_weights):
         buffer = self._get_buffer()
         overlap_args = self.overlap_args
         meta_overlap_args = self.meta_overlap_args
 
-        ctx = nullcontext()
         if overlap_args is not None:
-            overlap_args.stream.wait_event(overlap_args.wait_event)
-            ctx = torch.cuda.stream(overlap_args.stream)
-
             if is_blackwell():
                 overlap_args_dict = dict(
                     overlap=overlap_args.overlap,
@@ -718,9 +814,18 @@ class _DeepEPDispatcherImplLowLatency(_DeepEPDispatcherImplBase):
                 )
         else:
             overlap_args_dict = {}
+        _deepep_precompile_tp_barrier()
+        return _PreparedCombineInputs(
+            hidden_states, topk_ids, topk_weights, buffer, overlap_args_dict
+        )
+
+    def _combine_core(self, hidden_states, topk_ids, topk_weights, buffer, options):
+        ctx = nullcontext()
+        if self.overlap_args is not None:
+            self.overlap_args.stream.wait_event(self.overlap_args.wait_event)
+            ctx = torch.cuda.stream(self.overlap_args.stream)
 
         with ctx:
-            _deepep_precompile_tp_barrier()
             combined_hidden_states, event, hook = buffer.low_latency_combine(
                 x=hidden_states,
                 topk_idx=topk_ids,
@@ -728,8 +833,9 @@ class _DeepEPDispatcherImplLowLatency(_DeepEPDispatcherImplBase):
                 handle=self.handle,
                 async_finish=not self.return_recv_hook,
                 return_recv_hook=self.return_recv_hook,
-                **overlap_args_dict,
+                **options,
             )
+        self._combine_prefetch_completion = (event, hook)
 
         self.packed_recv_count = self.handle = None
         return combined_hidden_states, event, hook
@@ -803,10 +909,13 @@ class DeepEPDispatcher(BaseDispatcher):
         topk_output: TopKOutput,
     ) -> DispatchOutput:
         self.dispatch_a(hidden_states, topk_output)
-        if self._deepep_dispatch_hooks is not None:
-            self._deepep_dispatch_hooks(self)
-        ret = self.dispatch_b()
-        return ret
+        try:
+            if self._deepep_dispatch_hooks is not None:
+                self._deepep_dispatch_hooks(self)
+            return self.dispatch_b()
+        except BaseException:
+            self._finish_prefetch_priority("dispatch", sys.exc_info())
+            raise
 
     def dispatch_a(
         self,
@@ -814,17 +923,39 @@ class DeepEPDispatcher(BaseDispatcher):
         topk_output: TopKOutput,
     ):
         self._update_stage(_Stage.INITIAL, _Stage.AFTER_DISPATCH_A)
-        inner_state = self._get_impl().dispatch_a(
-            hidden_states=hidden_states,
-            topk_output=topk_output,
+        impl = self._get_impl()
+        prepared = impl.prepare_dispatch_inputs(hidden_states, topk_output)
+        scope = prefetch_priority_warm_scope(
+            self,
+            "dispatch",
+            prepared.topk_ids,
+            prepared.hidden_states,
+            prepared.topk_weights,
+            extra_key=type(impl).__name__,
         )
-        self._dispatch_intermediate_state = inner_state
+        scope.__enter__()
+        self._dispatch_prefetch_priority = scope
+        try:
+            # Normal captures a previous_event after the gate write; LL starts
+            # dispatch on this stream. Both order communication after protect.
+            inner_state = impl.dispatch_prepared(prepared)
+            self._dispatch_intermediate_state = inner_state
+        except BaseException:
+            self._finish_prefetch_priority("dispatch", sys.exc_info())
+            raise
 
     def dispatch_b(self):
         self._update_stage(_Stage.AFTER_DISPATCH_A, _Stage.AFTER_DISPATCH_B)
         inner_state = self._dispatch_intermediate_state
         del self._dispatch_intermediate_state
-        return self._get_impl().dispatch_b(*inner_state)
+        try:
+            result = self._get_impl().dispatch_b(*inner_state)
+        except BaseException:
+            self._finish_prefetch_priority("dispatch", sys.exc_info())
+            raise
+        # dispatch_b queues the event/recv-hook completion wait on model stream.
+        self._finish_prefetch_priority("dispatch")
+        return result
 
     def combine(
         self,
@@ -840,18 +971,56 @@ class DeepEPDispatcher(BaseDispatcher):
     ):
         hidden_states, topk_ids, topk_weights = combine_input
         self._update_stage(_Stage.AFTER_DISPATCH_B, _Stage.AFTER_COMBINE_A)
-        inner_state = self._get_impl().combine_a(
-            hidden_states=hidden_states,
-            topk_ids=topk_ids,
-            topk_weights=topk_weights,
+        impl = self._get_impl()
+        prepared = impl.prepare_combine_inputs(hidden_states, topk_ids, topk_weights)
+        scope = prefetch_priority_warm_scope(
+            self,
+            "combine",
+            prepared.hidden_states,
+            prepared.topk_ids,
+            prepared.topk_weights,
+            extra_key=type(impl).__name__,
         )
-        self._combine_intermediate_state = inner_state
+        scope.__enter__()
+        self._combine_prefetch_priority = scope
+        try:
+            # LL may launch combine on an overlap stream. Its existing wait on
+            # expert readiness predates our gate write, so add this dependency.
+            overlap_args = impl.overlap_args
+            wait_on_stream = getattr(scope, "wait_on_stream", None)
+            if wait_on_stream is not None and overlap_args is not None:
+                wait_on_stream(overlap_args.stream)
+            inner_state = impl.combine_prepared(prepared)
+            self._combine_intermediate_state = inner_state
+        except BaseException:
+            self._finish_prefetch_priority("combine", sys.exc_info())
+            raise
 
     def combine_b(self):
         self._update_stage(_Stage.AFTER_COMBINE_A, _Stage.INITIAL)
         inner_state = self._combine_intermediate_state
         del self._combine_intermediate_state
-        return self._get_impl().combine_b(*inner_state)
+        try:
+            result = self._get_impl().combine_b(*inner_state)
+        except BaseException:
+            self._finish_prefetch_priority("combine", sys.exc_info())
+            raise
+        # LL also joins its overlap stream before returning from combine_b.
+        self._finish_prefetch_priority("combine")
+        return result
+
+    def _finish_prefetch_priority(self, operation, exc_info=(None, None, None)):
+        attribute = f"_{operation}_prefetch_priority"
+        scope = getattr(self, attribute, None)
+        if scope is not None:
+            try:
+                if exc_info[0] is not None:
+                    # A dispatch hook can fail after LL a has started async
+                    # communication. Queue its real completion before resuming CE.
+                    self._get_impl()._complete_pending_prefetch(operation)
+            finally:
+                delattr(self, attribute)
+                scope.__exit__(*exc_info)
 
     def _get_impl(self) -> _DeepEPDispatcherImplBase:
         is_extend_in_batch = get_is_extend_in_batch()

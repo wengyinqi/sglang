@@ -79,6 +79,7 @@ class QuestAlgorithm:
         xm_prefetch_mode: str = "none",
         xm_prefetch_protect: bool = False,
         xm_transfer_backend: str = "device_graph",
+        xm_prefetch_segment_bytes: int = 1 << 20,
     ):
         if page_size <= 0:
             raise ValueError(f"quest page_size must be > 0, got {page_size}")
@@ -109,12 +110,16 @@ class QuestAlgorithm:
             raise ValueError("Quest transfer backend must be device_graph or cpu_batch")
         if xm_transfer_backend == "cpu_batch" and not xm_bounds_offload:
             raise ValueError("cpu_batch requires Quest summary offload")
-        if xm_transfer_backend == "cpu_batch" and xm_prefetch_protect:
-            raise ValueError("cpu_batch does not use DeviceGraph checkpoint protection")
+        if (
+            type(xm_prefetch_segment_bytes) is not int
+            or not 0 < xm_prefetch_segment_bytes <= (1 << 63) - 1
+        ):
+            raise ValueError("Quest prefetch segment bytes must be a positive integer")
         self.xm_bounds_offload = xm_bounds_offload
         self.xm_prefetch_mode = xm_prefetch_mode
         self.xm_prefetch_protect = xm_prefetch_protect
         self.xm_transfer_backend = xm_transfer_backend
+        self.xm_prefetch_segment_bytes = xm_prefetch_segment_bytes
         self.bounds_tier = None
         self._summary_req_indices = None
         self._summary_active_count = None
@@ -196,11 +201,16 @@ class QuestAlgorithm:
 
                 tier_class = QuestBoundsTier
 
+            tier_options = dict(
+                prefetch_mode=self.xm_prefetch_mode,
+                protect=self.xm_prefetch_protect,
+            )
+            if self.xm_transfer_backend == "cpu_batch":
+                tier_options["segment_bytes"] = self.xm_prefetch_segment_bytes
             self.bounds_tier = tier_class(
                 bounds_shape,
                 self.device,
-                prefetch_mode=self.xm_prefetch_mode,
-                protect=self.xm_prefetch_protect,
+                **tier_options,
             )
             self.page_k_bounds = self.bounds_tier.backing_bounds
         else:
@@ -742,6 +752,7 @@ class QuestAlgorithm:
             self.running_page_idx,
             self._summary_active_count,
         )
+        self.bounds_tier.engine.mark_forward_end(self._summary_active_count)
 
     @property
     def page_valid(self) -> torch.Tensor:
@@ -780,10 +791,22 @@ class QuestAlgorithm:
         self.running_token_count[req_pool_idx] = 0
         self.running_page_idx[req_pool_idx] = 0
 
-    def set_prefetch_protected(self, protected_operation: bool) -> None:
-        """Approximate bandwidth priority at copy-chunk GPU checkpoints."""
+    def set_prefetch_protected(
+        self,
+        protected_operation: bool,
+        operation: str = "attention",
+        stream=None,
+    ) -> None:
+        """Prioritize attention or MoE communication between CE segments."""
         if self.bounds_tier is not None:
-            self.bounds_tier.set_protected(protected_operation)
+            if self.xm_transfer_backend == "cpu_batch":
+                self.bounds_tier.set_protected(
+                    protected_operation,
+                    operation=operation,
+                    stream=stream,
+                )
+            else:
+                self.bounds_tier.set_protected(protected_operation)
 
     def summary_offload_statistics(self):
         if self.bounds_tier is None:

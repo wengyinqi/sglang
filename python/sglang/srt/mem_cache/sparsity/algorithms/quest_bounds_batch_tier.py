@@ -25,11 +25,14 @@ class QuestBoundsBatchTier:
         prefetch_mode: str,
         protect: bool = False,
         queue_depth: int = 8,
+        segment_bytes: int = 1 << 20,
     ):
         if prefetch_mode not in ("on_demand", "lookahead"):
             raise ValueError("Quest batch offload needs on_demand or lookahead")
-        if protect:
-            raise ValueError("cpu_batch does not use DeviceGraph checkpoint protection")
+        if type(protect) is not bool:
+            raise ValueError("Quest batch protection must be a boolean")
+        if type(segment_bytes) is not int or not 0 < segment_bytes <= (1 << 63) - 1:
+            raise ValueError("Quest batch segment bytes must be a positive integer")
         if len(shape) != 6 or shape[-1] != 2 or min(shape) <= 0:
             raise ValueError("Quest bounds shape must be positive [L,R,P,H,D,2]")
         self.device = torch.device(device)
@@ -47,7 +50,8 @@ class QuestBoundsBatchTier:
         self.device = torch.device("cuda", self.device_index)
         self.layers = shape[0]
         self.prefetch_mode = prefetch_mode
-        self.protect = False
+        self.protect = protect
+        self.segment_bytes = segment_bytes
         self.closed = False
         self.backing_bounds = torch.empty(
             shape,
@@ -68,13 +72,30 @@ class QuestBoundsBatchTier:
                 dtype=torch.bfloat16,
                 device=self.device,
             )
-            self.engine = HostBatchCopyEngine(self, queue_depth=queue_depth)
+            self.engine = HostBatchCopyEngine(
+                self,
+                queue_depth=queue_depth,
+                protect=protect,
+                segment_bytes=segment_bytes,
+            )
+            self.priority_gate = self.engine.gate
             # Expose nested native tensor owners to the persistent-memory ledger.
             self.transfer_tensor_owners = self.engine.tensor_owners
             torch.cuda.current_stream(self.device).synchronize()
+        from sglang.srt.mem_cache.sparsity.prefetch_priority import (
+            register_prefetch_controller,
+        )
+
+        register_prefetch_controller(self, self.device, protect_enabled=self.protect)
 
     def begin_step(self):
         self.engine.begin_step()
+
+    def publication_target(self):
+        return self.engine.publication_target()
+
+    def wait_forward_publication(self, target):
+        self.engine.wait_forward_publication(target)
 
     def read_layer(self, layer, req_indices, page_counts, active_count=None):
         if not 0 <= layer < self.layers:
@@ -97,11 +118,14 @@ class QuestBoundsBatchTier:
                     next_step=True,
                 )
 
-    def set_protected(self, protected_operation: bool):
-        # Existing callers use the same lifecycle interface for both backends.
-        # CPU batch publication uses its dedicated CE stream with no GPU gate.
-        if protected_operation:
-            raise ValueError("cpu_batch does not support DeviceGraph protection")
+    def set_protected(
+        self,
+        protected_operation: bool,
+        operation: str = "attention",
+        stream=None,
+    ):
+        if self.protect:
+            self.engine.protect(protected_operation, operation=operation, stream=stream)
 
     def finalize(
         self,
@@ -149,11 +173,37 @@ class QuestBoundsBatchTier:
             name: value
             for name, value in result.items()
             if type(value) is int
-            and name not in ("queue_depth", "mapped_queue_bytes", "reserved")
+            and name
+            not in (
+                "queue_depth",
+                "mapped_queue_bytes",
+                "reserved",
+                "segment_bytes",
+            )
         }
         result.update(
             mechanism="gpu_descriptors_cpu_batched_cuda_memcpy",
-            priority_mechanism="independent_copy_stream",
+            priority_mechanism=(
+                "ce_segment_stream_memory_gate"
+                if self.protect
+                else "independent_copy_stream"
+            ),
+            priority_operations=(
+                ["attention", "dispatch", "combine"] if self.protect else []
+            ),
+            priority_gate_bytes=self.priority_gate.numel()
+            * self.priority_gate.element_size(),
+            priority_state_layout=[
+                "mask",
+                "lock",
+                "attention_depth",
+                "dispatch_depth",
+                "combine_depth",
+            ],
+            segment_bytes=self.segment_bytes,
+            logical_batch_counter="submitted_batches",
+            physical_submission_counter="host_batch_api_calls",
+            segmentation="CPU splits GPU-produced ranges by total byte budget",
             prefetch_mode=self.prefetch_mode,
             cross_step_prefetch=self.prefetch_mode == "lookahead",
             summary_kind="quest_bf16_min_max",
@@ -167,5 +217,10 @@ class QuestBoundsBatchTier:
 
     def close(self):
         if not self.closed:
+            from sglang.srt.mem_cache.sparsity.prefetch_priority import (
+                unregister_prefetch_controller,
+            )
+
+            unregister_prefetch_controller(self)
             self.engine.close()
             self.closed = True

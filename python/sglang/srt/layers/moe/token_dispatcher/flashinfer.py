@@ -20,6 +20,9 @@ from sglang.srt.layers.moe.token_dispatcher.flashinfer_utils import (
 )
 from sglang.srt.layers.moe.topk import StandardTopKOutput, TopKOutput
 from sglang.srt.layers.moe.utils import get_moe_runner_backend
+from sglang.srt.mem_cache.sparsity.prefetch_priority import (
+    prefetch_priority_warm_scope,
+)
 from sglang.srt.server_args import get_global_server_args
 from sglang.srt.speculative.spec_info import SpeculativeAlgorithm
 from sglang.srt.utils import get_int_env_var
@@ -215,12 +218,15 @@ class FlashinferDispatcher(BaseDispatcher):
             if get_dp_global_num_tokens() is not None
             else x.shape[0]
         )
-        recv_tensors = self.moe_a2a.dispatch(
-            self.dummy_topk_ids_current_rank if self.has_dummy_token else topk_ids,
-            payloads,
-            self.runtime_max_tokens_per_rank,
-            expert_id_payload_index=expert_id_payload_index,
-        )
+        with prefetch_priority_warm_scope(
+            self, "dispatch", x, x_sf, topk_ids, topk_weights
+        ):
+            recv_tensors = self.moe_a2a.dispatch(
+                self.dummy_topk_ids_current_rank if self.has_dummy_token else topk_ids,
+                payloads,
+                self.runtime_max_tokens_per_rank,
+                expert_id_payload_index=expert_id_payload_index,
+            )
         if x_sf is not None:
             x_recv, x_sf_recv, topk_ids_recv, topk_weights_recv = recv_tensors
             x_sf = x_sf_recv.view(-1, x_sf_recv.shape[-1])
@@ -249,13 +255,14 @@ class FlashinferDispatcher(BaseDispatcher):
     def combine(self, combine_input: FlashinferCombineInput) -> torch.Tensor:
         hidden_states = combine_input.hidden_states
         output_hidden_size = hidden_states.shape[-1]
-        hidden_states = self.moe_a2a.combine(
-            hidden_states.view(
-                self.ep_size, self.runtime_max_tokens_per_rank, output_hidden_size
-            ),
-            self.runtime_max_tokens_per_rank,
-            payload_in_workspace=self.payload_in_workspace,
-        )
+        with prefetch_priority_warm_scope(self, "combine", hidden_states):
+            hidden_states = self.moe_a2a.combine(
+                hidden_states.view(
+                    self.ep_size, self.runtime_max_tokens_per_rank, output_hidden_size
+                ),
+                self.runtime_max_tokens_per_rank,
+                payload_in_workspace=self.payload_in_workspace,
+            )
 
         # Remove dummy token if it was added in dispatch
         if self.has_dummy_token:

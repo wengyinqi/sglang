@@ -47,7 +47,9 @@ class TestPrefetchProtectionContracts(unittest.TestCase):
         self.batch = SimpleNamespace(req_pool_indices=[0, 1], seq_lens=[32, 32])
 
     def run_layer(self, layer_id):
-        return self.forward(self.backend, None, None, None, SimpleNamespace(layer_id=layer_id), self.batch, save_kv_cache=False)
+        query = SimpleNamespace()
+        query.contiguous = Mock(return_value=query)
+        return self.forward(self.backend, query, None, None, SimpleNamespace(layer_id=layer_id), self.batch, save_kv_cache=False)
 
     def test_cold_shape_keeps_gate_open_until_all_layers_finish(self):
         self.run_layer(0)
