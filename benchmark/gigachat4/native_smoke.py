@@ -10,6 +10,20 @@ RUN = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(RUN)
 
 
+def health_input_ids(tokenizer):
+    encoded = tokenizer.apply_chat_template(
+        [{"role": "user", "content": "Compute 17 + 25. Answer with the number only."}],
+        tokenize=True, add_generation_prompt=True, reasoning=False, return_dict=False,
+    )
+    # Transformers 5 defaults to BatchEncoding; the native API expects IDs.
+    if hasattr(encoded, "keys"):
+        encoded = encoded["input_ids"]
+    inputs = list(encoded)
+    if not inputs or any(type(token) is not int or token < 0 for token in inputs):
+        raise ValueError("Health-check tokenizer must return one nonempty token-ID sequence")
+    return inputs
+
+
 def main():
     stage, args = RUN.STAGE.parse_args(sys.argv[1:])
     args.output_dir.mkdir(parents=True, exist_ok=True)
@@ -25,10 +39,7 @@ def main():
     import sglang.srt.utils.hf_transformers.common  # noqa: F401
     from transformers import AutoTokenizer
     tokenizer = AutoTokenizer.from_pretrained(args.model, local_files_only=True)
-    inputs = tokenizer.apply_chat_template(
-        [{"role": "user", "content": "Compute 17 + 25. Answer with the number only."}],
-        tokenize=True, add_generation_prompt=True, reasoning=False,
-    )
+    inputs = health_input_ids(tokenizer)
     process = None
     try:
         with (args.output_dir / "native-smoke-server.log").open("w", encoding="utf-8") as log:

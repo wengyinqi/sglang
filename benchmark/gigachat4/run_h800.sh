@@ -23,6 +23,7 @@ docker run --rm --pull never --gpus all --network host --ipc=host \
   -e MAX_JOBS=8 -e TORCH_EXTENSIONS_DIR=/results/cache/torch_extensions \
   -e TRITON_CACHE_DIR=/root/.cache/triton -e SGLANG_JIT_CACHE_DIR=/results/cache/jit \
   -e DG_JIT_CACHE_DIR=/results/cache/deepgemm \
+  -e SGLANG_DG_CACHE_DIR=/results/cache/deepgemm \
   -e PYTORCH_CUDA_ALLOC_CONF=backend:native,expandable_segments:False \
   -e HF_HUB_OFFLINE=1 -e TRANSFORMERS_OFFLINE=1 -e PYTHONUNBUFFERED=1 \
   -e "PYTHONPATH=$RUNTIME_PREFIX/source/python" \

@@ -54,6 +54,10 @@ bash benchmark/gigachat4/run_h800.sh benchmark/mpu_stages/paired_run.py \
 
 性能记录客户端 TTFT/TPOT/吞吐量、实际 decode batch、扣除服务端 prefill 的 decode 估算、主 KV 与 index K/GDN/hot/LRU 具名内存和 allocated/reserved 采样。SLO 与小时成本保留待填。
 
+DeepGEMM 的实际缓存变量 `SGLANG_DG_CACHE_DIR` 显式指向任务目录的 `cache/deepgemm`，首次预编译结果会供后续独立进程复用。
+
 `campaign.sh` 会等待权重完整校验和 GPU 空闲，依次执行以上验收。默认结果保存至任务目录的 `results/baseline-001`；同一版本重启时跳过成功的健康检查与正确性检查，并通过 `paired_run --resume` 恢复完整配对块。失败的正确性尝试保留在独立目录。修改模型实现或实验配置后，设置新的 `GIGACHAT_CAMPAIGN_RESULT` 名称开始一轮。
 
 运行完成后可由 `summarize_results.py --results-root <baseline-001目录>` 从原始 receipt、请求记录和 trace 生成 `summary.json` 与 `summary.md`。恢复证据到其他磁盘后也可重新汇总；表格分别展示客户端指标、实际 batch 的稳定 decode 窗口，以及主 KV、index K、GDN state 和具名管理内存。
+
+`match_decode_windows.py --results-root <结果目录> --workload <workload.json> --output-dir <结果目录>/matched-decode` 会按固定文档身份和逐请求 decode ordinal 匹配两条路径的连续窗口，输出同 batch、同请求集合、同生成进度的成本对照及生成文本一致性。
