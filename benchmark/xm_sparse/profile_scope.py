@@ -28,6 +28,8 @@ def load(path, name):
 
 
 CAMPAIGN = load(Path(__file__).with_name("campaign.py"), "xm_scope_campaign")
+BATCHED = load(Path(__file__).with_name("batched_dma_campaign.py"), "xm_scope_batch_campaign")
+PROFILE_ARMS = CAMPAIGN.ARMS | BATCHED.load_campaign().ARMS
 BASE_SCOPE = load(ROOT / "benchmark/mpu_stages/decode_scope.py", "xm_scope_baseline")
 ACCEPTANCE = load(ROOT / "benchmark/mpu_stages/acceptance.py", "xm_scope_acceptance")
 
@@ -35,6 +37,18 @@ ACCEPTANCE = load(ROOT / "benchmark/mpu_stages/acceptance.py", "xm_scope_accepta
 def require(condition, message):
     if not condition:
         raise ValueError(message)
+
+
+def campaign_for_stage(stage, *, baseline=None):
+    """Select the recorded recipe family without rewriting historical stages."""
+    baseline = CAMPAIGN if baseline is None else baseline
+    adaptation = stage.get("xm_adaptation", {})
+    if "transfer_backend" not in adaptation:
+        return baseline
+    config = stage.get("variants", {}).get("cpu", {}).get("hisparse_config", {})
+    return BATCHED.load_campaign(
+        segment_bytes=config.get("xm_prefetch_segment_bytes", 1 << 20)
+    )
 
 
 def sha(path):
@@ -60,10 +74,13 @@ def matches_identity(path, identity):
 def core_fingerprint(source_root):
     source_root = Path(source_root)
     files = sorted(
-        p
-        for p in (source_root / "python/sglang").rglob("*")
-        if p.is_file()
-        and p.suffix in (".py", ".cu", ".cuh", ".h", ".hpp", ".cpp", ".cc")
+        (
+            p
+            for p in (source_root / "python/sglang").rglob("*")
+            if p.is_file()
+            and p.suffix in (".py", ".cu", ".cuh", ".h", ".hpp", ".cpp", ".cc")
+        ),
+        key=lambda path: path.relative_to(source_root).as_posix(),
     )
     require(files, "No deployed core sources to fingerprint")
     digest = hashlib.sha256()
@@ -312,13 +329,14 @@ def verify_provenance(
         "Missing successful correctness for the actual core fingerprint",
     )
     stage = profile.get("stage", {})
+    campaign = campaign_for_stage(stage)
     arm = stage.get("xm_adaptation", {}).get("arm")
-    require(arm in CAMPAIGN.ARMS, "Missing known XM adaptation arm")
+    require(arm in campaign.ARMS, "Missing known XM adaptation arm")
     config = stage.get("variants", {}).get("cpu", {}).get("hisparse_config", {})
     require(
         proof.get("settings", {}).get("xm_correctness_cohort_barrier") is True
         and proof.get("settings", {}).get("xm_correctness_cohort_timeout_seconds")
-        == CAMPAIGN.COHORT_TIMEOUT_SECONDS,
+        == campaign.COHORT_TIMEOUT_SECONDS,
         "Actual correctness proof lacks the controlled cohort barrier/timeout",
     )
     command = profile.get("server_command", [])
@@ -328,10 +346,10 @@ def verify_provenance(
         and command.count("--xm-correctness-cohort-timeout-seconds") == 1
         and command.index("--xm-correctness-cohort-timeout-seconds") + 1 < len(command)
         and command[command.index("--xm-correctness-cohort-timeout-seconds") + 1]
-        == str(CAMPAIGN.COHORT_TIMEOUT_SECONDS),
+        == str(campaign.COHORT_TIMEOUT_SECONDS),
         "Executed profile command differs from the proven cohort barrier",
     )
-    expected_stage = CAMPAIGN.recipe(
+    expected_stage = campaign.recipe(
         arm,
         budget=config.get("xm_cache_hbm_budget_bytes"),
         cohort_barrier=True,
@@ -433,6 +451,7 @@ def verify_provenance(
             for key in (
                 "xm_fused_retrieval_attention",
                 "xm_fused_resident_first",
+                "xm_fused_resident_full_attention",
                 "xm_quest_bounds_offload",
                 "xm_quest_prefetch_mode",
                 "xm_quest_transfer_backend",
@@ -567,8 +586,28 @@ def kernel_kind(name, fused):
     return "other"
 
 
+def mma_attention_phase(name):
+    """Read both plain and cast-annotated CUDA demangled template values."""
+    integer = r"(?:\(\s*int\s*\))?\s*\d+"
+    boolean = r"(?:\(\s*bool\s*\))?\s*(true|false|0|1)"
+    phase = r"(?:\(\s*int\s*\))?\s*(\d+)"
+    match = re.search(
+        r"xm_hisparse_tma_mma::attention_kernel<\s*"
+        + integer + r"\s*,\s*" + integer + r"\s*,\s*"
+        + boolean + r"\s*,\s*" + phase + r"\s*>",
+        name,
+    )
+    if match is None:
+        return None
+    return match.group(1) in ("true", "1"), int(match.group(2))
+
+
 def verify_graphs(conn, profile, arm, compute_device, *, layers=48):
-    fused = CAMPAIGN.ARMS[arm][0]
+    fused = PROFILE_ARMS[arm][0]
+    config = profile.get("stage", {}).get("variants", {}).get("cpu", {}).get("hisparse_config", {})
+    full = config.get("xm_fused_resident_full_attention", False)
+    two_stage = config.get("xm_fused_resident_first", False) and not full
+    attention_per_layer = 2 if two_stage else 1
     runtime = list(
         conn.execute(
             "SELECT r.start,r.end,r.correlationId,s.value FROM CUPTI_ACTIVITY_KIND_RUNTIME r "
@@ -625,6 +664,15 @@ def verify_graphs(conn, profile, arm, compute_device, *, layers=48):
             "Mixed or missing fused attention/merge implementations",
         )
         implementation = next(iter(implementations))
+        if full:
+            require(
+                implementation == "bf16_mma"
+                and all(
+                    mma_attention_phase(row[6]) == (False, 3)
+                    for row in relevant if kernel_kind(row[6], True) == "attention"
+                ),
+                "Resident full attention requires the observed single-kernel phase 3",
+            )
         require(
             not any(row[6] == BASE_SCOPE.DECODE_ATTENTION_KERNEL for row in rows),
             "Separate FlashInfer reference/fallback in fused decode capture",
@@ -646,8 +694,9 @@ def verify_graphs(conn, profile, arm, compute_device, *, layers=48):
     counts = {}
     for kind in kinds:
         per_launch = Counter(r[4] for r in relevant if kernel_kind(r[6], fused) == kind)
+        expected_calls = layers * (attention_per_layer if kind == "attention" else 1)
         require(
-            set(per_launch) == launch_ids and set(per_launch.values()) == {layers},
+            set(per_launch) == launch_ids and set(per_launch.values()) == {expected_calls},
             "Missing layer or wrong main-launch association in " + kind,
         )
         counts[kind] = sum(per_launch.values())
@@ -665,30 +714,37 @@ def verify_graphs(conn, profile, arm, compute_device, *, layers=48):
             )
             segment = [r for r in per_launch if score[0] <= r[0] < stop]
             require(
-                sum(kernel_kind(r[6], fused) == "attention" for r in segment) == 1
+                sum(kernel_kind(r[6], fused) == "attention" for r in segment) == attention_per_layer
                 and (
                     not fused
                     or sum(kernel_kind(r[6], fused) == "merge" for r in segment) == 1
                 ),
-                "Cannot assign exactly one attention/merge to each layer score",
+                "Cannot assign exactly one attention path/merge to each layer score",
             )
-            attention = next(
-                r for r in segment if kernel_kind(r[6], fused) == "attention"
-            )
+            attention = [r for r in segment if kernel_kind(r[6], fused) == "attention"]
+            if two_stage:
+                require(
+                    implementation == "bf16_mma"
+                    and mma_attention_phase(attention[0][6]) == (True, 1)
+                    and mma_attention_phase(attention[1][6]) == (False, 2)
+                    and attention[0][1] <= attention[1][0],
+                    "Resident two-stage attention requires ordered QK and PV phases",
+                )
             require(
-                score[1] <= attention[0],
+                score[1] <= attention[0][0],
                 "Attention ran before its layer selection completed",
             )
             if fused:
                 merge = next(r for r in segment if kernel_kind(r[6], fused) == "merge")
                 require(
-                    attention[1] <= merge[0],
+                    attention[-1][1] <= merge[0],
                     "Merge ran before fused attention completed",
                 )
     return {
         "actual_decode_graph_launches": len(runtime),
         "boundary_step_included": len(runtime) == steps + 1,
         "calls_per_graph": layers,
+        "attention_kernels_per_layer": attention_per_layer,
         "graph_id": next(iter(graph_ids)),
         "main_graph_stream_id": next(iter(streams)),
         "main_runtime_correlation_ids": sorted(launch_ids),

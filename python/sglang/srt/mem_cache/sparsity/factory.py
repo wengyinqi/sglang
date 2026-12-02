@@ -138,6 +138,7 @@ def _parse_sparse_config(server_args) -> SparseConfig:
     quest_page_size = extra_config.pop("quest_page_size", None)
     xm_fused = extra_config.pop("xm_fused_retrieval_attention", False)
     xm_resident_first = extra_config.pop("xm_fused_resident_first", False)
+    xm_resident_full = extra_config.pop("xm_fused_resident_full_attention", False)
     xm_offload = extra_config.pop("xm_quest_bounds_offload", False)
     xm_mode = extra_config.pop("xm_quest_prefetch_mode", "none")
     xm_transfer = extra_config.pop("xm_quest_transfer_backend", "device_graph")
@@ -152,6 +153,7 @@ def _parse_sparse_config(server_args) -> SparseConfig:
     for name, value in (
         ("xm_fused_retrieval_attention", xm_fused),
         ("xm_fused_resident_first", xm_resident_first),
+        ("xm_fused_resident_full_attention", xm_resident_full),
         ("xm_quest_bounds_offload", xm_offload),
         ("xm_prefetch_protect", xm_protect),
     ):
@@ -159,6 +161,11 @@ def _parse_sparse_config(server_args) -> SparseConfig:
             raise ValueError(f"hisparse_config: {name} must be a boolean")
     if xm_resident_first and not xm_fused:
         raise ValueError("xm_fused_resident_first requires fused retrieval attention")
+    if xm_resident_full and not (xm_resident_first and xm_fused):
+        raise ValueError(
+            "xm_fused_resident_full_attention requires xm_fused_resident_first "
+            "and fused retrieval attention"
+        )
     if xm_mode not in ("none", "on_demand", "lookahead"):
         raise ValueError("xm_quest_prefetch_mode must be none, on_demand or lookahead")
     if xm_offload != (xm_mode != "none"):
@@ -215,6 +222,7 @@ def _parse_sparse_config(server_args) -> SparseConfig:
         quest_page_size=quest_page_size,
         xm_fused_retrieval_attention=xm_fused,
         xm_fused_resident_first=xm_resident_first,
+        xm_fused_resident_full_attention=xm_resident_full,
         xm_quest_bounds_offload=xm_offload,
         xm_quest_prefetch_mode=xm_mode,
         xm_quest_transfer_backend=xm_transfer,

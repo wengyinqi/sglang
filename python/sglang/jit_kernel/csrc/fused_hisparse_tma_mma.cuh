@@ -48,32 +48,82 @@ struct Shared {
   };
   alignas(8) uint64_t barrier[2];
   int ordered[TopK];
+  int tile_order[(TopK + 31) / 32];
+  int tile_hits[(TopK + 31) / 32];
   int count;
 };
 
-template <int TopK, bool VOnly = false>
+template <int TopK, bool VOnly = false, bool HitFirst = false>
 __device__ __forceinline__ void issue_tile(
     Shared<TopK>& s, int tile, int request, int kv_head,
     const int64_t* host_locs, const int32_t* device_locs,
     const bf16_t* host_k, const bf16_t* host_v,
-    const bf16_t* hot_k, const bf16_t* hot_v) {
-  const int buffer = tile & 1;
+    const bf16_t* hot_k, const bf16_t* hot_v, int iteration = -1) {
+  // The physical buffer follows issue order. A canonical tile may move across
+  // iterations in the frontier scheduler without changing its row positions.
+  const int buffer = (iteration < 0 ? tile : iteration) & 1;
   const int first = tile * 32;
   const int rows = min(32, s.count - first);
   expect_bytes(&s.barrier[buffer], rows * (VOnly ? 256 : 512));
-  for (int row = 0; row < rows; ++row) {
-    const int selected = s.ordered[first + row];
-    const int64_t h = host_locs[request * TopK + selected];
-    const int d = device_locs[request * TopK + selected];
-    if constexpr (VOnly) {
-      const int64_t offset = (static_cast<int64_t>(d) * 4 + kv_head) * 128;
-      tma_copy(s.payload.v[buffer][row], hot_v + offset, &s.barrier[buffer]);
-    } else {
-      const int64_t offset = ((h >= 0 ? h : d) * 4 + kv_head) * 128;
-      tma_copy(s.payload.k[buffer][row], (h >= 0 ? host_k : hot_k) + offset, &s.barrier[buffer]);
-      tma_copy(s.payload.v[buffer][row], (h >= 0 ? host_v : hot_v) + offset, &s.barrier[buffer]);
+  for (int pass = 0; pass < (HitFirst ? 2 : 1); ++pass) {
+    for (int row = 0; row < rows; ++row) {
+      const int selected = s.ordered[first + row];
+      const int64_t h = host_locs[request * TopK + selected];
+      const int d = device_locs[request * TopK + selected];
+      if constexpr (HitFirst) {
+        if ((pass == 0) != (h == -1)) continue;
+      }
+      if constexpr (VOnly) {
+        const int64_t offset = (static_cast<int64_t>(d) * 4 + kv_head) * 128;
+        tma_copy(s.payload.v[buffer][row], hot_v + offset, &s.barrier[buffer]);
+      } else {
+        const int64_t offset = ((h >= 0 ? h : d) * 4 + kv_head) * 128;
+        tma_copy(s.payload.k[buffer][row], (h >= 0 ? host_k : hot_k) + offset, &s.barrier[buffer]);
+        tma_copy(s.payload.v[buffer][row], (h >= 0 ? host_v : hot_v) + offset, &s.barrier[buffer]);
+      }
     }
   }
+}
+
+// Select among the four canonical warp frontiers. Each warp keeps its original
+// tile sequence (w, w+4, ...), so its online-softmax and MMA rounding order is
+// unchanged. Independent warp frontiers prefer all-hit tiles, then the tile
+// with most resident rows; ties retain the earlier canonical tile.
+template <int TopK>
+__device__ __forceinline__ int build_tile_frontier(
+    Shared<TopK>& s, int request, const int64_t* host_locs) {
+  const int tiles = (s.count + 31) / 32;
+  for (int tile = 0; tile < tiles; ++tile) {
+    int hits = 0;
+    const int last = min(s.count, (tile + 1) * 32);
+    for (int row = tile * 32; row < last; ++row) {
+      hits += host_locs[request * TopK + s.ordered[row]] == -1;
+    }
+    s.tile_hits[tile] = hits;
+  }
+  int frontier[4] = {0, 1, 2, 3};
+  int reordered = 0;
+  for (int iteration = 0; iteration < tiles; ++iteration) {
+    int best = -1;
+    int canonical_frontier = tiles;
+    for (int warp = 0; warp < 4; ++warp) {
+      const int candidate = frontier[warp];
+      if (candidate >= tiles) continue;
+      canonical_frontier = min(canonical_frontier, candidate);
+      const bool candidate_resident = s.tile_hits[candidate] == min(32, s.count - candidate * 32);
+      const bool best_resident = best >= 0 && s.tile_hits[best] == min(32, s.count - best * 32);
+      if (best < 0 || (candidate_resident && !best_resident) ||
+          (candidate_resident == best_resident &&
+           (s.tile_hits[candidate] > s.tile_hits[best] ||
+            (s.tile_hits[candidate] == s.tile_hits[best] && candidate < best)))) {
+        best = candidate;
+      }
+    }
+    s.tile_order[iteration] = best;
+    reordered += best != canonical_frontier;
+    frontier[best % 4] += 4;
+  }
+  return reordered;
 }
 
 // One warp per request builds a stable global hit-before-miss permutation.
@@ -167,7 +217,9 @@ void build_resident_order(
 
 // Phase 0 is the original fused arithmetic. Phase 1 retrieves in resident
 // order and scatters raw QK; phase 2 consumes those scores in canonical FA2
-// order and reads V exclusively from the already-refilled hot slots.
+// order and reads V exclusively from the already-refilled hot slots. Phase 3
+// fuses direct TMA/QK/online-softmax/PV with resident-priority canonical tile
+// frontiers. It never writes raw scores to global memory.
 template <int TopK, int Splits, bool ResidentFirst, int Phase>
 __global__ void attention_kernel(
     const bf16_t* q, bf16_t* hot_k, bf16_t* hot_v,
@@ -176,9 +228,17 @@ __global__ void attention_kernel(
     const int32_t* actual_lens, const int32_t* num_real_reqs,
     const int32_t* kv_chunk_size, float* partial, float scaling, float soft_cap,
     const int32_t* resident_order, const int32_t* resident_order_counts,
-    float* resident_logits, float* resident_split_qk_mean) {
+    float* resident_logits, float* resident_split_qk_mean,
+    int32_t* resident_pipeline_diagnostics) {
   const int request = blockIdx.x, kv_head = blockIdx.y, split = blockIdx.z;
-  if constexpr (ResidentFirst) {
+  if constexpr (Phase == 3) {
+    if (threadIdx.x == 0) {
+      const int64_t base = ((static_cast<int64_t>(request) * 4 + kv_head) * Splits + split) * 4;
+      for (int item = 0; item < 4; ++item) resident_pipeline_diagnostics[base + item] = 0;
+      resident_pipeline_diagnostics[base] = -1;
+    }
+  }
+  if constexpr (ResidentFirst || Phase == 3) {
     if (num_real_reqs[0] < 0 || num_real_reqs[0] > gridDim.x) {
       asm volatile("trap;");
       return;
@@ -233,7 +293,20 @@ __global__ void attention_kernel(
       }
       s.ordered[s.count++] = selected;
     }
-    if (s.count) issue_tile<TopK, Phase == 2>(s, 0, request, kv_head, host_locs, device_locs, host_k, host_v, hot_k, hot_v);
+    if constexpr (Phase == 3) {
+      const int reordered = build_tile_frontier(s, request, host_locs);
+      const int tiles = (s.count + 31) / 32;
+      const int64_t base = ((static_cast<int64_t>(request) * 4 + kv_head) * Splits + split) * 4;
+      resident_pipeline_diagnostics[base] = tiles ? s.tile_order[0] : -1;
+      resident_pipeline_diagnostics[base + 1] = tiles ? s.tile_hits[s.tile_order[0]] : 0;
+      resident_pipeline_diagnostics[base + 2] = tiles;
+      resident_pipeline_diagnostics[base + 3] = reordered;
+      if (s.count) issue_tile<TopK, false, true>(s, s.tile_order[0], request, kv_head,
+          host_locs, device_locs, host_k, host_v, hot_k, hot_v, 0);
+    } else {
+      if (s.count) issue_tile<TopK, Phase == 2>(s, 0, request, kv_head,
+          host_locs, device_locs, host_k, host_v, hot_k, hot_v);
+    }
   }
   __syncthreads();
   uint32_t query_frag[8][4];
@@ -253,19 +326,28 @@ __global__ void attention_kernel(
   }
   const int tiles = (s.count + 31) / 32;
   for (int tile = 0; tile < tiles; ++tile) {
+    const int canonical_tile = Phase == 3 ? s.tile_order[tile] : tile;
     const int buffer = tile & 1;
     wait_barrier(&s.barrier[buffer], (tile / 2) & 1);
     __syncthreads();
-    if (tid == 0 && tile + 1 < tiles) issue_tile<TopK, Phase == 2>(s, tile + 1, request, kv_head, host_locs, device_locs, host_k, host_v, hot_k, hot_v);
-    const int rows = min(32, s.count - tile * 32);
-    if (warp == tile % 4 + 1) {
+    if (tid == 0 && tile + 1 < tiles) {
+      if constexpr (Phase == 3) {
+        issue_tile<TopK, false, true>(s, s.tile_order[tile + 1], request, kv_head,
+            host_locs, device_locs, host_k, host_v, hot_k, hot_v, tile + 1);
+      } else {
+        issue_tile<TopK, Phase == 2>(s, tile + 1, request, kv_head,
+            host_locs, device_locs, host_k, host_v, hot_k, hot_v);
+      }
+    }
+    const int rows = min(32, s.count - canonical_tile * 32);
+    if (warp == canonical_tile % 4 + 1) {
       float scores[2][8] = {};
       if constexpr (Phase == 2) {
         for (int key_tile = 0; key_tile < 2; ++key_tile) {
           for (int item = 0; item < 8; ++item) {
             const int key = key_tile * 16 + pair + (item >= 4 ? 8 : 0) + item % 2;
             if (item % 4 < 2 && key < rows) {
-              const int selected = s.ordered[tile * 32 + key];
+              const int selected = s.ordered[canonical_tile * 32 + key];
               scores[key_tile][item] = resident_logits[(static_cast<int64_t>(request) * 32 + query_head) * TopK + selected];
             }
           }
@@ -292,7 +374,7 @@ __global__ void attention_kernel(
           for (int item = 0; item < 8; ++item) {
             const int key = key_tile * 16 + pair + (item >= 4 ? 8 : 0) + item % 2;
             if (item % 4 < 2 && key < rows) {
-              const int selected = s.ordered[tile * 32 + key];
+              const int selected = s.ordered[canonical_tile * 32 + key];
               const float score = scores[key_tile][item];
               resident_logits[(static_cast<int64_t>(request) * 32 + query_head) * TopK + selected] = score;
               if (row_q == 0) {
@@ -347,7 +429,7 @@ __global__ void attention_kernel(
       if constexpr (Phase != 2) {
         for (int i = lane; i < rows * 128; i += 32) {
           const int row = i / 128, column = i % 128;
-          const int selected = s.ordered[tile * 32 + row];
+          const int selected = s.ordered[canonical_tile * 32 + row];
           if (host_locs[request * TopK + selected] >= 0) {
             const int64_t offset = (static_cast<int64_t>(device_locs[request * TopK + selected]) * 4 + kv_head) * 128 + column;
             hot_k[offset] = s.payload.k[buffer][row][column];
@@ -475,7 +557,7 @@ __global__ void merge_kernel(const float* partial, bf16_t* output, const int32_t
   output[(request * 32 + head) * 128 + column] = __float2bfloat16(present ? __fdividef(numerator, denominator) : 0.0f);
 }
 
-template <int TopK, int Splits, int TileRows, bool ResidentFirst>
+template <int TopK, int Splits, int TileRows, bool ResidentFirst, bool Full = false>
 void fused_retrieval_attention_impl(
     tvm::ffi::TensorView q, tvm::ffi::TensorView hot_k, tvm::ffi::TensorView hot_v,
     int64_t host_k_pointer, int64_t host_v_pointer, int64_t host_rows,
@@ -486,9 +568,11 @@ void fused_retrieval_attention_impl(
     const tvm::ffi::TensorView* resident_order,
     const tvm::ffi::TensorView* resident_order_counts,
     const tvm::ffi::TensorView* resident_logits,
-    const tvm::ffi::TensorView* resident_split_qk_mean) {
+    const tvm::ffi::TensorView* resident_split_qk_mean,
+    const tvm::ffi::TensorView* resident_pipeline_diagnostics = nullptr) {
   using namespace host;
   static_assert(SGL_ARCH_HOPPER_OR_GREATER && TileRows == 32 && TopK <= Splits * 128);
+  static_assert(!(ResidentFirst && Full), "Two-stage and full resident paths are separate variants");
   RuntimeCheck(q.ndim() == 3 && q.shape()[1] == 32 && q.shape()[2] == 128 && is_type<bf16_t>(q.dtype()), "MMA TMA requires BF16 Q[B,32,128]");
   RuntimeCheck(q.device().device_type == kDLCUDA, "MMA TMA attention requires CUDA");
   RuntimeCheck(is_type<bf16_t>(hot_k.dtype()) && is_type<bf16_t>(hot_v.dtype()), "MMA TMA requires BF16 hot KV");
@@ -504,33 +588,58 @@ void fused_retrieval_attention_impl(
   const int32_t* counts_pointer = nullptr;
   float* logits_pointer = nullptr;
   float* mean_pointer = nullptr;
-  if constexpr (ResidentFirst) {
-    RuntimeCheck(resident_order && resident_order_counts && resident_logits && resident_split_qk_mean,
-                 "Missing resident order/logit buffers");
+  int32_t* diagnostics_pointer = nullptr;
+  if constexpr (ResidentFirst || Full) {
+    RuntimeCheck(resident_order && resident_order_counts,
+                 "Missing resident order buffers");
     RuntimeCheck(host_locs.ndim() == 2 && host_locs.shape()[0] == q.shape()[0],
                  "Resident order plan batch must match the query batch");
     for (const auto& tensor : {host_locs, device_locs, actual_lens, real, chunk_size,
-                              partial, output, hot_k, hot_v, *resident_order, *resident_order_counts,
-                              *resident_logits, *resident_split_qk_mean}) {
+                              partial, output, hot_k, hot_v, *resident_order, *resident_order_counts}) {
       RuntimeCheck(tensor.device().device_type == kDLCUDA && tensor.device().device_id == device.device_id,
                    "Resident fused tensors must share the query CUDA device");
     }
-    RuntimeCheck(resident_logits->ndim() == 3 && resident_logits->shape()[0] == q.shape()[0] &&
-                 resident_logits->shape()[1] == 32 && resident_logits->shape()[2] == TopK &&
-                 is_type<float>(resident_logits->dtype()) && resident_logits->strides()[0] == 32 * TopK &&
-                 resident_logits->strides()[1] == TopK && resident_logits->strides()[2] == 1,
-                 "Resident logits must be contiguous FP32 [B,32,TopK]");
-    RuntimeCheck(resident_split_qk_mean->ndim() == 3 && resident_split_qk_mean->shape()[0] == q.shape()[0] &&
-                 resident_split_qk_mean->shape()[1] == 4 && resident_split_qk_mean->shape()[2] == Splits &&
-                 is_type<float>(resident_split_qk_mean->dtype()) && resident_split_qk_mean->strides()[0] == 4 * Splits &&
-                 resident_split_qk_mean->strides()[1] == Splits && resident_split_qk_mean->strides()[2] == 1,
-                 "Resident QK means must be contiguous FP32 [B,4,Splits]");
+    if constexpr (ResidentFirst) {
+      RuntimeCheck(resident_logits && resident_split_qk_mean,
+                   "Missing two-stage resident logit buffers");
+      for (const auto& tensor : {*resident_logits, *resident_split_qk_mean}) {
+        RuntimeCheck(tensor.device().device_type == kDLCUDA && tensor.device().device_id == device.device_id,
+                     "Resident scores and QK means must share the query CUDA device");
+      }
+      RuntimeCheck(resident_logits->ndim() == 3 && resident_logits->shape()[0] == q.shape()[0] &&
+                   resident_logits->shape()[1] == 32 && resident_logits->shape()[2] == TopK &&
+                   is_type<float>(resident_logits->dtype()) && resident_logits->strides()[0] == 32 * TopK &&
+                   resident_logits->strides()[1] == TopK && resident_logits->strides()[2] == 1,
+                   "Resident logits must be contiguous FP32 [B,32,TopK]");
+      RuntimeCheck(resident_split_qk_mean->ndim() == 3 && resident_split_qk_mean->shape()[0] == q.shape()[0] &&
+                   resident_split_qk_mean->shape()[1] == 4 && resident_split_qk_mean->shape()[2] == Splits &&
+                   is_type<float>(resident_split_qk_mean->dtype()) && resident_split_qk_mean->strides()[0] == 4 * Splits &&
+                   resident_split_qk_mean->strides()[1] == Splits && resident_split_qk_mean->strides()[2] == 1,
+                   "Resident QK means must be contiguous FP32 [B,4,Splits]");
+      logits_pointer = static_cast<float*>(resident_logits->data_ptr());
+      mean_pointer = static_cast<float*>(resident_split_qk_mean->data_ptr());
+    }
+    if constexpr (Full) {
+      RuntimeCheck(resident_pipeline_diagnostics && resident_pipeline_diagnostics->device().device_type == kDLCUDA &&
+                   resident_pipeline_diagnostics->device().device_id == device.device_id,
+                   "Full resident pipeline diagnostics must share the query CUDA device");
+      RuntimeCheck(resident_pipeline_diagnostics->ndim() == 4 &&
+                   resident_pipeline_diagnostics->shape()[0] == q.shape()[0] &&
+                   resident_pipeline_diagnostics->shape()[1] == 4 &&
+                   resident_pipeline_diagnostics->shape()[2] == Splits &&
+                   resident_pipeline_diagnostics->shape()[3] == 4 &&
+                   is_type<int32_t>(resident_pipeline_diagnostics->dtype()) &&
+                   resident_pipeline_diagnostics->strides()[0] == 4 * Splits * 4 &&
+                   resident_pipeline_diagnostics->strides()[1] == Splits * 4 &&
+                   resident_pipeline_diagnostics->strides()[2] == 4 &&
+                   resident_pipeline_diagnostics->strides()[3] == 1,
+                   "Full resident diagnostics must be contiguous int32 [B,4,Splits,4]");
+      diagnostics_pointer = static_cast<int32_t*>(resident_pipeline_diagnostics->data_ptr());
+    }
     build_resident_order<TopK>(host_locs, device_locs, actual_lens, real,
                               *resident_order, *resident_order_counts, host_rows, hot_k.shape()[0]);
     order_pointer = static_cast<const int32_t*>(resident_order->data_ptr());
     counts_pointer = static_cast<const int32_t*>(resident_order_counts->data_ptr());
-    logits_pointer = static_cast<float*>(resident_logits->data_ptr());
-    mean_pointer = static_cast<float*>(resident_split_qk_mean->data_ptr());
   }
   auto launch_attention = [&](auto kernel) {
     LaunchKernel(dim3(q.shape()[0], 4, Splits), kMMAThreads, device)(
@@ -541,9 +650,11 @@ void fused_retrieval_attention_impl(
         static_cast<const int32_t*>(device_locs.data_ptr()), static_cast<const int32_t*>(actual_lens.data_ptr()),
         static_cast<const int32_t*>(real.data_ptr()), static_cast<const int32_t*>(chunk_size.data_ptr()),
         static_cast<float*>(partial.data_ptr()), static_cast<float>(scaling), static_cast<float>(soft_cap),
-        order_pointer, counts_pointer, logits_pointer, mean_pointer);
+        order_pointer, counts_pointer, logits_pointer, mean_pointer, diagnostics_pointer);
   };
-  if constexpr (ResidentFirst) {
+  if constexpr (Full) {
+    launch_attention(attention_kernel<TopK, Splits, false, 3>);
+  } else if constexpr (ResidentFirst) {
     // Kernel boundaries order the raw-score/refill writes before canonical PV.
     // This dependency is GPU-side and remains part of CUDA Graph capture.
     launch_attention(attention_kernel<TopK, Splits, true, 1>);
@@ -583,5 +694,21 @@ void fused_retrieval_attention_resident_first(
       q, hot_k, hot_v, host_k_pointer, host_v_pointer, host_rows, host_locs, device_locs,
       actual_lens, real, chunk_size, partial, output, scaling, soft_cap,
       &resident_order, &resident_order_counts, &resident_logits, &resident_split_qk_mean);
+}
+
+template <int TopK, int Splits, int TileRows>
+void fused_retrieval_attention_resident_full(
+    tvm::ffi::TensorView q, tvm::ffi::TensorView hot_k, tvm::ffi::TensorView hot_v,
+    int64_t host_k_pointer, int64_t host_v_pointer, int64_t host_rows,
+    tvm::ffi::TensorView host_locs, tvm::ffi::TensorView device_locs,
+    tvm::ffi::TensorView actual_lens, tvm::ffi::TensorView real,
+    tvm::ffi::TensorView chunk_size, tvm::ffi::TensorView partial,
+    tvm::ffi::TensorView output, double scaling, double soft_cap,
+    tvm::ffi::TensorView resident_order, tvm::ffi::TensorView resident_order_counts,
+    tvm::ffi::TensorView resident_pipeline_diagnostics) {
+  fused_retrieval_attention_impl<TopK, Splits, TileRows, false, true>(
+      q, hot_k, hot_v, host_k_pointer, host_v_pointer, host_rows,
+      host_locs, device_locs, actual_lens, real, chunk_size, partial, output, scaling, soft_cap,
+      &resident_order, &resident_order_counts, nullptr, nullptr, &resident_pipeline_diagnostics);
 }
 }  // namespace xm_hisparse_tma_mma

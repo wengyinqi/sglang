@@ -266,6 +266,8 @@ def allocation_category(alias_names):
         return "fused_resident_logits_workspace_bytes"
     if "resident_split_qk_mean" in leaves:
         return "fused_resident_qk_diagnostic_bytes"
+    if "resident_pipeline_stats" in leaves:
+        return "fused_resident_pipeline_workspace_bytes"
     if "attention_output" in leaves:
         return "fused_output_bytes"
     if leaves & {"workspace_buffer", "flashinfer_workspace"}:

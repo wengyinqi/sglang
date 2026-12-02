@@ -7,6 +7,12 @@ Qwen BF16 Hopper fused kernel. It requires `xm_fused_retrieval_attention=true`.
 The default selected-token traversal remains available for numerical and
 performance comparison.
 
+`xm_fused_resident_full_attention=true` adds the full single-kernel tile
+pipeline. It has no global score workspace and uses canonical tile-frontier
+resident priority. See [RESIDENT_FULL.md](RESIDENT_FULL.md) for its scheduling,
+numerical groups and explicit comparison arms. The two-stage path described
+below remains the `fused-resident-first` control.
+
 After Quest selection and HiSparse PlanOnly Resolve, one GPU warp per request
 builds a stable permutation of the complete selected KV list: valid hot-cache
 hits first, then valid external-memory misses. The permutation stores indices

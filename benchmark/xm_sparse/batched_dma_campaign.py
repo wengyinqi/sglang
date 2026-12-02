@@ -25,6 +25,7 @@ def load_campaign(*, segment_bytes=1 << 20):
         "baseline": (False, False, "none", False),
         "fused": (True, False, "none", False),
         "fused-resident-first": (True, False, "none", False),
+        "fused-resident-full": (True, False, "none", False),
         "devicegraph-prefetch": (False, True, "lookahead", False),
         "batched-on-demand": (False, True, "on_demand", False),
         "batched-prefetch": (False, True, "lookahead", False),
@@ -38,6 +39,8 @@ def load_campaign(*, segment_bytes=1 << 20):
         "gpucommand-combined-protected": (True, True, "lookahead", True),
         "gpucommand-combined-resident-first": (True, True, "lookahead", False),
         "gpucommand-combined-resident-first-protected": (True, True, "lookahead", True),
+        "gpucommand-combined-resident-full": (True, True, "lookahead", False),
+        "gpucommand-combined-resident-full-protected": (True, True, "lookahead", True),
     }
 
     def recipe(arm, *, budget=None, cohort_barrier=False):

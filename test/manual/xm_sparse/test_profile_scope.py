@@ -1,6 +1,7 @@
 """Synthetic scope fixtures exercise rejection boundaries, never real GPU proof."""
 
 import importlib.util
+import hashlib
 import json
 import sqlite3
 from pathlib import Path
@@ -26,9 +27,31 @@ def identity(path):
     return {"path": str(path), "sha256": S.sha(path), "bytes": path.stat().st_size}
 
 
+def test_core_fingerprint_uses_posix_string_order_for_mixed_case_names(tmp_path):
+    files = {
+        "python/sglang/Z.py": b"# Uppercase source\n",
+        "python/sglang/a.py": b"# Lowercase source\n",
+    }
+    for name, data in files.items():
+        path = tmp_path / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(data)
+    expected = hashlib.sha256()
+    for name in ("python/sglang/Z.py", "python/sglang/a.py"):
+        expected.update(name.encode() + b"\0")
+        expected.update(hashlib.sha256(files[name]).digest())
+    assert S.core_fingerprint(tmp_path) == {
+        "files": 2, "sha256": expected.hexdigest()
+    }
+
+
 @pytest.fixture
 def scope_fixture(tmp_path):
-    def create(arm="fused"):
+    def create(arm="fused", *, recipe_family="baseline", segment_bytes=1 << 20):
+        campaign = (
+            S.BATCHED.load_campaign(segment_bytes=segment_bytes)
+            if recipe_family == "batched" else S.CAMPAIGN
+        )
         source_root = tmp_path / arm / "source"
         source = source_root / "python/sglang/fixture.py"
         source.parent.mkdir(parents=True)
@@ -41,7 +64,7 @@ def scope_fixture(tmp_path):
         }
         write(marker_path, marker)
         fingerprint = S.core_fingerprint(source_root)
-        stage = S.CAMPAIGN.recipe(arm, cohort_barrier=True)
+        stage = campaign.recipe(arm, cohort_barrier=True)
         runtime = {
             "git_commit": "c" * 40,
             "archived_source": marker,
@@ -121,7 +144,10 @@ def scope_fixture(tmp_path):
             CREATE TABLE CUPTI_ACTIVITY_KIND_KERNEL(start INTEGER,end INTEGER,deviceId INTEGER,streamId INTEGER,correlationId INTEGER,graphId INTEGER,demangledName INTEGER);
             CREATE TABLE TARGET_INFO_GPU(id INTEGER,uuid TEXT,name TEXT,busLocation TEXT,computeMajor INTEGER,computeMinor INTEGER);
         """)
-        fused = S.CAMPAIGN.ARMS[arm][0]
+        fused = campaign.ARMS[arm][0]
+        config = stage["variants"]["cpu"]["hisparse_config"]
+        full = config.get("xm_fused_resident_full_attention", False)
+        two_stage = config.get("xm_fused_resident_first", False) and not full
         names = {
             1: "cudaGraphLaunch_v11000",
             2: "_quest_score_kernel",
@@ -134,6 +160,14 @@ def scope_fixture(tmp_path):
             5: "plan_cache_kernel",
             6: "child_checkpoint_kernel",
         }
+        if full or two_stage:
+            names[3] = (
+                "void xm_hisparse_tma_mma::attention_kernel<2048, 16, false, 3>()"
+                if full else "void xm_hisparse_tma_mma::attention_kernel<2048, 16, true, 1>()"
+            )
+            names[4] = "void xm_hisparse_tma_mma::merge_kernel<16>()"
+        if two_stage:
+            names[7] = "void xm_hisparse_tma_mma::attention_kernel<2048, 16, false, 2>()"
         conn.executemany("INSERT INTO StringIds VALUES (?,?)", names.items())
         conn.execute(
             "INSERT INTO TARGET_INFO_GPU VALUES (3,?,'NVIDIA H800 PCIe','0000:59:00.0',9,0)",
@@ -147,6 +181,8 @@ def scope_fixture(tmp_path):
             for layer in range(48):
                 base = correlation * 10000 + layer * 100
                 for name, offset, duration in [(2, 0, 10), (5, 20, 10), (3, 40, 20)] + (
+                    [(7, 62, 4)] if two_stage else []
+                ) + (
                     [(4, 70, 10)] if fused else []
                 ):
                     conn.execute(
@@ -263,6 +299,78 @@ def scope_fixture(tmp_path):
         }
 
     return create
+
+
+@pytest.mark.parametrize("family,arm,segment_bytes", [
+    ("baseline", "fused", 1 << 20),
+    ("batched", "fused", 1 << 20),
+    ("batched", "fused-resident-full", 1 << 20),
+    ("batched", "gpucommand-combined-resident-full-protected", 65536),
+    ("baseline", "fused-resident-first", 1 << 20),
+    ("batched", "gpucommand-combined-resident-first-protected", 65536),
+])
+def test_recorded_recipe_family_roundtrip_keeps_legacy_and_new_arms(
+    scope_fixture, family, arm, segment_bytes,
+):
+    args = scope_fixture(arm, recipe_family=family, segment_bytes=segment_bytes)
+    report = S.verify(**args)
+    stage = S.read(args["profile_path"])["stage"]
+    campaign = S.campaign_for_stage(stage)
+    assert campaign.recipe(arm, cohort_barrier=True) == stage
+    assert campaign.BASE_COMMIT == (
+        "5d1c8c55f2fe16733671165c76b3bd8d3bca2ddb"
+        if family == "batched" else "b61d8c7f1529ff1971026ae68dcc42af80e7a592"
+    )
+    assert report["status"] == "passed"
+    assert report["attention_kernels_per_layer"] == (2 if "resident-first" in arm else 1)
+
+
+@pytest.mark.parametrize("mutation", ["family_marker", "segment_bytes"])
+def test_batched_recipe_family_or_segment_cannot_drift(scope_fixture, mutation):
+    args = scope_fixture(
+        "fused-resident-full", recipe_family="batched", segment_bytes=65536
+    )
+    profile = S.read(args["profile_path"])
+    if mutation == "family_marker":
+        del profile["stage"]["xm_adaptation"]["transfer_backend"]
+    else:
+        profile["stage"]["variants"]["cpu"]["hisparse_config"]["xm_prefetch_segment_bytes"] = 32768
+    write(args["profile_path"], profile)
+    with pytest.raises(ValueError, match="exact arm recipe"):
+        S.verify(**args)
+
+
+@pytest.mark.parametrize("template", [
+    "2048, 16, false, 0",
+    "(int)2048, (int)16, (bool)0, (int)0",
+])
+def test_full_arm_requires_actual_phase3_and_rejects_a_renamed_phase0(scope_fixture, template):
+    args = scope_fixture("fused-resident-full", recipe_family="batched")
+    with sqlite3.connect(args["database"]) as conn:
+        conn.execute(
+            "UPDATE StringIds SET value=? WHERE id=3",
+            ("void xm_hisparse_tma_mma::attention_kernel<" + template + ">(...)",),
+        )
+    reseal_sqlite_fixture(args)
+    with pytest.raises(ValueError, match="single-kernel phase 3"):
+        S.verify(**args)
+
+
+@pytest.mark.parametrize("template", [
+    "2048, 16, false, 3",
+    "(int)2048, (int)16, (bool)0, (int)3",
+])
+def test_full_phase3_accepts_plain_and_real_cast_demangle(scope_fixture, template):
+    args = scope_fixture("fused-resident-full", recipe_family="batched")
+    with sqlite3.connect(args["database"]) as conn:
+        conn.execute(
+            "UPDATE StringIds SET value=? WHERE id=3",
+            ("void xm_hisparse_tma_mma::attention_kernel<" + template + ">(...)",),
+        )
+    reseal_sqlite_fixture(args)
+    report = S.verify(**args)
+    assert report["status"] == "passed"
+    assert report["attention_kernels_per_layer"] == 1
 
 
 @pytest.mark.parametrize("arm", ["baseline", "fused", "combined-protected"])

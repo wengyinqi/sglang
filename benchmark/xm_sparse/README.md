@@ -32,8 +32,10 @@ permutation for the complete request, followed by contiguous Split-K
 partitioning of retrieval and QK. Its PV stage preserves the reference FA2
 numerical grouping using a fixed FP32 score workspace. Both paths retrieve K/V
 directly into double-buffered shared memory with TMA and refill hot slots.
-See [RESIDENT_FIRST.md](RESIDENT_FIRST.md)
-for the explicit comparison arms and order-buffer accounting. The CPU partition
+See [RESIDENT_FIRST.md](RESIDENT_FIRST.md) for the two-stage comparison and
+[RESIDENT_FULL.md](RESIDENT_FULL.md) for the single-kernel resident-priority
+QK/softmax/PV pipeline without an intermediate HBM score workspace. Both
+documents specify their comparison arms and owner accounting. The CPU partition
 planner follows the frozen FA2
 scheduler using the actual device SM count and per-step lengths. It updates
 a four-byte Graph-stable chunk-size tensor outside capture; no FlashInfer

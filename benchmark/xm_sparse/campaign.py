@@ -21,6 +21,7 @@ ARMS = {
     "baseline": (False, False, "none", False),
     "fused": (True, False, "none", False),
     "fused-resident-first": (True, False, "none", False),
+    "fused-resident-full": (True, False, "none", False),
     "bounds-on-demand": (False, True, "on_demand", False),
     "bounds-prefetch": (False, True, "lookahead", False),
     "combined": (True, True, "lookahead", False),
@@ -48,12 +49,12 @@ def identity(path):
 
 def source_fingerprint():
     digest = hashlib.sha256()
-    files = sorted(
+    files = sorted([
         p
         for p in (ROOT / "python" / "sglang").rglob("*")
         if p.is_file()
         and p.suffix in (".py", ".cu", ".cuh", ".h", ".hpp", ".cpp", ".cc")
-    )
+    ], key=lambda path: path.relative_to(ROOT).as_posix())
     for path in files:
         digest.update(path.relative_to(ROOT).as_posix().encode() + b"\0")
         digest.update(hashlib.sha256(path.read_bytes()).digest())
@@ -147,8 +148,11 @@ def recipe(arm, *, budget=None, cohort_barrier=False):
         xm_quest_prefetch_mode=mode,
         xm_prefetch_protect=protect,
     )
-    if "resident-first" in arm:
+    resident_full = "resident-full" in arm
+    if "resident-first" in arm or resident_full:
         config["xm_fused_resident_first"] = True
+    if resident_full:
+        config["xm_fused_resident_full_attention"] = True
     if budget is not None:
         if type(budget) is not int or budget <= 0:
             raise ValueError("Positive cache budget bytes required")
@@ -162,10 +166,19 @@ def recipe(arm, *, budget=None, cohort_barrier=False):
         "backing": "CPU pinned DDR; one H800 PCIe; NoPD",
         "budget_scope": "KV and named Quest/HiSparse cache metadata; weights, attention workspace and graph pools reported separately",
     }
-    if "resident-first" in arm:
+    if resident_full:
         stage["xm_adaptation"].update(
-            fused_retrieval_qk_order="stable_request_resident_first",
+            fused_retrieval_qk_order="canonical_tile_frontier_resident_priority",
+            fused_attention_pipeline="single_kernel_qk_softmax_pv",
             fused_pv_reduction_order="selected_fa2",
+            fused_score_workspace="no_global_score_workspace",
+        )
+    elif "resident-first" in arm:
+        stage["xm_adaptation"].update(
+            fused_retrieval_qk_order="stable_request_order",
+            fused_attention_pipeline="two_stage",
+            fused_pv_reduction_order="selected_fa2",
+            fused_score_workspace="global_fp32_scores",
         )
     if cohort_barrier:
         stage["server_options"] = {

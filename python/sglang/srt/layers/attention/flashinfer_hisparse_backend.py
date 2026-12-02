@@ -87,6 +87,7 @@ class FlashInferHiSparseDecodeBackend(AttentionBackend):
         workspace_buffer: Optional[torch.Tensor] = None,
         xm_fused_retrieval_attention: bool = False,
         xm_fused_resident_first: bool = False,
+        xm_fused_resident_full_attention: bool = False,
     ):
         from flashinfer import BatchDecodeWithPagedKVCacheWrapper
 
@@ -108,6 +109,11 @@ class FlashInferHiSparseDecodeBackend(AttentionBackend):
         if xm_fused_resident_first and not xm_fused_retrieval_attention:
             raise ValueError("Resident-first ordering requires fused retrieval attention")
         self.xm_fused_resident_first = xm_fused_resident_first
+        if type(xm_fused_resident_full_attention) is not bool:
+            raise ValueError("xm_fused_resident_full_attention must be a bool")
+        if xm_fused_resident_full_attention and not xm_fused_resident_first:
+            raise ValueError("Resident full attention requires resident-first ordering")
+        self.xm_fused_resident_full_attention = xm_fused_resident_full_attention
         self._prefetch_protection_ready: set[int] = set()
         self._fused_tma = None
         if xm_fused_retrieval_attention:
@@ -212,6 +218,7 @@ class FlashInferHiSparseDecodeBackend(AttentionBackend):
                 host_v_layers=tuple(pool.v_buffer),
                 collect_metrics=coordinator.cache_metrics is not None,
                 resident_first=xm_fused_resident_first,
+                resident_full_attention=xm_fused_resident_full_attention,
             )
             # Register the persistent plan owners with the coordinator's
             # existing recursive ledger. Both entries are views/aliases of
@@ -250,10 +257,13 @@ class FlashInferHiSparseDecodeBackend(AttentionBackend):
                 resident_order=self._fused_tma.resident_order,
                 resident_order_counts=self._fused_tma.resident_order_counts,
             )
-            inventory.update(
-                resident_logits=self._fused_tma.resident_logits,
-                resident_split_qk_mean=self._fused_tma.resident_split_qk_mean,
-            )
+            if getattr(self, "xm_fused_resident_full_attention", False):
+                inventory["resident_pipeline_stats"] = self._fused_tma.resident_pipeline_stats
+            else:
+                inventory.update(
+                    resident_logits=self._fused_tma.resident_logits,
+                    resident_split_qk_mean=self._fused_tma.resident_split_qk_mean,
+                )
         return inventory
 
     # ----------------------------------------------------- production ctor
@@ -290,12 +300,14 @@ class FlashInferHiSparseDecodeBackend(AttentionBackend):
         max_bs = runner.req_to_token_pool.req_to_token.shape[0]
         fused = False
         resident_first = False
+        resident_full_attention = False
         if getattr(runner, "server_args", None) is not None:
             from sglang.srt.mem_cache.sparsity import parse_hisparse_config
 
             config = parse_hisparse_config(runner.server_args)
             fused = config.xm_fused_retrieval_attention
             resident_first = config.xm_fused_resident_first
+            resident_full_attention = config.xm_fused_resident_full_attention
 
         return cls(
             quest_algorithm=quest,
@@ -309,6 +321,7 @@ class FlashInferHiSparseDecodeBackend(AttentionBackend):
             device=torch.device(runner.device),
             xm_fused_retrieval_attention=fused,
             xm_fused_resident_first=resident_first,
+            xm_fused_resident_full_attention=resident_full_attention,
         )
 
     # ------------------------------------------------------ wrapper cache

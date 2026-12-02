@@ -31,7 +31,12 @@ ANALYZE = load(Path(__file__).with_name("analyze.py"), "xm_profile_analysis")
 def receipt(proof, arm, input_len):
     accepted = json.loads(proof.read_text(encoding="utf-8"))
     settings = accepted.get("settings", {})
-    CAMPAIGN.correctness_gate(
+    cases = [case for case in accepted.get("cases", []) if case.get("arm") == arm]
+    if len(cases) != 1:
+        raise ValueError("Require one exact recorded correctness case for the requested arm")
+    case = cases[0]
+    campaign = SCOPE.campaign_for_stage(case.get("stage", {}), baseline=CAMPAIGN)
+    campaign.correctness_gate(
         SimpleNamespace(
             correctness_campaign=proof,
             model=settings.get("model"),
@@ -40,11 +45,10 @@ def receipt(proof, arm, input_len):
             arms=[arm],
         ),
         {
-            "source_fingerprint": CAMPAIGN.source_fingerprint(),
-            "workload_identity": CAMPAIGN.identity(Path(accepted["workload"])),
+            "source_fingerprint": campaign.source_fingerprint(),
+            "workload_identity": campaign.identity(Path(accepted["workload"])),
         },
     )
-    case = next(case for case in accepted["cases"] if case["arm"] == arm)
     report_path = Path(case["stage_path"]).parent / "evidence/manifest.json"
     native = json.loads(report_path.read_text(encoding="utf-8"))
     stage = json.loads(Path(case["stage_path"]).read_text(encoding="utf-8"))
@@ -174,7 +178,7 @@ def diagnose(root, proof, native_path):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--correctness-campaign", type=Path, required=True)
-    parser.add_argument("--arm", choices=tuple(CAMPAIGN.ARMS), required=True)
+    parser.add_argument("--arm", choices=tuple(SCOPE.PROFILE_ARMS), required=True)
     parser.add_argument("--input-len", type=int, default=16384)
     parser.add_argument("--batch-size", type=int, default=1)
     parser.add_argument("--output-len", type=int, default=256)

@@ -23,11 +23,36 @@ PROFILE = load("profile_decode")
 TELEMETRY = load("telemetry")
 
 
+@pytest.mark.parametrize("parameters", ["2048, 16, false, 3", "(int)2048, (int)16, (bool)0, (int)3"])
+def test_resident_structure_probe_accepts_actual_cuda_demangling(parameters):
+    probe = load("resident_fusion_probe")
+    result = probe.verify_launches([
+        {"name": f"void xm_hisparse_tma_mma::attention_kernel<{parameters}>(...)"},
+        {"name": "void xm_hisparse_tma_mma::merge_kernel<(int)16>(...)"},
+    ])
+    assert result == {"attention_kernel_launches": 1, "merge_kernel_launches": 1}
+
+
+@pytest.mark.parametrize("parameters", ["2048, 16, false, 0", "(int)2048, (int)16, (bool)1, (int)1"])
+def test_resident_structure_probe_rejects_non_full_kernel(parameters):
+    probe = load("resident_fusion_probe")
+    with pytest.raises(AssertionError):
+        probe.verify_launches([
+            {"name": f"void xm_hisparse_tma_mma::attention_kernel<{parameters}>(...)"},
+            {"name": "void xm_hisparse_tma_mma::merge_kernel<16>(...)"},
+        ])
+
+
 @pytest.fixture
-def actual_proof(tmp_path, monkeypatch):
+def actual_proof(tmp_path, monkeypatch, request):
+    family, arm, segment_bytes = getattr(request, "param", ("baseline", "fused", 1 << 20))
+    campaign = (
+        PROFILE.SCOPE.BATCHED.load_campaign(segment_bytes=segment_bytes)
+        if family == "batched" else PROFILE.CAMPAIGN
+    )
     workload = tmp_path / "workload.json"
     workload.write_text("{}")
-    stage = PROFILE.CAMPAIGN.recipe("fused", cohort_barrier=True)
+    stage = campaign.recipe(arm, cohort_barrier=True)
     stage_path = tmp_path / "fused/stage.json"
     PROFILE.CAMPAIGN.write(stage_path, stage)
     native_path = stage_path.parent / "evidence/manifest.json"
@@ -78,6 +103,14 @@ def actual_proof(tmp_path, monkeypatch):
         )
     fingerprint = {"files": 1, "sha256": "source-test-fixture"}
     monkeypatch.setattr(PROFILE.CAMPAIGN, "source_fingerprint", lambda: fingerprint)
+    batch_loader = PROFILE.SCOPE.BATCHED.load_campaign
+
+    def bound_batch_loader(*args, **kwargs):
+        result = batch_loader(*args, **kwargs)
+        result.source_fingerprint = lambda: fingerprint
+        return result
+
+    monkeypatch.setattr(PROFILE.SCOPE.BATCHED, "load_campaign", bound_batch_loader)
     proof = tmp_path / "campaign.json"
     accepted = {
         "status": "success",
@@ -93,7 +126,7 @@ def actual_proof(tmp_path, monkeypatch):
         "workload_identity": PROFILE.CAMPAIGN.identity(workload),
         "cases": [
             {
-                "arm": "fused",
+                "arm": arm,
                 "status": "success",
                 "stage": stage,
                 "returncode": 0,
@@ -104,6 +137,22 @@ def actual_proof(tmp_path, monkeypatch):
     }
     PROFILE.CAMPAIGN.write(proof, accepted)
     return proof, native_path, accepted, native
+
+
+@pytest.mark.parametrize("actual_proof", [
+    ("baseline", "fused", 1 << 20),
+    ("batched", "fused", 1 << 20),
+    ("batched", "fused-resident-full", 1 << 20),
+    ("batched", "gpucommand-combined-resident-full-protected", 65536),
+], indirect=True)
+def test_receipt_preserves_recorded_baseline_or_batched_recipe(actual_proof):
+    proof, _, accepted, native = actual_proof
+    case = accepted["cases"][0]
+    adapted, returned_native = PROFILE.receipt(proof, case["arm"], 16384)
+    assert adapted["status"] == "passed_correctness_only"
+    assert adapted["stage"] == native["stage"] == case["stage"]
+    assert returned_native == native
+    assert adapted["steps"][0]["results"][0]["status"] == "passed"
 
 
 def test_receipt_asserts_only_actually_executed_correctness(actual_proof):

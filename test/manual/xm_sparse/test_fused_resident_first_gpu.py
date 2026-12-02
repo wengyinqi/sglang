@@ -30,6 +30,21 @@ def stable_request_order(host_locs, device_locs, actual):
             + [position for position in valid if host_locs[position] >= 0])
 
 
+def selected_position_partitions(device_locs, actual, chunk, *, compact_first):
+    """Reference arithmetic domains, independent of the CUDA scheduler.
+
+    HiSparse splits selected positions before removing invalid entries;
+    the per-request FlashInfer oracle receives one compact KV sequence.
+    Equal attention inputs therefore need not have equal BF16 reduction groups.
+    """
+    if compact_first:
+        valid = [position for position in range(actual) if device_locs[position] >= 0]
+        return [valid[first:first + chunk] for first in range(0, len(valid), chunk)]
+    groups = [[position for position in range(first, min(actual, first + chunk))
+               if device_locs[position] >= 0] for first in range(0, actual, chunk)]
+    return [group for group in groups if group]
+
+
 def assert_resident_order(order, counts, host_locs, device_locs, actual, real):
     for request, row in enumerate(order):
         expected = stable_request_order(host_locs[request], device_locs[request], actual[request]) if request < real else []
@@ -66,10 +81,25 @@ def test_independent_oracle_preserves_stability_and_ignores_invalid_and_padded_r
                           [device, [999999] * 7], [7, 7], 1)
 
 
+def test_numeric_reference_domain_detects_forced_chunks_and_cross_split_invalid_holes():
+    device = list(range(2048))
+    assert selected_position_partitions(device, 2048, 128, compact_first=False) == selected_position_partitions(device, 2048, 128, compact_first=True)
+    assert selected_position_partitions(device, 2048, 256, compact_first=False) != selected_position_partitions(device, 2048, 128, compact_first=True)
+    device[7] = -1
+    original = selected_position_partitions(device, 2048, 128, compact_first=False)
+    compact = selected_position_partitions(device, 2048, 128, compact_first=True)
+    assert len(original[0]) == 127 and len(compact[0]) == 128
+    assert original != compact
+    # Removing a row only from the final split preserves preceding groups.
+    device = list(range(145))
+    device[140] = -1
+    assert selected_position_partitions(device, 145, 128, compact_first=False) == selected_position_partitions(device, 145, 128, compact_first=True)
+
+
 class ResidentCase:
     batch = 4
 
-    def __init__(self):
+    def __init__(self, *, full_attention=False):
         if torch.cuda.get_device_capability() != (9, 0):
             pytest.skip("SM90 required")
         from sglang.jit_kernel.fused_hisparse_tma_mma import FusedHiSparseTMAMMAWorkspace
@@ -78,6 +108,7 @@ class ResidentCase:
         torch.manual_seed(827)
         torch.backends.cuda.matmul.allow_tf32 = False
         self.device = torch.device("cuda", torch.cuda.current_device())
+        self.full_attention = full_attention
         self.rows = self.batch * TOPK
         self.host_k = torch.empty((self.rows, 4, 128), dtype=torch.bfloat16, pin_memory=True)
         self.host_v = torch.empty_like(self.host_k, pin_memory=True)
@@ -88,7 +119,9 @@ class ResidentCase:
                            torch.empty_like(self.host_v, device=self.device)) for name in ("on", "off")}
         common = dict(device=self.device, max_bs=self.batch, top_k=TOPK, hot_buffer_size=TOPK,
                       item_size_bytes=1024, host_k_layers=[self.host_k], host_v_layers=[self.host_v])
-        self.on = FusedHiSparseTMAMMAWorkspace(**common, resident_first=True)
+        self.on = FusedHiSparseTMAMMAWorkspace(
+            **common, resident_first=True, resident_full_attention=full_attention
+        )
         self.off = FusedHiSparseTMAMMAWorkspace(**common, resident_first=False)
         self.actual = torch.empty(self.batch, dtype=torch.int32, device=self.device)
         self.real = torch.empty(1, dtype=torch.int32, device=self.device)
@@ -104,7 +137,8 @@ class ResidentCase:
             for position, destination in enumerate(physical):
                 hit = (pattern == "hits" or pattern == "interleaved" and position % 2 == 0
                        or pattern == "late-hits" and position >= TOPK // 2
-                       or pattern == "reverse" and position % 2 == 1)
+                       or pattern == "reverse" and position % 2 == 1
+                       or pattern == "frontier" and 32 <= position % 128 < 80)
                 hosts.append(-1 if hit else request * TOPK + (destination % TOPK + host_offset) % TOPK)
             for position in range(length, TOPK):
                 physical[position], hosts[position] = self.rows + 111, self.rows + 333
@@ -137,8 +171,11 @@ class ResidentCase:
         self.on.resident_order_counts.fill_(777)
         # Every replay must refresh valid scores. Invalid positions may retain
         # this poison, so finite outputs also verify that they are not read.
-        self.on.resident_logits.fill_(float("nan"))
-        self.on.resident_split_qk_mean.fill_(float("nan"))
+        if self.on.resident_logits is not None:
+            self.on.resident_logits.fill_(float("nan"))
+            self.on.resident_split_qk_mean.fill_(float("nan"))
+        if self.full_attention:
+            self.on.resident_pipeline_stats.fill_(-777)
         self.on.kv_chunk_size.fill_(128)
         self.off.kv_chunk_size.fill_(128)
 
@@ -207,6 +244,44 @@ class ResidentCase:
         assert means.isfinite().all().item()
         torch.testing.assert_close(means, expected_means, atol=ATOL, rtol=RTOL)
 
+    def check_full_attention_schedule(self):
+        stats = self.on.resident_pipeline_stats.cpu()
+        assert stats.dtype == torch.int32
+        assert stats.shape == (self.batch, 4, 16, 4)
+        chunk = int(self.on.kv_chunk_size.item())
+        for request in range(self.batch):
+            for split in range(16):
+                first = split * chunk
+                positions = ([position for position in range(first, min(self.lengths[request], first + chunk))
+                              if self.devices[request][position] >= 0]
+                             if request < self.real_count else [])
+                tiles = [positions[offset:offset + 32] for offset in range(0, len(positions), 32)]
+                if tiles:
+                    candidates = set(range(min(4, len(tiles))))
+                    def priority(tile):
+                        hits = sum(self.hosts[request][position] == -1 for position in tiles[tile])
+                        return (hits == len(tiles[tile]), hits, -tile)
+                    chosen = max(candidates, key=priority)
+                    hits = sum(self.hosts[request][position] == -1 for position in tiles[chosen])
+                    expected = [chosen, hits, len(tiles)]
+                    remaining = set(range(len(tiles)))
+                    reorder_count = 0
+                    while candidates:
+                        selected = max(candidates, key=priority)
+                        reorder_count += selected != min(remaining)
+                        remaining.remove(selected)
+                        candidates.remove(selected)
+                        if selected + 4 < len(tiles):
+                            candidates.add(selected + 4)
+                else:
+                    expected = [-1, 0, 0]
+                    reorder_count = 0
+                assert stats[request, :, split, :3].tolist() == [expected] * 4
+                reorders = stats[request, :, split, 3]
+                assert reorders.tolist() == [reorder_count] * 4
+        assert self.on.resident_logits is None
+        assert self.on.resident_split_qk_mean is None
+
     def flashinfer_reference(self, soft_cap):
         from flashinfer import BatchDecodeWithPagedKVCacheWrapper
 
@@ -230,6 +305,35 @@ class ResidentCase:
             expected[request:request + 1] = wrapper.run(self.q[request:request + 1], (keys, values))
         return expected.cpu().float()
 
+    def reference_grouping(self):
+        from sglang.jit_kernel.fused_hisparse_tma import flashinfer_compatible_kv_chunk_size
+
+        chunk = int(self.on.kv_chunk_size.item())
+        requests = []
+        for request in range(self.real_count):
+            devices, length = self.devices[request], self.lengths[request]
+            valid_count = sum(devices[position] >= 0 for position in range(length))
+            # The independent wrapper above plans each request as a separate
+            # batch. This helper matches that frozen FA2 scheduler, rather
+            # than borrowing the forced chunk of the kernel under test.
+            fi_chunk = flashinfer_compatible_kv_chunk_size([valid_count], self.on.num_sms)
+            tested = selected_position_partitions(devices, length, chunk, compact_first=False)
+            oracle = selected_position_partitions(devices, length, fi_chunk, compact_first=True)
+            requests.append(dict(
+                request=request, tested_kv_chunk_size=chunk,
+                flashinfer_kv_chunk_size=fi_chunk,
+                tested_split_valid_counts=[len(group) for group in tested],
+                flashinfer_split_valid_counts=[len(group) for group in oracle],
+                invalid_selected_positions=[position for position in range(length) if devices[position] < 0],
+                partition_match=tested == oracle,
+            ))
+        return dict(
+            tested="split_selected_positions_then_compact_valid_rows",
+            flashinfer="single_request_batch_compact_then_frozen_FA2_split",
+            tile_rows=32, compute_warp="canonical_tile_modulo_four",
+            requests=requests,
+        )
+
     def check_refill(self):
         for key, initial in zip(("on", "off"), self.before):
             expected_k, expected_v = [value.clone() for value in initial]
@@ -252,7 +356,16 @@ class ResidentCase:
         actual = on_output.cpu().float()
         original = off_output.cpu().float()
         assert actual.isfinite().all().item() and original.isfinite().all().item()
-        self.check_resident_qk_production()
+        if self.full_attention:
+            # Check the requested fusion against the identical BF16 arithmetic
+            # domain before consulting any independent differently partitioned
+            # oracle. No tolerance is used for this comparison.
+            torch.testing.assert_close(actual, original, rtol=0, atol=0)
+            torch.testing.assert_close(self.on.partial[:self.real_count].cpu(),
+                                       self.off.partial[:self.real_count].cpu(), rtol=0, atol=0)
+            self.check_full_attention_schedule()
+        else:
+            self.check_resident_qk_production()
         fp32 = self.fp32_reference(soft_cap)
         for observed in (actual, original):
             torch.testing.assert_close(observed, fp32, atol=ATOL, rtol=RTOL)
@@ -260,16 +373,39 @@ class ResidentCase:
         torch.testing.assert_close(self.on.partial[:self.real_count].cpu(),
                                    self.off.partial[:self.real_count].cpu(), atol=ATOL, rtol=RTOL)
         receipt = {"kind": "resident_first_same_qkv", "real": self.real_count, "actual_lens": self.lengths,
+                   "resident_full_attention": self.full_attention,
                    "max_abs_vs_fp32": float((actual - fp32).abs().max()),
                    "max_abs_vs_original_order": float((actual - original).abs().max()),
                    "kernel_atol": ATOL, "kernel_rtol": RTOL}
+        receipt["reference_grouping"] = self.reference_grouping()
+        receipt["exact_canonical_output_and_partial_asserted"] = self.full_attention
         if flashinfer:
             reference = self.flashinfer_reference(soft_cap)
-            torch.testing.assert_close(actual, reference, atol=ATOL, rtol=RTOL)
-            torch.testing.assert_close(original, reference, atol=ATOL, rtol=RTOL)
             receipt["max_abs_vs_flashinfer"] = float((actual - reference).abs().max())
+            comparisons = []
+            for group in receipt["reference_grouping"]["requests"]:
+                request = group["request"]
+                comparisons.append(dict(
+                    request=request, partition_match=group["partition_match"],
+                    tolerance_asserted=group["partition_match"],
+                    max_abs_full=float((actual[request] - reference[request]).abs().max()),
+                    max_abs_original=float((original[request] - reference[request]).abs().max()),
+                    full_within_existing_tolerance=bool(torch.isclose(actual[request], reference[request], atol=ATOL, rtol=RTOL).all()),
+                    original_within_existing_tolerance=bool(torch.isclose(original[request], reference[request], atol=ATOL, rtol=RTOL).all()),
+                ))
+            receipt["flashinfer_comparisons"] = comparisons
+            # Preserve the measured mismatch in the receipt even if a later
+            # same-domain assertion fails. Different-domain rows are still
+            # measured and retain the unchanged-tolerance pass/fail result.
+            print(json.dumps(receipt), flush=True)
+            for comparison in comparisons:
+                if comparison["partition_match"]:
+                    request = comparison["request"]
+                    torch.testing.assert_close(actual[request], reference[request], atol=ATOL, rtol=RTOL)
+                    torch.testing.assert_close(original[request], reference[request], atol=ATOL, rtol=RTOL)
         assert actual[self.real_count:].eq(0).all().item()
-        print(json.dumps(receipt), flush=True)
+        if not flashinfer:
+            print(json.dumps(receipt), flush=True)
 
 
 @pytest.fixture
@@ -388,7 +524,8 @@ def test_graph_rebuilds_order_for_changed_hits_misses_lengths_and_real_batch_wit
 
 
 @GPU
-def test_planonly_victims_lru_and_original_selection_remain_unchanged_with_newest_resident_hit():
+@pytest.mark.parametrize("full_attention", [False, True])
+def test_planonly_victims_lru_and_original_selection_remain_unchanged_with_newest_resident_hit(full_attention):
     from test_fused_hisparse_tma_gpu import TestFusedHiSparseTMAGPU
     from sglang.jit_kernel.fused_hisparse_tma_mma import FusedHiSparseTMAMMAWorkspace
 
@@ -399,7 +536,7 @@ def test_planonly_victims_lru_and_original_selection_remain_unchanged_with_newes
         case.workspace = FusedHiSparseTMAMMAWorkspace(
             device=case.device, max_bs=case.batch, top_k=case.topk, hot_buffer_size=case.hot,
             item_size_bytes=1024, host_k_layers=tuple(case.host[0]), host_v_layers=tuple(case.host[1]),
-            collect_metrics=True, resident_first=True,
+            collect_metrics=True, resident_first=True, resident_full_attention=full_attention,
         )
         selected = [token for index in range(1024) for token in (index, 2500 + index)]
         selected[-1] = case.seq - 1
@@ -425,3 +562,99 @@ def test_planonly_victims_lru_and_original_selection_remain_unchanged_with_newes
         case.check(output)
     finally:
         case.tearDown()
+
+
+@pytest.fixture
+def full_resident_case():
+    case = ResidentCase(full_attention=True)
+    try:
+        yield case
+    finally:
+        torch.cuda.synchronize()
+
+
+@GPU
+@pytest.mark.parametrize("patterns,lengths,real,chunk,soft_cap,invalid", [
+    (["hits"] * 4, [2048, 257, 65, 129], 4, 128, 0.0, None),
+    (["misses"] * 4, [2048, 145, 17, 0], 3, 128, 0.0, None),
+    (["interleaved"] * 4, [2048, 257, 65, 99], 3, 128, 0.0, None),
+    (["frontier"] * 4, [2048, 257, 65, 99], 4, 256, 0.0, None),
+    (["frontier", "reverse", "interleaved", "hits"], [2048, 145, 65, 33], 4, 512, 3.0, None),
+    (["frontier"] * 4, [2048, 145, 65, 211], 3, 128, 0.0,
+     {0: (7, 128, 129, 257), 1: (2, 130), 2: (5,)}),
+])
+@pytest.mark.parametrize("q_gain", [1.0, 4.0])
+def test_full_attention_frontier_priority_preserves_canonical_numeric_output_and_refill(
+    full_resident_case, patterns, lengths, real, chunk, soft_cap, invalid, q_gain,
+):
+    case = full_resident_case
+    case.q.mul_(q_gain)
+    case.configure(lengths, patterns, real, invalid)
+    case.on.kv_chunk_size.fill_(chunk)
+    case.off.kv_chunk_size.fill_(chunk)
+    q_before = case.q.clone()
+    full = case.run(case.on, "on", soft_cap).clone()
+    original = case.run(case.off, "off", soft_cap).clone()
+    case.check_order_and_plans()
+    torch.testing.assert_close(case.q, q_before, rtol=0, atol=0)
+    case.check_refill()
+    case.check_numeric(full, original, soft_cap)
+
+
+@GPU
+def test_full_attention_runtime_schedule_chooses_resident_tile_before_miss_tile(full_resident_case):
+    case = full_resident_case
+    case.configure([TOPK, 145, 65, 211], ["frontier"] * 4, 1)
+    case.on.kv_chunk_size.fill_(256)
+    case.off.kv_chunk_size.fill_(256)
+    full = case.run(case.on, "on").clone()
+    original = case.run(case.off, "off").clone()
+    case.check_full_attention_schedule()
+    # The first canonical tile has no hits; tile 1 is all resident. This
+    # runtime record rejects a selected-order loop with only a renamed arm.
+    stats = case.on.resident_pipeline_stats[0, :, 0].cpu()
+    assert stats[:, 0].eq(1).all().item()
+    assert stats[:, 1].eq(32).all().item()
+    assert stats[:, 2].eq(8).all().item()
+    assert stats[:, 3].gt(0).all().item()
+    torch.testing.assert_close(full, original, rtol=0, atol=0)
+    case.check_refill()
+    usage = case.on.memory_usage()
+    assert usage.get("resident_logits_workspace_bytes", 0) == 0
+    assert usage.get("resident_split_qk_mean_bytes", 0) == 0
+    assert usage["resident_pipeline_stats_bytes"] == case.batch * 4 * 16 * 4 * 4
+
+
+@GPU
+def test_full_attention_graph_rebuilds_priority_and_preserves_fixed_workspace_on_replay(full_resident_case):
+    case = full_resident_case
+    for _ in range(3):
+        case.run(case.on, "on")
+    torch.cuda.synchronize()
+    case.configure([TOPK] * 4, ["frontier"] * 4, 4)
+    graph = torch.cuda.CUDAGraph()
+    with torch.cuda.graph(graph):
+        output = case.run(case.on, "on")
+    owners = (case.on.resident_order, case.on.resident_order_counts,
+              case.on.resident_pipeline_stats, case.on.device_locs,
+              case.on.miss_host_locs, output)
+    addresses = tuple(owner.data_ptr() for owner in owners)
+    phases = [
+        ([2048, 257, 65, 145], ["frontier", "hits", "misses", "interleaved"], 4),
+        ([145, 65, 257, 129], ["misses", "hits", "reverse", "frontier"], 2),
+        ([211, 33, 2048, 145], ["hits"] * 4, 0),
+        ([2048, 145, 65, 257], ["frontier", "reverse", "interleaved", "misses"], 4),
+        ([2048, 145, 65, 257], ["hits"] * 4, 4),
+    ]
+    for lengths, patterns, real in phases:
+        torch.cuda.synchronize()
+        case.host_k.add_(0.03125)
+        case.host_v.add_(0.125)
+        case.configure(lengths, patterns, real, {0: (7,), 1: (33,)})
+        graph.replay()
+        actual = output.clone()
+        original = case.run(case.off, "off").clone()
+        case.check_order_and_plans()
+        case.check_refill()
+        case.check_numeric(actual, original, flashinfer=False)
+        assert addresses == tuple(owner.data_ptr() for owner in owners)

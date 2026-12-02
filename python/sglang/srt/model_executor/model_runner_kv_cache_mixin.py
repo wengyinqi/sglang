@@ -804,6 +804,7 @@ class ModelRunnerKVCacheMixin:
             xm_prefetch_command_producer=cfg.xm_prefetch_command_producer,
             xm_fused_retrieval_attention=cfg.xm_fused_retrieval_attention,
             xm_fused_resident_first=cfg.xm_fused_resident_first,
+            xm_fused_resident_full_attention=cfg.xm_fused_resident_full_attention,
             device_token_capacity=token_capacity,
             host_to_device_ratio=cfg.host_to_device_ratio,
             kv_page_size=self.page_size,

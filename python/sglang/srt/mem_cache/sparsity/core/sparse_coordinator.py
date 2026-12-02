@@ -75,6 +75,7 @@ class SparseConfig:
     # in the ordinary CPU-backed HiSparse pool in this research branch.
     xm_fused_retrieval_attention: bool = False
     xm_fused_resident_first: bool = False
+    xm_fused_resident_full_attention: bool = False
     xm_quest_bounds_offload: bool = False
     xm_quest_prefetch_mode: str = "none"
     xm_quest_transfer_backend: str = "device_graph"
