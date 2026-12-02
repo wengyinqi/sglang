@@ -20,6 +20,7 @@ COHORT_TIMEOUT_SECONDS = 30.0
 ARMS = {
     "baseline": (False, False, "none", False),
     "fused": (True, False, "none", False),
+    "fused-resident-first": (True, False, "none", False),
     "bounds-on-demand": (False, True, "on_demand", False),
     "bounds-prefetch": (False, True, "lookahead", False),
     "combined": (True, True, "lookahead", False),
@@ -146,6 +147,8 @@ def recipe(arm, *, budget=None, cohort_barrier=False):
         xm_quest_prefetch_mode=mode,
         xm_prefetch_protect=protect,
     )
+    if "resident-first" in arm:
+        config["xm_fused_resident_first"] = True
     if budget is not None:
         if type(budget) is not int or budget <= 0:
             raise ValueError("Positive cache budget bytes required")
@@ -159,6 +162,11 @@ def recipe(arm, *, budget=None, cohort_barrier=False):
         "backing": "CPU pinned DDR; one H800 PCIe; NoPD",
         "budget_scope": "KV and named Quest/HiSparse cache metadata; weights, attention workspace and graph pools reported separately",
     }
+    if "resident-first" in arm:
+        stage["xm_adaptation"].update(
+            fused_retrieval_qk_order="stable_request_resident_first",
+            fused_pv_reduction_order="selected_fa2",
+        )
     if cohort_barrier:
         stage["server_options"] = {
             "xm_correctness_cohort_barrier": True,

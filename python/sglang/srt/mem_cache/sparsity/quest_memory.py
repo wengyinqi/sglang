@@ -73,6 +73,7 @@ def estimate_quest_auxiliary_bytes(
     logical_token_capacity: int | None = None,
     xm_bounds_offload: bool = False,
     xm_fused_retrieval_attention: bool = False,
+    xm_fused_resident_first: bool = False,
     xm_transfer_backend: str = "device_graph",
     xm_prefetch_command_producer: str = "cpu_ranges",
 ) -> int:
@@ -130,4 +131,11 @@ def estimate_quest_auxiliary_bytes(
     if xm_fused_retrieval_attention:
         total += 12 * max_reqs * top_k  # int32 hot and int64 miss plan tables
         total += 4  # Graph-stable int32 FA2-compatible KV chunk size
+    if type(xm_fused_resident_first) is not bool:
+        raise ValueError("xm_fused_resident_first must be a boolean")
+    if xm_fused_resident_first:
+        if not xm_fused_retrieval_attention:
+            raise ValueError("Resident-first ordering requires fused retrieval attention")
+        # One GPU stable-order index and valid-count table shared by all heads/splits.
+        total += 4 * max_reqs * (top_k + 1)
     return total

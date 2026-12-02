@@ -228,6 +228,31 @@ def test_same_batch_comparison_matches_requests_and_decode_ordinals():
     assert rows == aggregates == []
 
 
+@pytest.mark.parametrize(
+    "selected,resident",
+    [
+        ("fused", "fused-resident-first"),
+        ("gpucommand-combined", "gpucommand-combined-resident-first"),
+        (
+            "gpucommand-combined-protected",
+            "gpucommand-combined-resident-first-protected",
+        ),
+    ],
+)
+def test_resident_order_comparison_keeps_actual_batch_and_request_matching(
+    selected, resident
+):
+    rows, _ = A.same_batch_pairs([sample(selected), sample(resident, gap=8)])
+    assert len(rows) == 1
+    assert rows[0]["baseline"] == selected and rows[0]["changed"] == resident
+    assert rows[0]["matched_intervals"] == 20
+    assert rows[0]["launch_gap_reduction_percent"] == pytest.approx(20)
+    unmatched, _ = A.same_batch_pairs(
+        [sample(selected), sample(resident, row_ids=(4, 5))]
+    )
+    assert unmatched == []
+
+
 def test_too_short_matched_windows_do_not_form_a_gain_claim():
     rows, aggregates = A.same_batch_pairs(
         [sample("baseline", intervals=10), sample("fused", intervals=10)]
@@ -406,6 +431,25 @@ def test_backend_plan_evidence_is_excluded_from_combined_count():
     assert len(excluded) == 1
     assert excluded[0]["alias_names"] == ["plan.device_locs", "provider.plan_alias"]
     assert excluded[0]["storage_bytes"] == 16
+
+
+def test_resident_qk_scores_and_diagnostics_are_workspace_separate_from_metadata():
+    cap = capacity()
+    cap["xm_fused_backend_memory"] = {
+        "retained_gpu_pool_bytes": 524800,
+        "retained_gpu_pool_shapes": {
+            "resident_logits": {"allocation_group": 0, "storage_bytes": 524288},
+            "provider.logits_alias": {"allocation_group": 0, "storage_bytes": 524288},
+            "resident_split_qk_mean": {"allocation_group": 1, "storage_bytes": 512},
+        },
+    }
+    result = A.memory_snapshot(cap)
+    assert result["backend_components"] == {
+        "fused_resident_logits_workspace_bytes": 524288,
+        "fused_resident_qk_diagnostic_bytes": 512,
+    }
+    assert result["torch_named_total_including_observed_backend_bytes"] == 192 + 524800
+    assert "fused_resident_logits_workspace_bytes" not in result["cache_components"]
 
 
 def test_alias_storage_disagreement_is_rejected_before_classification():

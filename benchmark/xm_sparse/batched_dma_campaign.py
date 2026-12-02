@@ -23,6 +23,8 @@ def load_campaign(*, segment_bytes=1 << 20):
     campaign.BASE_COMMIT = "5d1c8c55f2fe16733671165c76b3bd8d3bca2ddb"
     campaign.ARMS = {
         "baseline": (False, False, "none", False),
+        "fused": (True, False, "none", False),
+        "fused-resident-first": (True, False, "none", False),
         "devicegraph-prefetch": (False, True, "lookahead", False),
         "batched-on-demand": (False, True, "on_demand", False),
         "batched-prefetch": (False, True, "lookahead", False),
@@ -34,6 +36,8 @@ def load_campaign(*, segment_bytes=1 << 20):
         "gpucommand-prefetch-protected": (False, True, "lookahead", True),
         "gpucommand-combined": (True, True, "lookahead", False),
         "gpucommand-combined-protected": (True, True, "lookahead", True),
+        "gpucommand-combined-resident-first": (True, True, "lookahead", False),
+        "gpucommand-combined-resident-first-protected": (True, True, "lookahead", True),
     }
 
     def recipe(arm, *, budget=None, cohort_barrier=False):

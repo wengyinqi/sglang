@@ -137,6 +137,7 @@ def _parse_sparse_config(server_args) -> SparseConfig:
     # Quest-specific knob; defaulted below when algorithm == "quest".
     quest_page_size = extra_config.pop("quest_page_size", None)
     xm_fused = extra_config.pop("xm_fused_retrieval_attention", False)
+    xm_resident_first = extra_config.pop("xm_fused_resident_first", False)
     xm_offload = extra_config.pop("xm_quest_bounds_offload", False)
     xm_mode = extra_config.pop("xm_quest_prefetch_mode", "none")
     xm_transfer = extra_config.pop("xm_quest_transfer_backend", "device_graph")
@@ -150,11 +151,14 @@ def _parse_sparse_config(server_args) -> SparseConfig:
         raise ValueError("xm_cache_hbm_budget_bytes must be a positive integer")
     for name, value in (
         ("xm_fused_retrieval_attention", xm_fused),
+        ("xm_fused_resident_first", xm_resident_first),
         ("xm_quest_bounds_offload", xm_offload),
         ("xm_prefetch_protect", xm_protect),
     ):
         if type(value) is not bool:
             raise ValueError(f"hisparse_config: {name} must be a boolean")
+    if xm_resident_first and not xm_fused:
+        raise ValueError("xm_fused_resident_first requires fused retrieval attention")
     if xm_mode not in ("none", "on_demand", "lookahead"):
         raise ValueError("xm_quest_prefetch_mode must be none, on_demand or lookahead")
     if xm_offload != (xm_mode != "none"):
@@ -210,6 +214,7 @@ def _parse_sparse_config(server_args) -> SparseConfig:
         min_sparse_prompt_len=min_sparse_prompt_len,
         quest_page_size=quest_page_size,
         xm_fused_retrieval_attention=xm_fused,
+        xm_fused_resident_first=xm_resident_first,
         xm_quest_bounds_offload=xm_offload,
         xm_quest_prefetch_mode=xm_mode,
         xm_quest_transfer_backend=xm_transfer,

@@ -262,6 +262,10 @@ def allocation_category(alias_names):
             return f"allocator_{owner}_worklists_bytes"
     if "split_partial_workspace" in leaves:
         return "fused_split_workspace_bytes"
+    if "resident_logits" in leaves:
+        return "fused_resident_logits_workspace_bytes"
+    if "resident_split_qk_mean" in leaves:
+        return "fused_resident_qk_diagnostic_bytes"
     if "attention_output" in leaves:
         return "fused_output_bytes"
     if leaves & {"workspace_buffer", "flashinfer_workspace"}:
@@ -672,6 +676,12 @@ def flat_rows(samples, *, min_intervals=16):
 def same_batch_pairs(samples, *, min_intervals=16):
     comparisons = (
         ("baseline", "fused"),
+        ("fused", "fused-resident-first"),
+        ("gpucommand-combined", "gpucommand-combined-resident-first"),
+        (
+            "gpucommand-combined-protected",
+            "gpucommand-combined-resident-first-protected",
+        ),
         ("baseline", "bounds-on-demand"),
         ("bounds-on-demand", "bounds-prefetch"),
         ("fused", "combined"),

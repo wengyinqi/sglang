@@ -26,10 +26,15 @@ not the paper's FlashMLA implementation. Its measured effect belongs to
 this explicit implementation and hardware pair. The initial scalar FP32
 implementation remains available only for arithmetic diagnostics; its
 failed real-model comparisons are retained as separate evidence.
-The numerical-compatibility implementation preserves selected-token order;
-it does not retain the initial resident-first mathematical traversal. TMA
-still retrieves K/V directly into double-buffered shared memory and the
-kernel refills hot slots. The CPU partition planner follows the frozen FA2
+The default numerical-compatibility implementation preserves selected-token
+order. `xm_fused_resident_first=true` enables a stable GPU hit-before-miss
+permutation for the complete request, followed by contiguous Split-K
+partitioning of retrieval and QK. Its PV stage preserves the reference FA2
+numerical grouping using a fixed FP32 score workspace. Both paths retrieve K/V
+directly into double-buffered shared memory with TMA and refill hot slots.
+See [RESIDENT_FIRST.md](RESIDENT_FIRST.md)
+for the explicit comparison arms and order-buffer accounting. The CPU partition
+planner follows the frozen FA2
 scheduler using the actual device SM count and per-step lengths. It updates
 a four-byte Graph-stable chunk-size tensor outside capture; no FlashInfer
 planning workspace is retained. Model and larger-batch acceptance remain

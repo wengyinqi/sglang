@@ -86,6 +86,7 @@ class FlashInferHiSparseDecodeBackend(AttentionBackend):
         device: torch.device,
         workspace_buffer: Optional[torch.Tensor] = None,
         xm_fused_retrieval_attention: bool = False,
+        xm_fused_resident_first: bool = False,
     ):
         from flashinfer import BatchDecodeWithPagedKVCacheWrapper
 
@@ -102,6 +103,11 @@ class FlashInferHiSparseDecodeBackend(AttentionBackend):
         if type(xm_fused_retrieval_attention) is not bool:
             raise ValueError("xm_fused_retrieval_attention must be a bool")
         self.xm_fused_retrieval_attention = xm_fused_retrieval_attention
+        if type(xm_fused_resident_first) is not bool:
+            raise ValueError("xm_fused_resident_first must be a bool")
+        if xm_fused_resident_first and not xm_fused_retrieval_attention:
+            raise ValueError("Resident-first ordering requires fused retrieval attention")
+        self.xm_fused_resident_first = xm_fused_resident_first
         self._prefetch_protection_ready: set[int] = set()
         self._fused_tma = None
         if xm_fused_retrieval_attention:
@@ -205,6 +211,7 @@ class FlashInferHiSparseDecodeBackend(AttentionBackend):
                 host_k_layers=tuple(pool.k_buffer),
                 host_v_layers=tuple(pool.v_buffer),
                 collect_metrics=coordinator.cache_metrics is not None,
+                resident_first=xm_fused_resident_first,
             )
             # Register the persistent plan owners with the coordinator's
             # existing recursive ledger. Both entries are views/aliases of
@@ -214,6 +221,11 @@ class FlashInferHiSparseDecodeBackend(AttentionBackend):
                 "device_locs": self._fused_tma.device_locs,
                 "kv_chunk_size": self._fused_tma.kv_chunk_size,
             }
+            if xm_fused_resident_first:
+                coordinator.xm_fused_plan.update(
+                    resident_order=self._fused_tma.resident_order,
+                    resident_order_counts=self._fused_tma.resident_order_counts,
+                )
         coordinator.xm_fused_memory_provider = self.xm_fused_memory_inventory
 
     def xm_fused_memory_inventory(self):
@@ -224,7 +236,7 @@ class FlashInferHiSparseDecodeBackend(AttentionBackend):
                 if isinstance(self.workspace_buffer, torch.Tensor)
                 else {}
             )
-        return {
+        inventory = {
             "plan": {
                 "miss_host_locs": self._fused_tma.miss_host_locs,
                 "device_locs": self._fused_tma.device_locs,
@@ -233,6 +245,16 @@ class FlashInferHiSparseDecodeBackend(AttentionBackend):
             "split_partial_workspace": self._fused_tma.partial,
             "attention_output": self._fused_tma.output,
         }
+        if getattr(self, "xm_fused_resident_first", False):
+            inventory["plan"].update(
+                resident_order=self._fused_tma.resident_order,
+                resident_order_counts=self._fused_tma.resident_order_counts,
+            )
+            inventory.update(
+                resident_logits=self._fused_tma.resident_logits,
+                resident_split_qk_mean=self._fused_tma.resident_split_qk_mean,
+            )
+        return inventory
 
     # ----------------------------------------------------- production ctor
 
@@ -267,12 +289,13 @@ class FlashInferHiSparseDecodeBackend(AttentionBackend):
         # values on demand.
         max_bs = runner.req_to_token_pool.req_to_token.shape[0]
         fused = False
+        resident_first = False
         if getattr(runner, "server_args", None) is not None:
             from sglang.srt.mem_cache.sparsity import parse_hisparse_config
 
-            fused = parse_hisparse_config(
-                runner.server_args
-            ).xm_fused_retrieval_attention
+            config = parse_hisparse_config(runner.server_args)
+            fused = config.xm_fused_retrieval_attention
+            resident_first = config.xm_fused_resident_first
 
         return cls(
             quest_algorithm=quest,
@@ -285,6 +308,7 @@ class FlashInferHiSparseDecodeBackend(AttentionBackend):
             q_data_type=runner.dtype,
             device=torch.device(runner.device),
             xm_fused_retrieval_attention=fused,
+            xm_fused_resident_first=resident_first,
         )
 
     # ------------------------------------------------------ wrapper cache

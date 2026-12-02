@@ -432,6 +432,7 @@ def verify_provenance(
             executed.get(key) == config.get(key)
             for key in (
                 "xm_fused_retrieval_attention",
+                "xm_fused_resident_first",
                 "xm_quest_bounds_offload",
                 "xm_quest_prefetch_mode",
                 "xm_quest_transfer_backend",

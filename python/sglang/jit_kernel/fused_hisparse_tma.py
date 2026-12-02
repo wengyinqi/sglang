@@ -306,7 +306,7 @@ class FusedHiSparseTMAWorkspace:
             or self.host_v_layers[layer_id].data_ptr() != original_v
         ):
             raise RuntimeError("Mapped host allocation changed after TMA preparation")
-        self._module.fused_retrieval_attention(
+        self._execute_attention(
             q,
             hot_k,
             hot_v,
@@ -324,3 +324,7 @@ class FusedHiSparseTMAWorkspace:
             logits_soft_cap,
         )
         return self.output[:bs]
+
+    def _execute_attention(self, *args) -> None:
+        """Dispatch the validated native ABI; subclasses can select traversal."""
+        self._module.fused_retrieval_attention(*args)
