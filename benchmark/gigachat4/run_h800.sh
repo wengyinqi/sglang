@@ -26,6 +26,7 @@ docker run --rm --pull never --gpus all --network host --ipc=host \
   -e CPATH=/results/environment/curand_include \
   -e MAX_JOBS=8 -e TORCH_EXTENSIONS_DIR=/results/cache/torch_extensions \
   -e TRITON_CACHE_DIR=/root/.cache/triton -e SGLANG_JIT_CACHE_DIR=/results/cache/jit \
+  -e FLASHINFER_WORKSPACE_BASE=/root \
   -e DG_JIT_CACHE_DIR=/results/cache/deepgemm \
   -e SGLANG_DG_CACHE_DIR=/results/cache/deepgemm \
   -e SGLANG_DSA_PREFILL_DENSE_ATTN_KV_LEN_THRESHOLD=0 \
