@@ -83,7 +83,7 @@ if ! successful_json "$CORRECTNESS_ROOT/manifest.json"; then
     --stage benchmark/gigachat4/stage.json --model /models/gigachat4 \
     --include-hbm --lifecycle --execute --output-dir "/results/${CORRECTNESS_ROOT#"$TASK_ROOT"/}"
 fi
-CURRENT_STAGE=paired_real_workload
+CURRENT_STAGE=freeze_real_workload
 progress running
 if [[ ! -f "$TASK_ROOT/workload/workload.json" ]]; then
   bash benchmark/gigachat4/run_h800.sh benchmark/gigachat4/freeze_workload.py \
@@ -95,6 +95,33 @@ if [[ ! -f "$TASK_ROOT/workload/workload.json" ]]; then
 fi
 bash benchmark/gigachat4/run_h800.sh benchmark/gigachat4/verify_workload.py \
   /results/workload/workload.json --model /models/gigachat4
+CURRENT_STAGE=real_workload_correctness
+progress running
+REAL_CORRECTNESS_ROOT=$RESULT_ROOT/real-workload-correctness
+if [[ -f "$RESULT_ROOT/real-workload-correctness-result.path" ]]; then
+  REAL_CORRECTNESS_ROOT=$(cat "$RESULT_ROOT/real-workload-correctness-result.path")
+fi
+if ! successful_json "$REAL_CORRECTNESS_ROOT/manifest.json" || \
+  ! bash benchmark/gigachat4/run_h800.sh benchmark/gigachat4/real_workload_correctness.py \
+    --validate-results "/results/${REAL_CORRECTNESS_ROOT#"$TASK_ROOT"/}/manifest.json" \
+    --stage benchmark/gigachat4/stage.json --model /models/gigachat4 \
+    --model-manifest "$CONTAINER_RESULT_ROOT/model-snapshot.json" \
+    --include-hbm --workload /results/workload/workload.json \
+    --input-lens 8192 32768 --concurrencies 1 2 --num-prompts 8 --repeats 3 \
+    --output-len 32 > "$RESULT_ROOT/real-workload-correctness-reuse-validation.log" 2>&1; then
+  if [[ -e "$REAL_CORRECTNESS_ROOT" ]]; then
+    REAL_CORRECTNESS_ROOT=$RESULT_ROOT/real-workload-correctness-retry-$(date -u +%Y%m%dT%H%M%SZ)
+  fi
+  printf '%s\n' "$REAL_CORRECTNESS_ROOT" > "$RESULT_ROOT/real-workload-correctness-result.path"
+  bash benchmark/gigachat4/run_h800.sh benchmark/gigachat4/real_workload_correctness.py \
+    --stage benchmark/gigachat4/stage.json --model /models/gigachat4 \
+    --model-manifest "$CONTAINER_RESULT_ROOT/model-snapshot.json" \
+    --include-hbm --workload /results/workload/workload.json \
+    --input-lens 8192 32768 --concurrencies 1 2 --num-prompts 8 --repeats 3 \
+    --output-len 32 --execute --output-dir "/results/${REAL_CORRECTNESS_ROOT#"$TASK_ROOT"/}"
+fi
+CURRENT_STAGE=paired_real_workload
+progress running
 RESUME=()
 if [[ -f "$RESULT_ROOT/performance/manifest.json" ]]; then
   RESUME=(--resume)

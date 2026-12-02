@@ -10,6 +10,9 @@ CUDA_ROOT=$RUNTIME_PREFIX/toolchain/lib/python3.12/site-packages/nvidia/cu13
 mkdir -p "$TASK_ROOT/results" "$TASK_ROOT/cache/torch_extensions" "$TASK_ROOT/cache/triton" "$TASK_ROOT/cache/jit" "$TASK_ROOT/cache/flashinfer-stage05"
 test -d "$SOURCE_ROOT/python/sglang"
 test -f "$MODEL_ROOT/config.json"
+if [[ ! -f "$TASK_ROOT/environment/curand_include/curand.h" ]]; then
+  bash "$SOURCE_ROOT/benchmark/gigachat4/environment_prepare.sh"
+fi
 test -x "$TASK_ROOT/environment/cuobjdump"
 docker run --rm --pull never --gpus all --network host --ipc=host \
   --cpuset-cpus 0-31,64-95 --cpuset-mems 0 \
@@ -20,11 +23,14 @@ docker run --rm --pull never --gpus all --network host --ipc=host \
   -e CC=/usr/bin/gcc-13 -e CXX=/usr/bin/g++-13 \
   -e NVCC_PREPEND_FLAGS=-ccbin=/usr/bin/g++-13 \
   -e "CUDA_HOME=$CUDA_ROOT" \
+  -e CPATH=/results/environment/curand_include \
   -e MAX_JOBS=8 -e TORCH_EXTENSIONS_DIR=/results/cache/torch_extensions \
   -e TRITON_CACHE_DIR=/root/.cache/triton -e SGLANG_JIT_CACHE_DIR=/results/cache/jit \
   -e DG_JIT_CACHE_DIR=/results/cache/deepgemm \
   -e SGLANG_DG_CACHE_DIR=/results/cache/deepgemm \
   -e SGLANG_DSA_PREFILL_DENSE_ATTN_KV_LEN_THRESHOLD=0 \
+  -e SGLANG_DSA_TOPK_FLASHINFER_DETERMINISTIC=1 \
+  -e SGLANG_DSA_TOPK_FLASHINFER_TIE_BREAK=small \
   -e PYTORCH_CUDA_ALLOC_CONF=backend:native,expandable_segments:False \
   -e HF_HUB_OFFLINE=1 -e TRANSFORMERS_OFFLINE=1 -e PYTHONUNBUFFERED=1 \
   -e "PYTHONPATH=$RUNTIME_PREFIX/source/python" \

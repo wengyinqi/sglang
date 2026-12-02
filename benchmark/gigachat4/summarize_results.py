@@ -459,6 +459,40 @@ def performance_status(root, verified):
         return {"status": "invalid", "reason": str(error), "path": str(path), "rows": [], "samples": [], "blocks": []}
 
 
+def real_workload_status(root):
+    pointer = root / "real-workload-correctness-result.path"
+    directory = root / "real-workload-correctness"
+    required = pointer.exists() or directory.exists()
+    try:
+        if pointer.exists():
+            name = pointer.read_text(encoding="utf-8").strip().replace("\\", "/").rsplit("/", 1)[-1]
+            if not name.startswith("real-workload-correctness") or name in (".", ".."):
+                raise ValueError("Invalid real-workload-correctness-result.path")
+            directory = root / name
+        path = directory / "manifest.json"
+        if not path.exists():
+            return {"status": "missing" if required else "not_recorded", "required": required}
+        manifest = read(path)
+        target_manifest(manifest, "real_document_correctness")
+        spec = importlib.util.spec_from_file_location(
+            "gigachat_real_correctness_audit", HERE / "real_workload_correctness.py"
+        )
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        verified = module.validate_results(path)
+        if manifest["identity"]["model_manifest_sha256"] != shared("checkpoint").sha(root / "model-snapshot.json"):
+            raise ValueError("Real-document gate and campaign model snapshot differ")
+        performance_path = root / "performance" / "manifest.json"
+        if performance_path.exists():
+            performance_manifest = read(performance_path)
+            if manifest["identity"]["source_commit"] != performance_manifest["runtime"]["git_commit"]:
+                raise ValueError("Real-document gate and performance source commits differ")
+        return {"status": "success" if manifest["status"] == "success" and verified["status"] == "passed" else "failed",
+                "required": required, "evidence": evidence(path), "verification": verified}
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        return {"status": "invalid", "required": required, "reason": str(error)}
+
+
 def summarize(root):
     root = Path(root).resolve()
     checkpoint = checkpoint_status(root)
@@ -467,9 +501,12 @@ def summarize(root):
               "revision": REVISION, "results_root": str(root), "generated_utc": datetime.now(timezone.utc).isoformat(),
               "checkpoint": checkpoint, "native_smoke": native_status(root, verified),
               "correctness": correctness_status(root, verified), "performance": performance_status(root, verified),
+              "real_workload_correctness": real_workload_status(root),
               "units": {"latency": "ms", "throughput": "output tokens/s", "cuda_time": "s", "memory": "bytes"}}
     statuses = [report[k]["status"] for k in ("native_smoke", "correctness", "performance")]
-    report["status"] = "complete" if verified and statuses == ["success"] * 3 else "awaiting_results" if set(statuses) == {"missing"} else "partial"
+    if report["real_workload_correctness"]["required"]:
+        statuses.append(report["real_workload_correctness"]["status"])
+    report["status"] = "complete" if verified and all(s == "success" for s in statuses) else "awaiting_results" if set(statuses) == {"missing"} else "partial"
     report["comparisons"] = []
     lookup = {(r["variant"], r["input_len"], r["concurrency"]): r for r in report["performance"]["rows"]}
     for (variant, length, concurrency), cpu in lookup.items():
@@ -497,7 +534,8 @@ def markdown(report):
     lines = ["# GigaChat4-37B-A4B 单卡 H800 HiSparse 基线", "", f"模型版本：`{report['revision']}`。", "",
              "| 阶段 | 状态 |", "| --- | --- |",
              *[f"| {label} | {report[key]['status']} |" for label, key in (("权重校验", "checkpoint"), ("原生 HBM 健康检查", "native_smoke"),
-                                                                        ("正确性与生命周期", "correctness"), ("CPU DDR / HBM 性能对照", "performance"))],
+                                                                        ("正确性与生命周期", "correctness"), ("真实文档输出复验", "real_workload_correctness"),
+                                                                        ("CPU DDR / HBM 性能对照", "performance"))],
              "", "## 正确性与生命周期", "", "| 路径 | 模式 | 状态 | Token 一致 | 最大 logprob 误差 | 槽位复用 | 生命周期 |", "| --- | --- | --- | --- | --- | --- | --- |"]
     for group in report["correctness"].get("groups", []):
         comparison = group.get("comparison_to_cpu_hisparse", {})

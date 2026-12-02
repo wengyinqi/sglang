@@ -19,6 +19,7 @@
     "--dtype", "bfloat16", "--kv-cache-dtype", "bfloat16",
     "--dsa-prefill-backend", "fa3",
     "--dsa-decode-backend", "fa3",
+    "--dsa-topk-backend", "flashinfer",
     "--cuda-graph-config", "{\"prefill\":{\"backend\":\"disabled\"}}",
     "--moe-runner-backend", "triton", "--page-size", "64",
     "--base-gpu-id", "0"
