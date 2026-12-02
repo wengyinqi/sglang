@@ -24,6 +24,7 @@ docker run --rm --pull never --gpus all --network host --ipc=host \
   -e TRITON_CACHE_DIR=/root/.cache/triton -e SGLANG_JIT_CACHE_DIR=/results/cache/jit \
   -e DG_JIT_CACHE_DIR=/results/cache/deepgemm \
   -e SGLANG_DG_CACHE_DIR=/results/cache/deepgemm \
+  -e SGLANG_DSA_PREFILL_DENSE_ATTN_KV_LEN_THRESHOLD=0 \
   -e PYTORCH_CUDA_ALLOC_CONF=backend:native,expandable_segments:False \
   -e HF_HUB_OFFLINE=1 -e TRANSFORMERS_OFFLINE=1 -e PYTHONUNBUFFERED=1 \
   -e "PYTHONPATH=$RUNTIME_PREFIX/source/python" \

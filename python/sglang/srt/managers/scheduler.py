@@ -1317,6 +1317,11 @@ class Scheduler(
                 self.hisparse_coordinator,
                 parallel.tp_rank,
                 parallel.tp_size,
+                model_type=getattr(
+                    self.tp_worker.model_runner.model_config.hf_config,
+                    "model_type",
+                    None,
+                ),
             ),
         )
 

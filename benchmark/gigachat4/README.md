@@ -10,6 +10,8 @@ CPU DDR HiSparse 保存全量 DSA 主 KV，H800 保存每请求 4096-token hot/L
 
 性能对照固定计算卡主 KV 预算为 131072 slots，使原生 HBM 能同时容纳两条 32K 输入及其输出；实际 decode batch 另由 trace 记录。prefill Graph 关闭，decode 分别验收 eager 和 Graph。
 
+两条存储路径的 prefill 均使用 absorbed MLA。运行入口显式设置 `SGLANG_DSA_PREFILL_DENSE_ATTN_KV_LEN_THRESHOLD=0`，使 HBM 短输入与 HiSparse 使用相同的投影及 attention 数值路径。独立重放原三轮输入后，192 个 token 全部一致，最大 logprob 误差为 0.0016131，原验收门槛保持 0.02。
+
 ## 运行
 
 模型目录：`/home/user/Workspace/mpu/models/GigaChat4-37B-A4B-af4aac63`。源码与结果目录：`/home/user/Workspace/mpu/gigachat4-hisparse-20261202-001`。运行环境使用已交付的 05 DSA 镜像 `sha256:11ea9dc41949973106269f086e091e94438098fa9603a97091b01284473a25cb`，与分支的 Torch 2.14.1、sglang-kernel 0.4.10 依赖一致。

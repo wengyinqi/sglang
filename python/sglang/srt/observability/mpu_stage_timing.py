@@ -64,7 +64,9 @@ def describe_retained_gpu_pools(named_tensor_trees):
     }
 
 
-def collect_stage_capacity(allocator, coordinator, tp_rank, tp_size):
+def collect_stage_capacity(
+    allocator, coordinator, tp_rank, tp_size, *, model_type=None
+):
     """Normalize per-rank pool facts without gathering across TP workers."""
     if coordinator is not None:
         capacity = coordinator.get_stage_capacity_info()
@@ -75,7 +77,7 @@ def collect_stage_capacity(allocator, coordinator, tp_rank, tp_size):
     size_bytes = pool.get_kv_size_bytes()
     if isinstance(size_bytes, tuple):
         size_bytes = sum(size_bytes)
-    return {
+    capacity = {
         "tp_rank": tp_rank,
         "tp_size": tp_size,
         "backing_store": "hbm",
@@ -90,6 +92,51 @@ def collect_stage_capacity(allocator, coordinator, tp_rank, tp_size):
         "used_slots": max(0, int(allocator.size - allocator.available_size())),
         "scope": "entire device KV pool (model-specific, may exclude recurrent state)",
     }
+    if model_type == "gigachat4":
+        dsa = getattr(pool, "full_kv_pool", None)
+        mamba = getattr(pool, "mamba_pool", None)
+        if (
+            not getattr(pool, "use_dsa", False)
+            or dsa is None
+            or mamba is None
+            or getattr(mamba, "linear_state_is_kda", True)
+        ):
+            raise ValueError("GigaChat4 named HBM pools require hybrid DSA/GDN storage")
+        state = getattr(mamba, "mamba_cache", None)
+        named = {
+            "dsa.main_kv": getattr(dsa, "kv_buffer", None),
+            "dsa.index_k_with_scale_buffer": getattr(
+                dsa, "index_k_with_scale_buffer", None
+            ),
+            "gdn.state": {
+                "conv": getattr(state, "conv", None),
+                "temporal": getattr(state, "temporal", None),
+            },
+            "gdn.slot_metadata": {
+                name: getattr(mamba, name, None)
+                for name in (
+                    "replayssm_write_pos",
+                    "replayssm_spec_write_pos",
+                    "replayssm_cache_base",
+                    "replayssm_is_flush",
+                )
+            },
+        }
+        if any(
+            value is None
+            for value in (
+                named["dsa.main_kv"],
+                named["dsa.index_k_with_scale_buffer"],
+                named["gdn.state"]["conv"],
+                named["gdn.state"]["temporal"],
+            )
+        ):
+            raise ValueError("GigaChat4 named HBM storage owners are missing")
+        capacity.update(describe_retained_gpu_pools(named))
+        capacity["retained_gpu_pool_scope"] = (
+            "DSA main KV, packed index K/scales, GDN state and slot metadata"
+        )
+    return capacity
 
 
 class MPUStageForwardTimer:
