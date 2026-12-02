@@ -43,6 +43,11 @@ class TritonGDNKernel(LinearAttnKernelBase):
     supports_packed_decode: bool = not is_cpu() and not is_npu()
     supports_strided_target_verify_qkv: bool = True
 
+    def __init__(self, *, round_beta_to_input_dtype: bool = False):
+        self._recurrent_kwargs = (
+            {"round_beta_to_input_dtype": True} if round_beta_to_input_dtype else {}
+        )
+
     def packed_decode(
         self,
         mixed_qkv: torch.Tensor,
@@ -164,6 +169,7 @@ class TritonGDNKernel(LinearAttnKernelBase):
             use_qk_l2norm_in_kernel=True,
             softplus_beta=1.0,
             softplus_threshold=20.0,
+            **self._recurrent_kwargs,
         )
 
     def extend(
@@ -247,6 +253,7 @@ class TritonGDNKernel(LinearAttnKernelBase):
             use_qk_l2norm_in_kernel=True,
             softplus_beta=1.0,
             softplus_threshold=20.0,
+            **self._recurrent_kwargs,
             is_kda=False,
             # target_verify specific parameters
             disable_state_update=True,

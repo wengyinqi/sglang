@@ -1,0 +1,50 @@
+# GigaChat4-37B-A4B 单 H800 HiSparse 基线
+
+本分支从 `mpu-exp/05-glm-5.3-flash-4gpu-0mpu` 的 `ab3ed322ca` 延展，回移官方 GigaChat4 target 实现（SGLang #50613，`7f00b8e55bac8f644e31e6de8d56c38bbba36d5a`）。
+
+模型固定为 `ai-sage/GigaChat4-37B-A4B`，revision `af4aac63c24348e7bcfce5c3b8fd57824364fb65`。加载原始 FP8 权重，计算激活和主 KV 使用 BF16，保持单 rank、NoPD、无 speculative decoding、关闭 radix/HiCache、prefill 每次一个请求。
+
+32 层中，3、7、11、15、19、23、27、31 层使用 trained DSA，其余 24 层使用 Gated DeltaNet。每个 DSA 层的主 KV 为 512 维 latent＋64 维 RoPE，即 1152 bytes/token/layer。Indexer 使用 RMSNorm、top-k 2048，每层独立选择，无 Hadamard 和 IndexShare。
+
+CPU DDR HiSparse 保存全量 DSA 主 KV，H800 保存每请求 4096-token hot/LRU、index K 和 GDN recurrent state。原生 HBM 对照使用同一 DSA selector；两条路径显式使用 FA3、page size 64 和相同 FP8 MoE。
+
+性能对照固定计算卡主 KV 预算为 131072 slots，使原生 HBM 能同时容纳两条 32K 输入及其输出；实际 decode batch 另由 trace 记录。prefill Graph 关闭，decode 分别验收 eager 和 Graph。
+
+## 运行
+
+模型目录：`/home/user/Workspace/mpu/models/GigaChat4-37B-A4B-af4aac63`。源码与结果目录：`/home/user/Workspace/mpu/gigachat4-hisparse-20261202-001`。运行环境使用已交付的 05 DSA 镜像 `sha256:11ea9dc41949973106269f086e091e94438098fa9603a97091b01284473a25cb`，与分支的 Torch 2.14.1、sglang-kernel 0.4.10 依赖一致。
+
+```bash
+cd /home/user/Workspace/mpu/gigachat4-hisparse-20261202-001/source
+bash benchmark/gigachat4/environment_prepare.sh
+bash benchmark/gigachat4/run_h800.sh benchmark/gigachat4/verify_checkpoint.py \
+  /models/gigachat4 --output /results/results/checkpoint-verified.json
+
+# 先检查原生模型加载与输出
+bash benchmark/gigachat4/run_h800.sh benchmark/gigachat4/native_smoke.py \
+  --stage benchmark/gigachat4/stage.json --model /models/gigachat4 \
+  --input-lens 8192 --output-len 32 --concurrencies 1 --max-total-tokens 16384 \
+  --disable-cuda-graph --execute --output-dir /results/results/native-smoke
+
+# 两条存储路径、eager/Graph、slot reuse、abort/retract恢复
+bash benchmark/gigachat4/run_h800.sh benchmark/gigachat4/correctness.py \
+  --stage benchmark/gigachat4/stage.json --model /models/gigachat4 \
+  --include-hbm --lifecycle --execute --output-dir /results/results/correctness
+
+# 固定真实文档 workload 的重复测量
+bash benchmark/gigachat4/run_h800.sh benchmark/gigachat4/freeze_workload.py \
+  --source-json /data/source/data.json \
+  --source-sha256 15d61c22d92c96900b3c4948b6aeea218d3214b676a65df48e7b8555604c7fe2 \
+  --source-repo zai-org/LongBench-v2 --source-revision 2b48e494f2c7a2f0af81aae178e05c7e1dde0fe9 \
+  --source-license apache-2.0 --tokenizer /models/gigachat4 \
+  --input-lens 8192 32768 --num-prompts 8 --seed 1729 --output-dir /results/workload
+bash benchmark/gigachat4/run_h800.sh benchmark/mpu_stages/paired_run.py \
+  --stage benchmark/gigachat4/stage.json --model /models/gigachat4 \
+  --include-hbm --workload /results/workload/workload.json \
+  --input-lens 8192 32768 --concurrencies 1 2 --num-prompts 8 --repeats 3 \
+  --execute --output-dir /results/results/performance
+```
+
+正确性入口使用可重复的合成记录，检查 token/logprob 一致性和缓存生命周期。性能入口使用原始 LongBench-v2 文档，按本模型 tokenizer 重新生成固定输入 IDs；两个长度桶使用同一批文档及固定顺序。
+
+性能记录客户端 TTFT/TPOT/吞吐量、实际 decode batch、扣除服务端 prefill 的 decode 估算、主 KV 与 index K/GDN/hot/LRU 具名内存和 allocated/reserved 采样。SLO 与小时成本保留待填。

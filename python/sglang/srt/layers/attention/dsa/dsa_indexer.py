@@ -297,6 +297,7 @@ class Indexer(DSANPUIndexerMixin, BaseFusedOp):
         config=None,
     ):
         super().__init__()
+        self.apply_hadamard = getattr(config, "index_apply_hadamard", True)
         self.hidden_size = hidden_size
         self.n_heads = index_n_heads
         self.head_dim = index_head_dim
@@ -311,6 +312,7 @@ class Indexer(DSANPUIndexerMixin, BaseFusedOp):
             _is_cuda
             and not envs.SGLANG_DISABLE_DSA_INDEXER_FUSION.get()
             and not is_neox_style
+            and self.apply_hadamard
         )
         index_k_uses_rmsnorm = (
             config is not None
@@ -697,7 +699,11 @@ class Indexer(DSANPUIndexerMixin, BaseFusedOp):
     def _maybe_rotate(self, x: torch.Tensor) -> torch.Tensor:
         # CUDA and HIP fused writers omit Hadamard; skip it on fallbacks too so
         # the index-K cache matches the fused path that decode reads back.
-        if self.use_dsa_indexer_fusion or self.use_aiter_fused_fp8_writer:
+        if (
+            not self.apply_hadamard
+            or self.use_dsa_indexer_fusion
+            or self.use_aiter_fused_fp8_writer
+        ):
             return x
         return rotate_activation(x)
 
@@ -1008,7 +1014,7 @@ class Indexer(DSANPUIndexerMixin, BaseFusedOp):
             dummy_q_rope = k_rope
         _, k_rope = self.rotary_emb(positions, dummy_q_rope, k_rope)
         self._update_rope_guarded(key[..., : self.rope_head_dim], k_rope)
-        if apply_hadamard:
+        if apply_hadamard and self.apply_hadamard:
             key = rotate_activation(key)
 
         return key

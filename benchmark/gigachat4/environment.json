@@ -1,0 +1,17 @@
+{
+  "image_id": "sha256:11ea9dc41949973106269f086e091e94438098fa9603a97091b01284473a25cb",
+  "runtime_prefix": "/opt/mpu/ci-stage05",
+  "offline_image_size": 5116473130,
+  "offline_image_sha256": "1a29a289a1f324da8a3a61c3574b318114e996610e3daf0e92817801487340ab",
+  "source_runtime_commit": "6ca9603c5069ffd288d321be7d3a6a0f1054bfd2",
+  "expected_dependencies": {
+    "torch": "2.14.1+cu130",
+    "transformers": "5.19.0",
+    "sglang-kernel": "0.4.10",
+    "xgrammar": "0.2.7",
+    "tilelang": "0.1.12"
+  },
+  "validation_entrypoint": "benchmark/gigachat4/environment_validate_stage05.sh",
+  "cuobjdump_source": "/opt/mpu/ci-stage05/runtime/lib/python3.12/site-packages/triton/backends/nvidia/bin/cuobjdump",
+  "cuobjdump_bind_destination": "/opt/mpu/ci-stage05/toolchain/lib/python3.12/site-packages/nvidia/cu13/bin/cuobjdump"
+}

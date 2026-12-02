@@ -1500,7 +1500,8 @@ class ModelRunner:
         )
         if (
             self.enable_hisparse
-            and getattr(self.model_config.hf_config, "model_type", None) == "glm5_next"
+            and getattr(self.model_config.hf_config, "model_type", None)
+            in ("glm5_next", "gigachat4")
         ):
             # MPU can cap history below the fixed index budget. Retain the
             # physical prefill limit: NoPD stages only after prefill completes.

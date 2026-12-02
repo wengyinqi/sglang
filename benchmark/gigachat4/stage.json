@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "id": "gigachat4-37b-a4b-1gpu-0mpu",
+  "family": "gigachat4",
+  "tp_size": 1,
+  "attn_dp_size": 1,
+  "ep_size": 1,
+  "default_model": "ai-sage/GigaChat4-37B-A4B",
+  "default_revision": "af4aac63c24348e7bcfce5c3b8fd57824364fb65",
+  "variant": "cpu",
+  "selector": "gigachat4-trained-dsa-topk2048",
+  "physical_budget_exact": false,
+  "frozen_host_budget": true,
+  "graph_max_bs_flag": "--cuda-graph-max-bs-decode",
+  "hbm_preserves_selector": true,
+  "sparse_context_multiplier": 1,
+  "page_size": 64,
+  "server_args": [
+    "--dtype", "bfloat16", "--kv-cache-dtype", "bfloat16",
+    "--dsa-prefill-backend", "fa3",
+    "--dsa-decode-backend", "fa3",
+    "--cuda-graph-config", "{\"prefill\":{\"backend\":\"disabled\"}}",
+    "--moe-runner-backend", "triton", "--page-size", "64",
+    "--base-gpu-id", "0"
+  ],
+  "variants": {
+    "cpu": {
+      "server_args": ["--enable-hisparse"],
+      "hisparse_config": {
+        "top_k": 2048, "device_buffer_size": 4096,
+        "host_to_device_ratio": 2, "backing_store": "cpu"
+      },
+      "ratio_key": "host_to_device_ratio"
+    },
+    "hbm": {"server_args": [], "hisparse_config": {}}
+  },
+  "defaults": {
+    "input_lens": [8192, 32768],
+    "correctness_input_lens": [4097, 8193],
+    "output_len": 128,
+    "correctness_output_len": 32,
+    "concurrencies": [1, 2, 4],
+    "num_prompts": 8,
+    "repeats": 3,
+    "max_total_tokens": 131072,
+    "chunked_prefill_size": 2048,
+    "prefill_max_requests": 1,
+    "mem_fraction_static": 0.8,
+    "capacity_ratios": [2],
+    "cpu_capacity_ratio": 2
+  }
+}

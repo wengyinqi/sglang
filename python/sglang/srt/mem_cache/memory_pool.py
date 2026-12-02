@@ -651,6 +651,7 @@ class MambaPool:
         enable_linear_replayssm_spec: bool = False,
     ):
         conv_state_shape = cache_params.shape.conv
+        self.linear_state_is_kda = cache_params.is_kda
         temporal_state_shape = cache_params.shape.temporal
         conv_dtype = cache_params.dtype.conv
         ssm_dtype = cache_params.dtype.temporal

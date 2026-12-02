@@ -241,6 +241,7 @@ from sglang.srt.configs.linear_attn_model_registry import (  # noqa: E402
 register_linear_attn_model(
     LinearAttnModelSpec(
         config_class=GigaChat35Config,
+        config_predicate=lambda config: config.model_type == GigaChat35Config.model_type,
         backend_class_name="sglang.srt.layers.attention.linear.gdn_backend.GDNAttnBackend",
         arch_names=[
             "GigaChat35ForCausalLM",

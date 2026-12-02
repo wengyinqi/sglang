@@ -939,14 +939,15 @@ class HiSparseCoordinator:
             return {}
         dsa = wrapper.full_kv_pool
         mamba = wrapper.mamba_pool
+        state_kind = "kda" if getattr(mamba, "linear_state_is_kda", True) else "gdn"
         return {
             "dsa.hot_main_kv": dsa.kv_buffer,
             "dsa.index_k_with_scale_buffer": dsa.index_k_with_scale_buffer,
             "dsa.compress_tail_k": dsa._compress_tail_k,
             "dsa.compress_tail_score": dsa._compress_tail_score,
             # vars keeps every dataclass tensor/list field without deep copies.
-            "kda.state": dict(vars(mamba.mamba_cache)),
-            "kda.slot_metadata": {
+            f"{state_kind}.state": dict(vars(mamba.mamba_cache)),
+            f"{state_kind}.slot_metadata": {
                 name: getattr(mamba, name, None)
                 for name in (
                     "replayssm_write_pos",
@@ -958,7 +959,7 @@ class HiSparseCoordinator:
         }
 
     def get_stage_capacity_info(self) -> dict:
-        """Per-rank main KV capacity; excludes index K and GPU KDA state."""
+        """Per-rank main KV capacity; index K and linear state are separate."""
         from sglang.srt.observability.mpu_stage_timing import (
             describe_retained_gpu_pools,
         )
@@ -972,6 +973,12 @@ class HiSparseCoordinator:
             compute_bytes = sum(t.numel() * t.element_size() for t in buffers)
         backing = self.mem_pool_host.kv_buffer
         logical_slots = self.token_to_kv_pool_allocator.size_full
+        wrapper = self.token_to_kv_pool_allocator.get_kvcache()
+        state_kind = (
+            "KDA"
+            if getattr(getattr(wrapper, "mamba_pool", None), "linear_state_is_kda", True)
+            else "GDN"
+        )
         result = {
             "backing_store": self.backing_store,
             "physical_compute_slots": compute_slots,
@@ -995,7 +1002,7 @@ class HiSparseCoordinator:
             "used_slots": backing_slots - self.mem_pool_host.available_size(),
             "excluded_components": [
                 "DSA index K",
-                "KDA recurrent and convolution state",
+                f"{state_kind} recurrent and convolution state",
             ],
         }
         result.update(describe_retained_gpu_pools(self.get_retained_gpu_pool_tensors()))

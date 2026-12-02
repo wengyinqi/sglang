@@ -51,6 +51,15 @@ def validate_hisparse_dsa_backend(
     backend = getattr(view, attr)
     kv_cache_dtype = view.kv_cache_dtype
     allowed_backends = _hisparse_allowed_backends(kv_cache_dtype)
+    if (
+        backend == "fa3"
+        and kv_cache_dtype == "bfloat16"
+        and not get_platform().is_hip
+        and getattr(model_config_of(server_args).hf_config, "model_type", None)
+        == "gigachat4"
+    ):
+        # GigaChat4 uses the BF16 sparse FA3 path with 576-wide MLA rows.
+        allowed_backends = allowed_backends | {"fa3"}
     if backend is not None and backend not in allowed_backends:
         raise ValueError(
             f"HiSparse supports DSA {label} backend(s) {sorted(allowed_backends)} "
@@ -143,8 +152,16 @@ def validate_hisparse(server_args: ServerArgs) -> None:
     )
 
     hf_config = model_config_of(server_args).hf_config
-    if getattr(hf_config, "model_type", None) == "glm5_next":
+    if getattr(hf_config, "model_type", None) in ("glm5_next", "gigachat4"):
         validate_glm_hisparse_scope(cfg)
+        if hf_config.model_type == "gigachat4":
+            import json
+
+            if cfg.tp_size != 1 or cfg.attn_dp_size != 1 or cfg.ep_size != 1:
+                raise ValueError("GigaChat4 baseline requires one compute rank")
+            extra = json.loads(cfg.hisparse_config or "{}")
+            if extra.get("backing_store", "cpu") != "cpu":
+                raise ValueError("GigaChat4 baseline requires CPU DDR backing")
     is_v4_hisparse = is_deepseek_v4(hf_config)
     is_m3_hisparse = is_minimax_sparse(hf_config)
     is_hip = get_platform().is_hip

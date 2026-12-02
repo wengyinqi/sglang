@@ -395,6 +395,7 @@ _MAMBA_RADIX_CACHE_ARCHS = frozenset(
         "Lfm2MoeForCausalLM",
         "ZayaForCausalLM",
         "Glm5NextForConditionalGeneration",
+        "GigaChat4ForCausalLM",
     }
 )
 
@@ -751,6 +752,7 @@ _DEEPSEEK_FAMILY_ARCHS = frozenset(
         "PixtralForConditionalGeneration",
         "GlmMoeDsaForCausalLM",
         "Glm5NextForConditionalGeneration",
+        "GigaChat4ForCausalLM",
         "HYV4ForCausalLM",
         "HYV4ForCausalLMNextN",
         "LongcatFlashForCausalLM",

@@ -39,6 +39,7 @@ from sglang.srt.models.deepseek_common.deepseek_weight_loader import (
     DeepseekV2WeightLoaderMixin,
 )
 from sglang.srt.models.qwen3_next import Qwen3GatedDeltaNet
+from sglang.srt.models.utils import WeightsMapper
 from sglang.srt.runtime_context import get_parallel
 from sglang.srt.utils import BumpAllocator, add_prefix, make_pp_layers
 
@@ -179,19 +180,17 @@ class GigaChat35MlpPrepNorm(nn.Module):
         return self.pre_layernorm(merged), merged
 
 
-_GIGACHAT_WEIGHT_NAME_REMAP = (
-    (".gate_up_projection.", ".gate_up_lowrank."),
-    (".gate_down_projection.", ".gate_down_lowrank."),
-    (".self_attn.gate_proj.", ".self_attn.attn_gate."),
+_GIGACHAT_WEIGHT_MAPPER = WeightsMapper(
+    orig_to_new_substr={
+        "gate_up_projection": "gate_up_lowrank",
+        "gate_down_projection": "gate_down_lowrank",
+        "self_attn.gate_proj": "self_attn.attn_gate",
+    }
 )
 
 
 def _remap_gigachat_weight_names(weights):
-    for name, loaded_weight in weights:
-        for src, dst in _GIGACHAT_WEIGHT_NAME_REMAP:
-            if src in name:
-                name = name.replace(src, dst)
-        yield name, loaded_weight
+    return _GIGACHAT_WEIGHT_MAPPER.apply(weights)
 
 
 class GigaChat35GatedDeltaNet(Qwen3GatedDeltaNet):
@@ -522,6 +521,8 @@ class GigaChat35DecoderLayer(deepseek_v2.DeepseekV2DecoderLayer):
 
 
 class GigaChat35Model(nn.Module):
+    decoder_layer_cls = GigaChat35DecoderLayer
+
     def __init__(
         self,
         config: GigaChat35Config,
@@ -547,7 +548,7 @@ class GigaChat35Model(nn.Module):
 
         self.layers, self.start_layer, self.end_layer = make_pp_layers(
             config.num_hidden_layers,
-            lambda idx, prefix: GigaChat35DecoderLayer(
+            lambda idx, prefix: self.decoder_layer_cls(
                 config=config,
                 layer_id=idx,
                 quant_config=quant_config,
@@ -555,7 +556,7 @@ class GigaChat35Model(nn.Module):
                 alt_stream=self.alt_stream,
             ),
             prefix=add_prefix("layers", prefix),
-            stage_facts=lambda idx: GigaChat35DecoderLayer.stage_facts(config, idx),
+            stage_facts=lambda idx: self.decoder_layer_cls.stage_facts(config, idx),
         )
 
         if self.pp_group.is_last_rank:
@@ -607,6 +608,9 @@ class GigaChat35Model(nn.Module):
 
 
 class GigaChat35ForCausalLM(DeepseekV2WeightLoaderMixin, nn.Module):
+    hf_to_sglang_mapper = _GIGACHAT_WEIGHT_MAPPER
+    model_cls = GigaChat35Model
+
     def __init__(
         self,
         config: GigaChat35Config,
@@ -619,7 +623,7 @@ class GigaChat35ForCausalLM(DeepseekV2WeightLoaderMixin, nn.Module):
         self.pp_group = get_parallel().pp_group
         self.num_fused_shared_experts = 0
 
-        self.model = GigaChat35Model(
+        self.model = self.model_cls(
             config, quant_config, prefix=add_prefix("model", prefix)
         )
         if self.pp_group.is_last_rank:
