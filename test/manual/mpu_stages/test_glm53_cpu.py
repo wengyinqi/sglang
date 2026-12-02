@@ -442,7 +442,8 @@ class TestScopeAndCapacity(unittest.TestCase):
             logical_address_capacity=256,
             get_retained_gpu_pool_tensors=lambda: {"test": []},
             token_to_kv_pool_allocator=NS(
-                hisparse_attn_allocator=NS(size=128), size_full=256
+                hisparse_attn_allocator=NS(size=128), size_full=256,
+                get_kvcache=lambda: NS(mamba_pool=NS(linear_state_is_kda=True)),
             ),
             mem_pool_device=NS(
                 page_size=64,
@@ -475,6 +476,10 @@ class TestScopeAndCapacity(unittest.TestCase):
         self.assertEqual(result["reserved_slots"], 0)
         self.assertEqual(result["logical_admission_slots"], 256)
         self.assertEqual(result["padding_slots"], {"compute": 64, "backing": 64})
+        self.assertEqual(
+            result["excluded_components"],
+            ["DSA index K", "KDA recurrent and convolution state"],
+        )
 
 
 if __name__ == "__main__":

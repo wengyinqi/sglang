@@ -7,7 +7,7 @@ MODEL_ROOT=${GIGACHAT_MODEL_ROOT:-$MPU_ROOT/models/GigaChat4-37B-A4B-af4aac63}
 IMAGE_ID=${GIGACHAT_IMAGE_ID:-sha256:11ea9dc41949973106269f086e091e94438098fa9603a97091b01284473a25cb}
 RUNTIME_PREFIX=${GIGACHAT_RUNTIME_PREFIX:-/opt/mpu/ci-stage05}
 CUDA_ROOT=$RUNTIME_PREFIX/toolchain/lib/python3.12/site-packages/nvidia/cu13
-mkdir -p "$TASK_ROOT/results" "$TASK_ROOT/cache/torch_extensions" "$TASK_ROOT/cache/triton" "$TASK_ROOT/cache/jit"
+mkdir -p "$TASK_ROOT/results" "$TASK_ROOT/cache/torch_extensions" "$TASK_ROOT/cache/triton" "$TASK_ROOT/cache/jit" "$TASK_ROOT/cache/flashinfer-stage05"
 test -d "$SOURCE_ROOT/python/sglang"
 test -f "$MODEL_ROOT/config.json"
 test -x "$TASK_ROOT/environment/cuobjdump"
@@ -30,7 +30,7 @@ docker run --rm --pull never --gpus all --network host --ipc=host \
   --mount "type=bind,src=$MODEL_ROOT,dst=/models/gigachat4,readonly" \
   --mount "type=bind,src=$MPU_ROOT/data/longbench-qwen-20261119/source,dst=/data/source,readonly" \
   --mount "type=bind,src=$TASK_ROOT,dst=/results" \
-  --mount "type=bind,src=$MPU_ROOT/cache/flashinfer-2e5dc318b02a-cu130-gcc13,dst=/root/.cache/flashinfer" \
+  --mount "type=bind,src=$TASK_ROOT/cache/flashinfer-stage05,dst=/root/.cache/flashinfer" \
   --mount "type=bind,src=$TASK_ROOT/cache/triton,dst=/root/.cache/triton" \
   --mount "type=bind,src=$TASK_ROOT/environment/cuobjdump,dst=$CUDA_ROOT/bin/cuobjdump,readonly" \
   -w "$RUNTIME_PREFIX/source" --entrypoint "$RUNTIME_PREFIX/runtime/bin/python" \

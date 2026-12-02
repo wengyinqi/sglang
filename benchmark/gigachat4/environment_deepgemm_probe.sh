@@ -8,7 +8,7 @@ docker run --rm --pull never --gpus all --network none \
  -e LD_LIBRARY_PATH=$PREFIX/runtime/lib/python3.12/site-packages/nvidia/cu13/lib:$CUDA_ROOT/lib:/usr/local/nvidia/lib:/usr/local/nvidia/lib64 \
  -e CUDA_HOME=$CUDA_ROOT -e PATH=$CUDA_ROOT/bin:$PREFIX/runtime/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
  -e CC=/usr/bin/gcc-13 -e CXX=/usr/bin/g++-13 -e NVCC_PREPEND_FLAGS=-ccbin=/usr/bin/g++-13 \
- -e DG_JIT_DEBUG=0 -e DG_JIT_CACHE_DIR=/evidence/deepgemm-cache \
+ -e DG_JIT_DEBUG=0 -e DG_JIT_CACHE_DIR=/evidence/deepgemm-stage05-cache \
  --mount "type=bind,src=$TASK_ROOT/environment,dst=/evidence" \
  --mount "type=bind,src=$TASK_ROOT/environment/cuobjdump,dst=$CUDA_ROOT/bin/cuobjdump,readonly" \
  --entrypoint "$PREFIX/runtime/bin/python" "$IMAGE_ID" \

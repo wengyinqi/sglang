@@ -1,0 +1,69 @@
+{
+  "schema_version": 1,
+  "kind": "hf_revision_reference",
+  "family": "gigachat4",
+  "model_id": "ai-sage/GigaChat4-37B-A4B",
+  "revision": "af4aac63c24348e7bcfce5c3b8fd57824364fb65",
+  "resolved_revision": "af4aac63c24348e7bcfce5c3b8fd57824364fb65",
+  "files": {
+    "chat_template.jinja": {
+      "role": "tokenizer",
+      "size": 44495,
+      "sha256": "cb96a0a976937e336330006c3eb2a742ccfa0648a6ba056ce488ebd12d8167f1"
+    },
+    "config.json": {
+      "role": "config",
+      "size": 4274,
+      "sha256": "383aae4df571c132030baa1df2c5e2457285c078804ab06172c90f81ca025e22"
+    },
+    "configuration_gigachat4.py": {
+      "role": "remote_code",
+      "size": 11335,
+      "sha256": "84b06eca3c86c1baf0fa1118828e98ed1834c18c5c20c18ae83c46e77319a22f"
+    },
+    "generation_config.json": {
+      "role": "config",
+      "size": 153,
+      "sha256": "4928cb36bb090e69efc46b0ff7d0914b092f0617bd325354a052faae1ca03685"
+    },
+    "model.safetensors.index.json": {
+      "role": "weight_index",
+      "size": 3502970,
+      "sha256": "69efd5327678c767a62cb1264f7dc24e8e8da01d0be20208e3a56dcfee8f2ead"
+    },
+    "modeling_gigachat4.py": {
+      "role": "remote_code",
+      "size": 71977,
+      "sha256": "b3ebfbb2e18cb90f638887699a720a9894c28afa2aea58b9c77fa6249e2d7c46"
+    },
+    "tokenizer.json": {
+      "role": "tokenizer",
+      "size": 10681085,
+      "sha256": "359786e8a6ef4574d560d34c870ebb129120a0353b4ddd3960c36a50808d72f3"
+    },
+    "tokenizer_config.json": {
+      "role": "tokenizer",
+      "size": 281,
+      "sha256": "e7c784db68ecb8b8ac90e0a0f9e8bdd4bfe1d033fb4fec59aeec4968cc88b41c"
+    },
+    "model-00001-of-00003.safetensors": {
+      "role": "weight",
+      "size": 16106890632,
+      "sha256": "fb53585463f5d84653201fe997880738d6221576c16d819508358ea94a9f8433"
+    },
+    "model-00002-of-00003.safetensors": {
+      "role": "weight",
+      "size": 16107177968,
+      "sha256": "a3b34461dcc6cdcb53ae50a25bc63ae658f3905394bcee976d3fdaa4c89f57c4"
+    },
+    "model-00003-of-00003.safetensors": {
+      "role": "weight",
+      "size": 7823335632,
+      "sha256": "43e0c93426a1e1b6e41872daea6b51f2c0c6dd9326cba8d290eaf0cd0fc73d4e"
+    }
+  },
+  "source_url": "https://huggingface.co/api/models/ai-sage/GigaChat4-37B-A4B/revision/af4aac63c24348e7bcfce5c3b8fd57824364fb65?blobs=true",
+  "scope": "Top-level target model, tokenizer and remote-code files; target-only inference",
+  "trust_basis": "Pinned Hugging Face API LFS SHA256 and downloaded metadata verified against HF git blob ids",
+  "weight_payloads_downloaded": false
+}

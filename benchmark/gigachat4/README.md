@@ -19,6 +19,10 @@ cd /home/user/Workspace/mpu/gigachat4-hisparse-20261202-001/source
 bash benchmark/gigachat4/environment_prepare.sh
 bash benchmark/gigachat4/run_h800.sh benchmark/gigachat4/verify_checkpoint.py \
   /models/gigachat4 --output /results/results/checkpoint-verified.json
+bash benchmark/gigachat4/run_h800.sh benchmark/mpu_stages/model_snapshot.py create \
+  --stage benchmark/gigachat4/stage.json --model /models/gigachat4 \
+  --reference benchmark/gigachat4/model-reference.json --full-checksum \
+  --output /results/results/model-snapshot.json
 
 # 先检查原生模型加载与输出
 bash benchmark/gigachat4/run_h800.sh benchmark/gigachat4/native_smoke.py \
@@ -40,6 +44,7 @@ bash benchmark/gigachat4/run_h800.sh benchmark/gigachat4/freeze_workload.py \
   --input-lens 8192 32768 --num-prompts 8 --seed 1729 --output-dir /results/workload
 bash benchmark/gigachat4/run_h800.sh benchmark/mpu_stages/paired_run.py \
   --stage benchmark/gigachat4/stage.json --model /models/gigachat4 \
+  --model-manifest /results/results/model-snapshot.json \
   --include-hbm --workload /results/workload/workload.json \
   --input-lens 8192 32768 --concurrencies 1 2 --num-prompts 8 --repeats 3 \
   --execute --output-dir /results/results/performance
@@ -48,3 +53,7 @@ bash benchmark/gigachat4/run_h800.sh benchmark/mpu_stages/paired_run.py \
 正确性入口使用可重复的合成记录，检查 token/logprob 一致性和缓存生命周期。性能入口使用原始 LongBench-v2 文档，按本模型 tokenizer 重新生成固定输入 IDs；两个长度桶使用同一批文档及固定顺序。
 
 性能记录客户端 TTFT/TPOT/吞吐量、实际 decode batch、扣除服务端 prefill 的 decode 估算、主 KV 与 index K/GDN/hot/LRU 具名内存和 allocated/reserved 采样。SLO 与小时成本保留待填。
+
+`campaign.sh` 会等待权重完整校验和 GPU 空闲，依次执行以上验收。默认结果保存至任务目录的 `results/baseline-001`；同一版本重启时跳过成功的健康检查与正确性检查，并通过 `paired_run --resume` 恢复完整配对块。失败的正确性尝试保留在独立目录。修改模型实现或实验配置后，设置新的 `GIGACHAT_CAMPAIGN_RESULT` 名称开始一轮。
+
+运行完成后可由 `summarize_results.py --results-root <baseline-001目录>` 从原始 receipt、请求记录和 trace 生成 `summary.json` 与 `summary.md`。恢复证据到其他磁盘后也可重新汇总；表格分别展示客户端指标、实际 batch 的稳定 decode 窗口，以及主 KV、index K、GDN state 和具名管理内存。

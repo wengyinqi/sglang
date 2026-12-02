@@ -10,7 +10,7 @@ docker run --rm --pull never --gpus all --network none \
  -e CUDA_HOME=$CUDA_ROOT -e PYTHONPATH=$PREFIX/source/python \
  -e PATH=$CUDA_ROOT/bin:$PREFIX/runtime/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
  -e CC=/usr/bin/gcc-13 -e CXX=/usr/bin/g++-13 -e NVCC_PREPEND_FLAGS=-ccbin=/usr/bin/g++-13 \
- -e TRITON_CACHE_DIR=/evidence/triton-cache \
+ -e TRITON_CACHE_DIR=/evidence/triton-stage05-cache \
  --mount "type=bind,src=$SOURCE_ROOT,dst=$PREFIX/source,readonly" \
  --mount "type=bind,src=$TASK_ROOT/environment,dst=/evidence" \
  --mount "type=bind,src=$TASK_ROOT/environment/cuobjdump,dst=$CUDA_ROOT/bin/cuobjdump,readonly" \

@@ -39,7 +39,7 @@
     "correctness_input_lens": [4097, 8193],
     "output_len": 128,
     "correctness_output_len": 32,
-    "concurrencies": [1, 2, 4],
+    "concurrencies": [1, 2],
     "num_prompts": 8,
     "repeats": 3,
     "max_total_tokens": 131072,
