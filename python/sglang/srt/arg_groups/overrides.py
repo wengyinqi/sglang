@@ -24,6 +24,7 @@ from __future__ import annotations
 import json
 import logging
 import math
+import os
 from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
 from sglang.srt.arg_groups import model_override_base
@@ -1091,6 +1092,31 @@ def _deterministic_rocm_rccl_check(view: Any) -> dict:
     return {}
 
 
+def _deterministic_gigachat_dsa_backend_allowed(view: Any) -> bool:
+    """Qualify the GigaChat4 DSA dispatcher backed by FA3 and Triton GDN."""
+    expected = {
+        "attention_backend": "dsa",
+        "dsa_prefill_backend": "fa3",
+        "dsa_decode_backend": "fa3",
+        "dsa_topk_backend": "flashinfer",
+        "linear_attn_backend": "triton",
+        "linear_attn_prefill_backend": "triton",
+    }
+    if any(getattr(view, name, None) != value for name, value in expected.items()):
+        return False
+    if (
+        os.environ.get("SGLANG_DSA_TOPK_FLASHINFER_DETERMINISTIC") != "1"
+        or os.environ.get("SGLANG_DSA_TOPK_FLASHINFER_TIE_BREAK") != "small"
+    ):
+        return False
+    try:
+        hf_config = model_config_of(view).hf_config
+        architecture = (getattr(hf_config, "architectures", None) or [None])[0]
+        return architecture == "GigaChat4ForCausalLM"
+    except Exception:
+        return False
+
+
 @register_post_process
 def _deterministic_attention_backend(view: Any) -> dict:
     if not view.enable_deterministic_inference:
@@ -1116,6 +1142,10 @@ def _deterministic_attention_backend(view: Any) -> dict:
             f"You can explicitly set --attention-backend to one of {DETERMINISTIC_ATTENTION_BACKEND_CHOICES}."
         )
         return {"attention_backend": backend}
+    elif _deterministic_gigachat_dsa_backend_allowed(view):
+        # Keep the DSA dispatcher: selecting the global "fa3" backend instead
+        # would construct ordinary FlashAttention and drop the trained indexer.
+        return {}
     elif view.attention_backend not in DETERMINISTIC_ATTENTION_BACKEND_CHOICES:
         # User explicitly specified an incompatible attention backend
         raise ValueError(

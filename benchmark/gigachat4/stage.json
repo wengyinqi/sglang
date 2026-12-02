@@ -20,6 +20,9 @@
     "--dsa-prefill-backend", "fa3",
     "--dsa-decode-backend", "fa3",
     "--dsa-topk-backend", "flashinfer",
+    "--enable-deterministic-inference",
+    "--linear-attn-backend", "triton",
+    "--linear-attn-prefill-backend", "triton",
     "--cuda-graph-config", "{\"prefill\":{\"backend\":\"disabled\"}}",
     "--moe-runner-backend", "triton", "--page-size", "64",
     "--base-gpu-id", "0"

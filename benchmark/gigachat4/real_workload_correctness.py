@@ -178,6 +178,10 @@ def verify_server_info(info, stage, args, group, identity):
                     dsa_topk_backend="flashinfer",
                     disaggregation_mode="null", disable_radix_cache=True,
                     disable_overlap_schedule=True, enable_hisparse=group["variant"] == "cpu")
+    if "--enable-deterministic-inference" in stage.get("server_args", []):
+        if info.get("enable_deterministic_inference") is not True:
+            raise ValueError("Actual server setting differs from the requested GigaChat gate: enable_deterministic_inference")
+        expected.update(linear_attn_backend="triton", linear_attn_prefill_backend="triton")
     for name, value in expected.items():
         if info.get(name) != value:
             raise ValueError(f"Actual server setting differs from the requested GigaChat gate: {name}")

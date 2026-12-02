@@ -32,6 +32,7 @@ docker run --rm --pull never --gpus all --network host --ipc=host \
   -e SGLANG_DSA_PREFILL_DENSE_ATTN_KV_LEN_THRESHOLD=0 \
   -e SGLANG_DSA_TOPK_FLASHINFER_DETERMINISTIC=1 \
   -e SGLANG_DSA_TOPK_FLASHINFER_TIE_BREAK=small \
+  -e SGLANG_ENABLE_DETERMINISTIC_INFERENCE=1 \
   -e PYTORCH_CUDA_ALLOC_CONF=backend:native,expandable_segments:False \
   -e HF_HUB_OFFLINE=1 -e TRANSFORMERS_OFFLINE=1 -e PYTHONUNBUFFERED=1 \
   -e "PYTHONPATH=$RUNTIME_PREFIX/source/python" \

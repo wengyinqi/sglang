@@ -87,6 +87,11 @@ class Server:
     def start(self, args, command, log, *, trace_dir):
         self.current = dict(variant="cpu" if "--enable-hisparse" in command else "hbm",
                             graph="--disable-cuda-graph" not in command, trace=Path(trace_dir), last_ids=[],
+                            deterministic="--enable-deterministic-inference" in command,
+                            linear_attn_backend=command[command.index("--linear-attn-backend") + 1]
+                            if "--linear-attn-backend" in command else "auto",
+                            linear_attn_prefill_backend=command[command.index("--linear-attn-prefill-backend") + 1]
+                            if "--linear-attn-prefill-backend" in command else "auto",
                             model=args.model, sequence=0,
                             config=GATE.RUN.STAGE.config_for(GATE.RUN.STAGE.load_stage(args.stage), args,
                                                             "cpu", args.capacity_ratios[0]))
@@ -121,6 +126,9 @@ class Server:
             return dict(model_path=self.current["model"], tp_size=1, ep_size=1,
                         dtype="bfloat16", kv_cache_dtype="bfloat16", dsa_prefill_backend="fa3",
                         dsa_decode_backend="fa3", dsa_topk_backend="flashinfer",
+                        enable_deterministic_inference=self.current["deterministic"],
+                        linear_attn_backend=self.current["linear_attn_backend"],
+                        linear_attn_prefill_backend=self.current["linear_attn_prefill_backend"],
                         disaggregation_mode="null", disable_radix_cache=True,
                         disable_overlap_schedule=True, enable_hisparse=self.current["variant"] == "cpu",
                         hisparse_config=json.dumps(self.current["config"]) if self.current["variant"] == "cpu" else None,
@@ -299,6 +307,32 @@ def test_actual_topk_backend_and_deterministic_environment_are_mandatory(tmp_pat
     else:
         identity["environment"][control] = value
     with pytest.raises(ValueError, match="TopK|dsa_topk_backend"):
+        GATE.verify_server_info(info, stage, args, group, identity)
+
+
+@pytest.mark.parametrize("variant", ["cpu", "hbm"])
+@pytest.mark.parametrize("control,value", [("enable_deterministic_inference", False),
+                                          ("enable_deterministic_inference", None),
+                                          ("enable_deterministic_inference", 1),
+                                          ("linear_attn_backend", "flashinfer"),
+                                          ("linear_attn_prefill_backend", "flashinfer")])
+def test_requested_global_determinism_requires_actual_flag_and_triton_gdn(tmp_path, monkeypatch, variant, control, value):
+    path, options = fixture(tmp_path)
+    stage, args, model_control = GATE.parse_args(options)
+    assert "--enable-deterministic-inference" in stage["server_args"]
+    server = Server(monkeypatch)
+    group = next(group for group in GATE.make_plan(stage, args)[0]
+                 if group["variant"] == variant and group["eager"])
+    args.output_dir.mkdir()
+    server.start(args, group["server_command"], None, trace_dir=group["trace_dir"])
+    info = server.request(args.port, "get_server_info")
+    identity = GATE.verify_target_model(stage, args, model_control.model_manifest)
+    assert GATE.verify_server_info(info, stage, args, group, identity) is False
+    if value is None:
+        info.pop(control)
+    else:
+        info[control] = value
+    with pytest.raises(ValueError, match=control):
         GATE.verify_server_info(info, stage, args, group, identity)
 
 
