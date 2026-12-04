@@ -383,24 +383,38 @@ def test_real_campaign_plan_and_nine_calibration_shapes(tmp_path, monkeypatch):
         assert "--calibration-mode" in command
 
 
-def test_spawn_worker_symbol_is_importable_from_profile_runpy(monkeypatch):
+def test_http_launcher_forwards_importable_scheduler_from_profile_runpy(monkeypatch):
     import pickle
     import sys
     from types import ModuleType
     from benchmark.gigachat4 import kindex_server
 
-    fake = ModuleType("sglang.srt.entrypoints.engine")
-    fake.Engine = type("Engine", (), {})
-    monkeypatch.setitem(sys.modules, "sglang.srt.entrypoints.engine", fake)
+    fake = ModuleType("sglang.srt.entrypoints.http_server")
+    calls = []
+
+    def launch(server_args, *, run_scheduler_process_func=None):
+        calls.append((server_args, run_scheduler_process_func))
+
+    fake.launch_server = launch
+    package = ModuleType("sglang.srt.entrypoints")
+    package.http_server = fake
+    monkeypatch.setitem(sys.modules, "sglang.srt.entrypoints", package)
+    monkeypatch.setitem(sys.modules, "sglang.srt.entrypoints.http_server", fake)
     monkeypatch.setattr(sys, "argv", ["test"])
-    monkeypatch.setattr(kindex_server.runpy, "run_module", lambda *args, **kwargs: None)
+
+    def run_module(name, *, run_name):
+        assert name == "sglang.launch_server" and run_name == "__main__"
+        fake.launch_server("actual-http-server-args")
+
+    monkeypatch.setattr(kindex_server.runpy, "run_module", run_module)
     kindex_server.main()
+    assert calls == [("actual-http-server-args", kindex_server.run_scheduler)]
     assert (
-        fake.Engine.run_scheduler_process_func.__module__
+        calls[0][1].__module__
         == "benchmark.gigachat4.kindex_server"
     )
     assert (
-        pickle.loads(pickle.dumps(fake.Engine.run_scheduler_process_func))
+        pickle.loads(pickle.dumps(calls[0][1]))
         is kindex_server.run_scheduler
     )
 

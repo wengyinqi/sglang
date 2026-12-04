@@ -6,6 +6,7 @@ import os
 import runpy
 import sys
 import time
+from functools import partial
 from pathlib import Path
 
 
@@ -269,11 +270,16 @@ def run_scheduler(*args, **kwargs):
 
 def main():
     from benchmark.gigachat4 import kindex_server as registered
-    from sglang.srt.entrypoints.engine import Engine
+    from sglang.srt.entrypoints import http_server
 
     # A canonical module symbol remains picklable when Nsight starts this
     # launcher through a Python -c/runpy wrapper.
-    Engine.run_scheduler_process_func = staticmethod(registered.run_scheduler)
+    # HTTP launch binds its scheduler default independently of Engine's class
+    # attribute, so pass the benchmark worker through the actual HTTP entry.
+    http_server.launch_server = partial(
+        http_server.launch_server,
+        run_scheduler_process_func=registered.run_scheduler,
+    )
     sys.argv[0] = "sglang.launch_server"
     runpy.run_module("sglang.launch_server", run_name="__main__")
 
