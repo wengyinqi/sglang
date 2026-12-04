@@ -5645,6 +5645,8 @@ class DSATokenToKVPool(MLATokenToKVPool):
 
     def get_kv_size_bytes(self):
         kv_size_bytes = super().get_kv_size_bytes()
+        if getattr(self.index_key_cache, "is_offloaded_index_cache", False):
+            return kv_size_bytes + self.index_key_cache.gpu_size_bytes()
         for index_k_cache in self.index_k_with_scale_buffer:
             kv_size_bytes += get_tensor_size_bytes(index_k_cache)
         return kv_size_bytes

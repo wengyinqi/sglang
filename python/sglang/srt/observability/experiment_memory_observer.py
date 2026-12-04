@@ -260,6 +260,7 @@ class ExperimentMemoryObserver:
             "qwen",
             "deepseek-v4-flash",
             "glm-5.3-flash",
+            "gigachat4",
         }:
             raise ValueError("Memory context must declare the model family")
         uuid = str(torch.cuda.get_device_properties(self.device).uuid)

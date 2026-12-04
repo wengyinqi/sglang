@@ -25,7 +25,7 @@ PHASES = {
     "stable_decode",
     "idle",
 }
-FAMILIES = {"qwen", "deepseek-v4-flash", "glm-5.3-flash"}
+FAMILIES = {"qwen", "deepseek-v4-flash", "glm-5.3-flash", "gigachat4"}
 HOT_NAMES = {
     "_lru_init",
     "lru_slots",
@@ -351,6 +351,28 @@ def _pool_payload(pool):
 
 
 def _add_indexer(trees, pool, label):
+    cache = getattr(pool, "index_key_cache", None)
+    stages = getattr(cache, "stages", None)
+    if stages is not None:
+        trees.setdefault("indexer_packed_keys_scales", {})[label] = {
+            "buffers": getattr(cache, "stage_buffers", stages)
+        }
+        trees.setdefault("indexer_backing_keys_scales", {})[label] = {
+            "buffers": getattr(
+                cache, "backing_buffers", getattr(cache, "backing", None)
+            )
+        }
+        trees.setdefault("indexer_tier_metadata", {})[label] = tensor_attributes(
+            cache,
+            exclude={"backing", "stages", "buffer", "backing_buffers", "stage_buffers"},
+        )
+        engine = getattr(cache, "engine", None)
+        owners = getattr(engine, "tensor_owners", None)
+        if callable(owners):
+            owners = owners()
+        if owners is not None:
+            trees.setdefault("indexer_native_tensor_owners", {})[label] = owners
+        return
     packed = getattr(pool, "index_k_with_scale_buffer", None)
     if packed is not None:
         trees.setdefault("indexer_packed_keys_scales", {})[label] = {"buffers": packed}
@@ -548,7 +570,7 @@ def collect_model_tensor_trees(
                 "state": _pool_payload(getattr(window, "state", None)),
             }
         trees["compute_pool_metadata"] = tensor_attributes(pool)
-    elif family == "glm-5.3-flash" and kv_pool is not None:
+    elif family in {"glm-5.3-flash", "gigachat4"} and kv_pool is not None:
         dsa = getattr(kv_pool, "full_kv_pool", None) or kv_pool
         trees["compute_kv"] = _pool_payload(dsa)
         _add_indexer(trees, dsa, "dsa")
@@ -604,8 +626,9 @@ def normalization(component_bytes, context):
         "per_preallocated_request_slot": context.get("preallocated_request_slots"),
         "per_live_history_token": context.get("live_history_tokens"),
     }
-    slots, length = context.get("preallocated_request_slots"), context.get(
-        "max_context_len"
+    slots, length = (
+        context.get("preallocated_request_slots"),
+        context.get("max_context_len"),
     )
     denominators["per_preallocated_history_token"] = (
         slots * length if slots is not None and length is not None else None
@@ -628,6 +651,33 @@ def normalization(component_bytes, context):
 
 def _indexer_regions(pool, label, *, family, compression_ratio=None):
     """Describe pool content without creating K/scale views or calling kernels."""
+    cache = getattr(pool, "index_key_cache", None)
+    if getattr(cache, "stages", None) is not None:
+        method = getattr(cache, "memory_regions", None)
+        if not callable(method):
+            raise ValueError(
+                "Tiered index cache must describe its real backing/stage regions"
+            )
+        result = []
+        for raw in method():
+            region = copy.deepcopy(raw)
+            if region.get("owner") not in {"stages", "backing"}:
+                raise ValueError("Tiered index region requires a stages/backing owner")
+            owner = region.pop("owner")
+            index = _integer(region.pop("index"), "indexer region index")
+            component = (
+                "indexer_packed_keys_scales"
+                if owner == "stages"
+                else "indexer_backing_keys_scales"
+            )
+            region["tensor_name"] = f"{component}.{label}.buffers.{index}"
+            region["region_id"] = f"{label}.{owner}_{index}.{region['content']}"
+            region["family"] = family
+            region["device_type"] = "cuda" if owner == "stages" else "cpu"
+            region.setdefault("layer_id_domain", "pool_declared_layer")
+            region.setdefault("model_layer_ids", None)
+            result.append(region)
+        return result
     packed = getattr(pool, "index_k_with_scale_buffer", None)
     payload = getattr(pool, "index_k_payload_buffer", None)
     scales = getattr(pool, "index_k_scale_buffer", None)
@@ -784,17 +834,21 @@ def collect_model_logical_regions(
     )
     if kv_pool is None or family == "qwen":
         return []
-    if family == "glm-5.3-flash":
+    if family in {"glm-5.3-flash", "gigachat4"}:
         dsa = getattr(kv_pool, "full_kv_pool", None) or kv_pool
         regions = _indexer_regions(dsa, "dsa", family=family)
         mapping = getattr(kv_pool, "full_attention_layer_id_mapping", {})
         for region in regions:
+            if region.get("pool_local_layer_id") is None:
+                continue
             ids = [
                 global_id
                 for global_id, local_id in mapping.items()
-                if local_id == region["pool_local_layer_id"]
+                if local_id == region.get("pool_local_layer_id")
             ]
-            region["model_layer_ids"] = sorted(ids) if ids else None
+            region["model_layer_ids"] = (
+                sorted(ids) if ids else region.get("model_layer_ids")
+            )
         return regions
     regions = [
         region
@@ -816,6 +870,65 @@ def collect_model_logical_regions(
         ]
         region["model_layer_ids"] = ids if ids else None
     return regions
+
+
+def collect_indexer_external_allocations(family, *, kv_pool=None, model_runner=None):
+    """Read non-Torch native allocations, separate from deduplicated tensors."""
+    if family not in FAMILIES:
+        raise ValueError("Unknown experiment model family")
+    if kv_pool is None and model_runner is not None:
+        kv_pool = getattr(model_runner, "token_to_kv_pool", None)
+    dsa = getattr(kv_pool, "full_kv_pool", None) or kv_pool
+    cache = getattr(dsa, "index_key_cache", None)
+    engine = getattr(cache, "engine", None)
+    metadata = getattr(engine, "allocation_metadata", None)
+    metadata = metadata() if callable(metadata) else metadata
+    if metadata is None:
+        return []
+    if not isinstance(metadata, dict):
+        raise ValueError("Native allocation metadata must be a dictionary")
+    records = metadata.get("external_allocations")
+    if records is None:
+        records = []
+        for field, identity, domain in (
+            ("allocated_prefetch_rm_hbm_bytes", "indexer-prefetch-rm-hbm", "cuda"),
+            ("allocated_prefetch_rm_host_bytes", "indexer-prefetch-rm-host", "cpu"),
+            (
+                "allocated_prefetch_mapped_queue_host_bytes",
+                "indexer-prefetch-mapped-queue",
+                "cpu",
+            ),
+        ):
+            amount = metadata.get(field)
+            if amount is not None and amount != 0:
+                record = {
+                    "allocation_id": identity,
+                    "bytes": amount,
+                    "device_type": domain,
+                    "included_in_tensor_inventory": False,
+                }
+                if field == "allocated_prefetch_mapped_queue_host_bytes":
+                    record["command_buffer_subset_bytes"] = metadata.get(
+                        "allocated_prefetch_command_host_bytes"
+                    )
+                    record["command_buffer_adds_allocation"] = False
+                records.append(record)
+    result, identities = [], set()
+    for raw in records:
+        record = copy.deepcopy(raw)
+        identity = record.get("allocation_id")
+        if not isinstance(identity, str) or not identity or identity in identities:
+            raise ValueError("Native external allocation IDs must be unique")
+        identities.add(identity)
+        _integer(record.get("bytes"), "native external allocation bytes", positive=True)
+        if record.get("device_type") not in {"cuda", "cpu"}:
+            raise ValueError("Native external allocation requires its memory domain")
+        if record.get("included_in_tensor_inventory") is not False:
+            raise ValueError(
+                "Native external allocation must exclude Torch owner storage"
+            )
+        result.append(record)
+    return result
 
 
 def bind_logical_regions(regions, inventory):
@@ -952,7 +1065,21 @@ def capture_memory_snapshot(
                 "graph_private_pool_allocated_bytes": None,
             }
         ),
-        "logical_regions": bind_logical_regions(regions, inventory),
+        "logical_regions": bind_logical_regions(
+            [
+                region
+                for region in regions or []
+                if device_types is None
+                or region.get("device_type") in (*device_types, None)
+            ],
+            inventory,
+        ),
+        "unselected_logical_regions": [
+            copy.deepcopy(region)
+            for region in regions or []
+            if device_types is not None
+            and region.get("device_type") not in (*device_types, None)
+        ],
         "rules": {
             "unique_storage_ids": "local_to_one_snapshot_process_and_device",
             "named_storage_vs_allocator_nvml": "overlapping_scopes_do_not_add",

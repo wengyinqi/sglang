@@ -607,6 +607,11 @@ class DefaultPoolConfigurator(MemoryPoolConfigurator):
                     for layer_id in _get_dsa_cache_layer_ids(kvc, num_layers)
                 )
 
+        if memory_config.enable_hisparse:
+            from sglang.srt.mem_cache.offloaded_index_key_cache import index_dma_config
+
+            if index_dma_config(parse_hisparse_config().sparse_extra_config) is not None:
+                num_indexer_layers = min(2, num_indexer_layers)
         return int(
             indexer_size_per_token * num_indexer_layers * element_size * indexer_ratio
         )

@@ -79,6 +79,18 @@ class HiSparseDSATokenToKVPool(DSATokenToKVPool):
         self.bytes_per_token = self.kv_cache_dim * self.dtype.itemsize
         self.data_strides = torch.full_like(self.data_ptrs, self.bytes_per_token)
 
+    def _create_index_key_cache(self):
+        from sglang.srt.mem_cache.offloaded_index_key_cache import (
+            OffloadedIndexKeyCache,
+            index_dma_config,
+        )
+        from sglang.srt.mem_cache.sparsity import parse_hisparse_config
+
+        options = index_dma_config(parse_hisparse_config().sparse_extra_config)
+        if options is None:
+            return super()._create_index_key_cache()
+        return OffloadedIndexKeyCache(self, self.index_buf_size, **options)
+
     def register_mapping(self, full_to_hisparse_device_index_mapping: torch.Tensor):
         self.full_to_hisparse_device_index_mapping = (
             full_to_hisparse_device_index_mapping

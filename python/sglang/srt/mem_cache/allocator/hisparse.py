@@ -306,6 +306,9 @@ class HiSparseTokenToKVPoolAllocator(BaseTokenToKVPoolAllocator):
         self.full_to_hisparse_device_index_mapping[free_indices] = 0
 
     def clear(self):
+        index_cache = getattr(self.hisparse_kvcache, "index_key_cache", None)
+        if getattr(index_cache, "is_offloaded_index_cache", False):
+            index_cache.invalidate_all()
         self.logical_attn_allocator.clear()
         self.hisparse_attn_allocator.clear()
         # Keep the trailing -1: it is what a last_loc of -1 translates to.
@@ -322,6 +325,9 @@ class HiSparseTokenToKVPoolAllocator(BaseTokenToKVPoolAllocator):
     def free(self, free_index: torch.Tensor):
         if free_index.numel() == 0:
             return
+        index_cache = getattr(self.hisparse_kvcache, "index_key_cache", None)
+        if getattr(index_cache, "is_offloaded_index_cache", False):
+            index_cache.invalidate_tokens(free_index)
         self.logical_attn_allocator.free(free_index)
         self.free_hisparse(free_index)
         assert (

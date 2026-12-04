@@ -900,6 +900,9 @@ class HiSparseCoordinator:
         if self.enable_prefetch:
             # Skip-layer copies read the pinned host pool on the prefetch stream.
             self.prefetch_stream.synchronize()
+        index_cache = getattr(self.mem_pool_device, "index_key_cache", None)
+        if getattr(index_cache, "is_offloaded_index_cache", False):
+            index_cache.close()
         self.mem_pool_host.destroy()
 
     def get_token_stats(self) -> HiSparseTokenStats:
@@ -940,7 +943,7 @@ class HiSparseCoordinator:
         dsa = wrapper.full_kv_pool
         mamba = wrapper.mamba_pool
         state_kind = "kda" if getattr(mamba, "linear_state_is_kda", True) else "gdn"
-        return {
+        retained = {
             "dsa.hot_main_kv": dsa.kv_buffer,
             "dsa.index_k_with_scale_buffer": dsa.index_k_with_scale_buffer,
             "dsa.compress_tail_k": dsa._compress_tail_k,
@@ -957,6 +960,14 @@ class HiSparseCoordinator:
                 )
             },
         }
+        index_cache = getattr(dsa, "index_key_cache", None)
+        if getattr(index_cache, "is_offloaded_index_cache", False):
+            retained["dsa.index_k_with_scale_buffer"] = index_cache.stage_buffers
+            retained["dsa.index_dma_control"] = tuple(
+                value for value in index_cache.engine.tensor_owners
+                if value.device.type == "cuda" and value is not index_cache.stages
+            )
+        return retained
 
     def get_stage_capacity_info(self) -> dict:
         """Per-rank main KV capacity; index K and linear state are separate."""
@@ -1006,6 +1017,9 @@ class HiSparseCoordinator:
             ],
         }
         result.update(describe_retained_gpu_pools(self.get_retained_gpu_pool_tensors()))
+        index_cache = getattr(self.mem_pool_device, "index_key_cache", None)
+        if getattr(index_cache, "is_offloaded_index_cache", False):
+            result["index_cache_dma"] = index_cache.statistics(synchronize=False)
         return result
 
     def admit_request_into_staging(self, req: Req) -> None:

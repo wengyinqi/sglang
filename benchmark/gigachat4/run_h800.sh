@@ -23,6 +23,8 @@ docker run --rm --pull never --gpus all --network host --ipc=host \
   -e CC=/usr/bin/gcc-13 -e CXX=/usr/bin/g++-13 \
   -e NVCC_PREPEND_FLAGS=-ccbin=/usr/bin/g++-13 \
   -e "CUDA_HOME=$CUDA_ROOT" \
+  -e "SGLANG_XM_NVCC=$CUDA_ROOT/bin/nvcc" \
+  -e SGLANG_XM_NATIVE_CACHE=/results/cache/xm-native \
   -e CPATH=/results/environment/curand_include \
   -e MAX_JOBS=8 -e TORCH_EXTENSIONS_DIR=/results/cache/torch_extensions \
   -e TRITON_CACHE_DIR=/root/.cache/triton -e SGLANG_JIT_CACHE_DIR=/results/cache/jit \

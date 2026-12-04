@@ -1838,6 +1838,17 @@ class ModelRunner:
         # Deprecated kwarg: pre-planners mark the batch themselves now.
         forward_batch.apply_deprecated_skip_attn_backend_init(skip_attn_backend_init)
 
+        from sglang.srt.mem_cache.offloaded_index_key_cache import offloaded_index_cache
+
+        index_dma_cache = offloaded_index_cache(self.token_to_kv_pool)
+        if index_dma_cache is not None and split_forward_count != 1:
+            raise ValueError("Index DMA publication requires one complete model forward")
+        index_publication_target = (
+            index_dma_cache.publication_target()
+            if index_dma_cache is not None and not forward_batch.forward_mode.is_idle()
+            else None
+        )
+
         self.forward_pass_id += 1
         if self.experiment_memory_observer is not None:
             self.experiment_memory_observer.before_forward(forward_batch)
@@ -1890,6 +1901,8 @@ class ModelRunner:
                     reinit_attn_backend,
                     split_forward_count,
                 )
+        if index_publication_target is not None:
+            index_dma_cache.wait_forward_publication(index_publication_target)
         output.expert_distribution_metrics = recorder_outputs.get("metrics")
 
         no_copy_to_cpu = not get_schedule().disable_overlap_schedule

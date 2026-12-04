@@ -1918,6 +1918,34 @@ class Indexer(DSANPUIndexerMixin, BaseFusedOp):
         layer_id: int,
         return_indices: bool = True,
     ) -> Optional[torch.Tensor]:
+        from sglang.srt.mem_cache.offloaded_index_key_cache import indexer_cache_layer
+
+        cache, cache_layer = indexer_cache_layer(get_token_to_kv_pool(), layer_id)
+        if cache is None or (
+            forward_batch.forward_mode.is_idle() and not get_is_capture_mode()
+        ):
+            return self._forward_cuda_resident_body(
+                x, q_lora, positions, forward_batch, layer_id, return_indices
+            )
+        if _is_in_piecewise_or_breakable_cuda_graph():
+            raise RuntimeError("Trained index DMA uses eager prefill and full decode CUDA Graph")
+        metadata = get_attn_backend().get_indexer_metadata(layer_id, forward_batch)
+        with cache.layer_scope(
+            cache_layer, layer_id, forward_batch, metadata, alt_stream=self.alt_stream
+        ):
+            return self._forward_cuda_resident_body(
+                x, q_lora, positions, forward_batch, layer_id, return_indices
+            )
+
+    def _forward_cuda_resident_body(
+        self,
+        x: torch.Tensor,
+        q_lora: torch.Tensor,
+        positions: torch.Tensor,
+        forward_batch: ForwardBatch,
+        layer_id: int,
+        return_indices: bool = True,
+    ) -> Optional[torch.Tensor]:
         # A padded eager IDLE rank has no real requests and therefore no valid
         # DSA page-table rows to index. Return invalid rows with the physical DP
         # shape so later MLP/EP collectives still agree across ranks.
