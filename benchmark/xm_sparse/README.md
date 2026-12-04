@@ -1,5 +1,8 @@
 # Qwen adaptation of XM-Sparse software mechanisms
 
+Latest source-pinned six-arm timing, independent Nsight and complete
+four-phase memory results: [2026-12-04 experiment results](phase1_results_20261204.md).
+
 The GPU-descriptor / CPU-batch transport extension is documented in
 [BATCHED_DMA.md](BATCHED_DMA.md), with its own research branch and ablation entry point.
 
@@ -156,9 +159,10 @@ progress; it is never released as a partial batch. Short rounds and
 one-request lifecycle probes do not wait for a maximum batch size.
 
 This is a validation and same-cohort control, not a serving optimization.
-Its TTFT includes waiting for the cohort's prefill/staging and must not be
-presented as ordinary NoPD serving TTFT. B1 timing and capacity scans leave
-the barrier off. The original source006 B4 failures remain separate evidence:
+Each request streams its first token when its prefill completes. TTFT measures
+request start to that token; waiting for the remaining cohort's prefill/staging
+enters the first-to-second-token interval and complete HTTP TPOT/TBT. B1 timing
+and capacity scans leave the decode hold off. The original source006 B4 failures remain separate evidence:
 CPU reuse had mismatched output ordinals, and the 32K HBM reference never
 observed B4. Different schedule shapes were observed; the cause of their
 logprob and greedy differences has not been established. New controlled

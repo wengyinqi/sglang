@@ -1619,6 +1619,8 @@ def test_rendered_metric_numa_and_parent_graph_scope_preserve_evidence_boundarie
     assert "child 图、memcpy、图外 CPU／采样／HTTP 均未覆盖" in text
     assert "不是关键路径或 CE 耗时" in text
     assert "这些次数不是 SASS 静态指令计数" in text
-    assert "TTFT 是包含 cohort 前 prefill/staging 屏障的控制值" in text
-    assert "不能解释为普通 NoPD 服务的 TTFT 收益" in text
-    assert "容量扫描关闭该屏障" in text
+    assert "各请求在 prefill 完成时返回首 token" in text
+    assert "等待其余 cohort 完成 prefill/staging 的时间进入 token 1→2 间隔" in text
+    assert "并计入完整 HTTP TPOT/TBT" in text
+    assert "TTFT 是包含 cohort 前 prefill/staging 屏障的控制值" not in text
+    assert "容量扫描关闭 decode 等待控制" in text

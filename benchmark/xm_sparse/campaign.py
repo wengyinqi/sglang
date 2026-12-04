@@ -17,6 +17,8 @@ ROOT = Path(__file__).resolve().parents[2]
 TOOLS = ROOT / "benchmark" / "mpu_stages"
 BASE_COMMIT = "b61d8c7f1529ff1971026ae68dcc42af80e7a592"
 COHORT_TIMEOUT_SECONDS = 30.0
+LEGACY_COHORT_SCOPE = "Correctness and controlled same-cohort timing: finish pending prefill and HiSparse staging before decode. TTFT includes this cohort barrier and is not ordinary NoPD serving TTFT; capacity keeps the barrier off."
+COHORT_SCOPE = "Correctness and controlled same-cohort timing: finish pending prefill and HiSparse staging before decode. Each request streams its first token when prefill completes; waiting for the remaining cohort enters the first-to-second-token interval and complete HTTP TPOT/TBT. Capacity keeps the decode hold off."
 ARMS = {
     "baseline": (False, False, "none", False),
     "fused": (True, False, "none", False),
@@ -61,6 +63,15 @@ def source_fingerprint():
     return {"files": len(files), "sha256": digest.hexdigest()}
 
 
+def execution_recipe(stage):
+    """Accept the documented metric erratum without changing an execution option."""
+    result = copy.deepcopy(stage)
+    protocol = result.get("xm_adaptation", {}).get("cohort_protocol", {})
+    if protocol.get("scope") == LEGACY_COHORT_SCOPE:
+        protocol["scope"] = COHORT_SCOPE
+    return result
+
+
 def correctness_gate(args, manifest):
     proof = args.correctness_campaign
     if proof is None:
@@ -91,7 +102,9 @@ def correctness_gate(args, manifest):
         case = by_arm.get(arm)
         if not case or case.get("status") != "success":
             raise ValueError(f"No passed model correctness for {arm}")
-        if case.get("stage") != recipe(arm, cohort_barrier=True):
+        if execution_recipe(case.get("stage", {})) != execution_recipe(
+            recipe(arm, cohort_barrier=True)
+        ):
             raise ValueError("Correctness does not use the exact cohort control recipe")
         raw_path = Path(case["stage_path"]).parent / "evidence" / "manifest.json"
         native = json.loads(raw_path.read_text(encoding="utf-8"))
@@ -187,7 +200,7 @@ def recipe(arm, *, budget=None, cohort_barrier=False):
         }
         stage["xm_adaptation"]["cohort_protocol"] = {
             "id": "cohort_ready_v1",
-            "scope": "Correctness and controlled same-cohort timing: finish pending prefill and HiSparse staging before decode. TTFT includes this cohort barrier and is not ordinary NoPD serving TTFT; capacity keeps the barrier off.",
+            "scope": COHORT_SCOPE,
             "timeout_seconds": COHORT_TIMEOUT_SECONDS,
             "greedy": "all output token IDs exact",
             "maximum_logprob_atol": 0.02,
@@ -342,7 +355,7 @@ def make_plan(args):
             "1",
             "--num-prompts",
             str(
-                point
+                (args.num_prompts or point)
                 if point is not None
                 else (args.num_prompts or max(16, max(args.concurrencies)))
             ),
@@ -407,7 +420,7 @@ def make_plan(args):
                 COHORT_TIMEOUT_SECONDS if cohort_barrier else None
             ),
             "ttft_scope": (
-                "Controlled cohort TTFT includes a prefill/staging barrier; not ordinary NoPD serving TTFT."
+                "Request start to its streamed first token at prefill completion; the cohort holds subsequent decode until pending prefill/staging completes."
                 if cohort_barrier
                 else "Ordinary NoPD admission without a cohort barrier."
             ),

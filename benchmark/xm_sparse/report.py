@@ -1398,7 +1398,7 @@ def audit_report_evidence(analyses, evidence, *, diagnostic_only=False):
                         "status": "passed",
                         "cohort_barrier": controlled,
                         "ttft_scope": (
-                            "Controlled cohort TTFT includes prefill/staging barrier; not ordinary NoPD serving TTFT."
+                            "Request start to its first token at prefill completion; cohort prefill/staging waiting enters the first-to-second-token interval."
                             if controlled
                             else "Ordinary NoPD admission without cohort barrier."
                         ),
@@ -2330,8 +2330,9 @@ def render_report(
         add(
             "本部分固定 batch 性能启用了同 cohort 控制：全部 pending prefill 与 HiSparse staging 就绪后统一放行 decode，"
             "所有软件臂使用相同设置，并逐份核对实际 server argv、启用状态和超时。"
-            "其 TTFT 是包含 cohort 前 prefill/staging 屏障的控制值，不能解释为普通 NoPD 服务的 TTFT 收益；"
-            "稳定 decode 间隔和 TPOT 仍分别按原始 scheduler／HTTP 定义统计。容量扫描关闭该屏障，保留普通准入行为。"
+            "各请求在 prefill 完成时返回首 token，TTFT 记录请求开始到该 token 到达的时间；"
+            "等待其余 cohort 完成 prefill/staging 的时间进入 token 1→2 间隔，并计入完整 HTTP TPOT/TBT。"
+            "稳定 decode 间隔按 scheduler 记录统计。容量扫描关闭 decode 等待控制，保留普通准入行为。"
         )
     add(
         "baseline 是本部分同一冻结模型源码关闭两机制的 HiSparse 对照，继承 01 的 Quest／hot-LRU／swap／FlashInfer 与 NoPD 语义。"

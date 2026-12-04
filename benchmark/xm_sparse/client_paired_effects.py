@@ -198,7 +198,49 @@ def raw_metrics(raw, sample, expected_output):
     }
 
 
-def paired_effects(samples):
+def paired_effects(samples, *, arms=None, pairs=None, effect_metrics=None):
+    arms = ARMS if arms is None else arms
+    pairs = PAIRS if pairs is None else pairs
+    effect_metrics = (
+        ("http_mean_tbt_ms", "request_tpot_ms")
+        if effect_metrics is None
+        else effect_metrics
+    )
+    require(
+        isinstance(arms, (list, tuple))
+        and len(arms) >= 2
+        and all(isinstance(arm, str) and arm for arm in arms)
+        and len(set(arms)) == len(arms)
+        and "baseline" in arms,
+        "Expected arms must be distinct names including baseline",
+    )
+    require(
+        isinstance(pairs, (list, tuple)) and bool(pairs),
+        "Explicit pairs must be a nonempty sequence",
+    )
+    require(
+        all(
+            isinstance(pair, (list, tuple))
+            and len(pair) == 2
+            and all(isinstance(arm, str) and arm in arms for arm in pair)
+            and pair[0] != pair[1]
+            for pair in pairs
+        ),
+        "Pairs must reference two distinct expected arms",
+    )
+    pairs = tuple(tuple(pair) for pair in pairs)
+    require(len(set(pairs)) == len(pairs), "Duplicate comparison pair")
+    valid_metrics = {
+        "http_mean_tbt_ms", "request_tpot_ms", "client_ttft_ms",
+        "complete_output_tokens_per_s",
+    }
+    require(
+        isinstance(effect_metrics, (list, tuple))
+        and bool(effect_metrics)
+        and all(isinstance(metric, str) and metric in valid_metrics for metric in effect_metrics)
+        and len(set(effect_metrics)) == len(effect_metrics),
+        "Effect metrics must be distinct supported HTTP metrics",
+    )
     grouped = defaultdict(dict)
     for row in samples:
         require(
@@ -206,7 +248,7 @@ def paired_effects(samples):
                 type(row.get(metric)) in (int, float)
                 and math.isfinite(row[metric])
                 and row[metric] > 0
-                for metric in ("http_mean_tbt_ms", "request_tpot_ms")
+                for metric in effect_metrics
             ),
             "Paired HTTP TBT/TPOT must be finite and positive",
         )
@@ -228,7 +270,7 @@ def paired_effects(samples):
         )
         cases = [grouped[context[0], context[1], r, context[2]] for r in repeats]
         require(
-            all(set(case) == set(ARMS) for case in cases),
+            all(set(case) == set(arms) for case in cases),
             "Incomplete six-arm paired repeat",
         )
         for case in cases:
@@ -237,7 +279,7 @@ def paired_effects(samples):
                 all(row["request_rows_exact_text"] == first for row in case.values()),
                 "Benchmark generated texts differ across paired arms",
             )
-        for arm in ARMS:
+        for arm in arms:
             rows = [case[arm] for case in cases]
             metrics.append(
                 {
@@ -257,8 +299,8 @@ def paired_effects(samples):
                     },
                 }
             )
-        for left, right in PAIRS:
-            for metric in ("http_mean_tbt_ms", "request_tpot_ms"):
+        for left, right in pairs:
+            for metric in effect_metrics:
                 changes = [
                     (case[left][metric] - case[right][metric])
                     / case[left][metric]
@@ -372,7 +414,12 @@ def derive(args):
         row.update(raw_metrics(raw, sample, args.output_len))
         rows.append(row)
         raw_identities.append(identity(path))
-    metrics, effects = paired_effects(rows)
+    metrics, effects = paired_effects(
+        rows,
+        arms=getattr(args, "arms", None),
+        pairs=getattr(args, "pairs", None),
+        effect_metrics=getattr(args, "effect_metrics", None),
+    )
     return {
         "kind": "cpu_raw_replayed_complete_HTTP_paired_effects",
         "status": "passed",
@@ -415,7 +462,11 @@ def main():
     parser.add_argument("--input-lens", nargs="+", type=int, required=True)
     parser.add_argument("--output-len", type=int, required=True)
     parser.add_argument("--client-concurrency", type=int, required=True)
+    parser.add_argument("--arms", nargs="+")
+    parser.add_argument("--comparisons-json", type=Path)
+    parser.add_argument("--effect-metrics", nargs="+")
     args = parser.parse_args()
+    args.pairs = read(args.comparisons_json) if args.comparisons_json else None
     result = derive(args)
     result["derivation_tool"] = identity(__file__)
     output = Path(args.output)

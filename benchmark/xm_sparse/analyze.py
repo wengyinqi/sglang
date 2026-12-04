@@ -675,8 +675,8 @@ def flat_rows(samples, *, min_intervals=16):
     return rows
 
 
-def same_batch_pairs(samples, *, min_intervals=16):
-    comparisons = (
+def same_batch_pairs(samples, *, min_intervals=16, comparisons=None):
+    defaults = (
         ("baseline", "fused"),
         ("fused", "fused-resident-first"),
         ("gpucommand-combined", "gpucommand-combined-resident-first"),
@@ -690,6 +690,25 @@ def same_batch_pairs(samples, *, min_intervals=16):
         ("combined", "combined-protected"),
         ("fused", "combined-protected"),
     )
+    if comparisons is None:
+        comparisons = defaults
+    else:
+        require(
+            isinstance(comparisons, (list, tuple)) and bool(comparisons),
+            "Explicit comparison pairs must be a nonempty sequence",
+        )
+        require(
+            all(
+                isinstance(pair, (list, tuple))
+                and len(pair) == 2
+                and all(isinstance(arm, str) and arm for arm in pair)
+                and pair[0] != pair[1]
+                for pair in comparisons
+            ),
+            "Each comparison must contain two distinct arm names",
+        )
+        comparisons = tuple(tuple(pair) for pair in comparisons)
+        require(len(set(comparisons)) == len(comparisons), "Duplicate comparison pair")
     grouped = defaultdict(dict)
     for sample in samples:
         key = (
@@ -875,16 +894,28 @@ def _kind(name):
     return "other"
 
 
-def attention_profile(database, scope, *, layer_index=23):
-    """A.2-style spans only from a passed, hashed stable decode scope receipt."""
+def _attention_scope_key(scope):
+    return tuple(
+        scope.get(key)
+        for key in (
+            "status", "actual_decode_scope_verified", "sqlite_sha256",
+            "calls_per_graph", "graph_id", "actual_decode_graph_launches",
+            "actual_batch_size",
+        )
+    )
+
+
+def prepare_attention_profile(database, scope):
+    """Verify and load one capture once for all its layer span calculations."""
     database = Path(database).resolve(strict=True)
     require(
         scope.get("status") == "passed"
         and scope.get("actual_decode_scope_verified") is True,
         "Passed decode scope receipt required",
     )
+    database_identity = identity(database)
     require(
-        identity(database)["sha256"] == scope.get("sqlite_sha256"),
+        database_identity["sha256"] == scope.get("sqlite_sha256"),
         "SQLite differs from verified scope",
     )
     layers, graph, count = (
@@ -893,7 +924,7 @@ def attention_profile(database, scope, *, layer_index=23):
         scope.get("actual_decode_graph_launches"),
     )
     require(
-        type(layers) is int and layers > 0 and 0 <= layer_index < layers,
+        type(layers) is int and layers > 0,
         "Invalid layer geometry",
     )
     require(
@@ -978,6 +1009,37 @@ def attention_profile(database, scope, *, layer_index=23):
         "per_step": graph_inventory,
         "scope": "All observed kernels in the verified main CUDA Graph, including before first Quest score and after attention. Child graphs, memcpy, CPU, sampling/HTTP outside this graph are excluded. Kernel-duration sums are not critical-path time or copy-engine duration.",
     }
+    stat = database.stat()
+    return {
+        "database": database,
+        "sqlite": database_identity,
+        "database_stat": (stat.st_size, stat.st_mtime_ns),
+        "scope_key": _attention_scope_key(scope),
+        "layers": layers,
+        "by_launch": by_launch,
+        "main_graph_kernel_inventory": inventory,
+    }
+
+
+def attention_profile(database, scope, *, layer_index=23, prepared=None):
+    """A.2 spans; optionally reuse the verified capture preparation across layers."""
+    database = Path(database).resolve(strict=True)
+    if prepared is None:
+        prepared = prepare_attention_profile(database, scope)
+    stat = database.stat()
+    require(
+        prepared["database"] == database
+        and prepared["scope_key"] == _attention_scope_key(scope)
+        and prepared["database_stat"] == (stat.st_size, stat.st_mtime_ns),
+        "Prepared attention capture differs from database or verified scope",
+    )
+    layers = prepared["layers"]
+    require(
+        type(layer_index) is int and 0 <= layer_index < layers,
+        "Invalid layer geometry",
+    )
+    by_launch = prepared["by_launch"]
+    inventory = prepared["main_graph_kernel_inventory"]
     spans, named = [], defaultdict(list)
     for correlation, rows in sorted(by_launch.items()):
         scores = [row for row in rows if row["kind"] == "score"]
@@ -1053,7 +1115,7 @@ def attention_profile(database, scope, *, layer_index=23):
     return {
         "schema_version": 1,
         "status": "analyzed",
-        "sqlite": identity(database),
+        "sqlite": prepared["sqlite"],
         "actual_batch_size": scope.get("actual_batch_size"),
         "layer_index": layer_index,
         "observed_decode_steps": len(spans),
@@ -1076,9 +1138,9 @@ def attention_profile(database, scope, *, layer_index=23):
     }
 
 
-def analyze_campaign(path, **kwargs):
+def analyze_campaign(path, *, comparisons=None, **kwargs):
     campaign, samples, artifacts, excluded, commits = collect_campaign(path, **kwargs)
-    paired, aggregates = same_batch_pairs(samples)
+    paired, aggregates = same_batch_pairs(samples, comparisons=comparisons)
     public = [
         {key: value for key, value in sample.items() if key != "_intervals"}
         for sample in samples
@@ -1206,6 +1268,7 @@ def main(argv=None):
     campaign.add_argument("--evidence-root", type=Path)
     campaign.add_argument("--output-dir", type=Path, required=True)
     campaign.add_argument("--plot", action="store_true")
+    campaign.add_argument("--comparisons-json", type=Path)
     profile = commands.add_parser("profile")
     profile.add_argument("--sqlite", type=Path, required=True)
     profile.add_argument("--decode-scope", type=Path, required=True)
@@ -1213,7 +1276,11 @@ def main(argv=None):
     profile.add_argument("--output", type=Path, required=True)
     args = parser.parse_args(argv)
     if args.command == "campaign":
-        report = analyze_campaign(args.campaign, evidence_root=args.evidence_root)
+        report = analyze_campaign(
+            args.campaign,
+            evidence_root=args.evidence_root,
+            comparisons=(read(args.comparisons_json) if args.comparisons_json else None),
+        )
         write_outputs(report, args.output_dir, plot=args.plot)
     else:
         try:

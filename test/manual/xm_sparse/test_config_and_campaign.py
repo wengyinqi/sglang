@@ -202,7 +202,8 @@ def test_cohort_control_is_explicit_and_capacity_keeps_ordinary_admission(
         if enabled:
             flag = "--xm-correctness-cohort-timeout-seconds"
             assert command[command.index(flag) + 1] == "30.0"
-            assert "not ordinary NoPD" in plan["settings"]["ttft_scope"]
+            assert "first token at prefill completion" in plan["settings"]["ttft_scope"]
+            assert "subsequent decode" in plan["settings"]["ttft_scope"]
         else:
             assert "--xm-correctness-cohort-timeout-seconds" not in command
 
@@ -318,12 +319,16 @@ def test_managed_stage_options_cannot_be_malformed_or_silently_ignored(options):
         STAGE.server_options(stage)
 
 
-@pytest.mark.parametrize("mutation", [None, "recipe", "argv", "timeout", "observed"])
+@pytest.mark.parametrize("mutation", [None, "legacy_scope", "bad_scope", "recipe", "argv", "timeout", "observed"])
 def test_execution_gate_requires_bound_cohort_recipe_command_and_settings(
     tmp_path, mutation
 ):
     """Synthetic proof guards only; no model acceptance is claimed by this test."""
     stage = CAMPAIGN.recipe("baseline", cohort_barrier=True)
+    if mutation == "legacy_scope":
+        stage["xm_adaptation"]["cohort_protocol"]["scope"] = CAMPAIGN.LEGACY_COHORT_SCOPE
+    elif mutation == "bad_scope":
+        stage["xm_adaptation"]["cohort_protocol"]["scope"] = "unrecognized protocol"
     root = tmp_path / "baseline"
     evidence = root / "evidence"
     evidence.mkdir(parents=True)
@@ -391,7 +396,7 @@ def test_execution_gate_requires_bound_cohort_recipe_command_and_settings(
         "source_fingerprint": proof["source_fingerprint"],
         "workload_identity": proof["workload_identity"],
     }
-    if mutation:
+    if mutation not in (None, "legacy_scope"):
         with pytest.raises(ValueError, match="cohort"):
             CAMPAIGN.correctness_gate(args, manifest)
     else:
