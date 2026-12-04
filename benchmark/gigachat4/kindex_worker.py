@@ -129,6 +129,8 @@ def main(argv=None):
     adapt(module, control)
     if "--execute" in forwarded:
         gate = load("gate_identity", HERE / "real_workload_correctness.py")
+        if control.task == "lifecycle":
+            gate.register_target_config()
         # Profile arguments have their own parser; identity uses its common subset.
         excluded = {
             "--acceptance",
