@@ -73,6 +73,33 @@ class TestMPUConfig(unittest.TestCase):
             ):
                 parse(extra, tp_size=tp, compute_device=ordinal)
 
+    def test_layout_rejects_mismatched_main_or_index_pages(self):
+        validate = definition(POOL, "validate_glm_kpool_layout")
+        index_page = torch.empty((1, 8448), dtype=torch.uint8)
+        empty_layer = torch.empty((0, 8448), dtype=torch.uint8)
+        fields = dict(
+            page_size=256,
+            index_page_size=64,
+            layer_num=11,
+            dtype=torch.bfloat16,
+            kv_cache_dim=512,
+            start_layer=0,
+            index_kpool=4,
+            index_k_with_scale_buffer=[index_page] * 10 + [empty_layer],
+        )
+        validate(NS(**fields))
+        with self.assertRaisesRegex(ValueError, "main page size 256"):
+            validate(NS(**(fields | {"page_size": 64, "index_page_size": 16})))
+        with self.assertRaisesRegex(ValueError, "8448 bytes"):
+            validate(
+                NS(
+                    **(
+                        fields
+                        | {"index_k_with_scale_buffer": [index_page[:, :-1]] * 11}
+                    )
+                )
+            )
+
 
 class TestBackingCapacity(unittest.TestCase):
     def test_retained_metadata_covers_index_tails_and_all_kda_state_without_copy(self):
@@ -128,35 +155,35 @@ class TestBackingCapacity(unittest.TestCase):
 
     def test_smaller_backing_caps_history_without_resizing_index_addresses(self):
         alloc = real_paged_allocator()(
-            128, 64, torch.bfloat16, "cpu", DevicePool(), True, 2
+            512, 256, torch.bfloat16, "cpu", DevicePool(), True, 2
         )
         original = alloc.full_to_hisparse_device_index_mapping
-        alloc.limit_logical_capacity(64)
+        alloc.limit_logical_capacity(256)
         self.assertIs(alloc.full_to_hisparse_device_index_mapping, original)
-        self.assertEqual(original.numel(), 321)
-        self.assertEqual(alloc.size_full, 64)
-        self.assertEqual(alloc.hisparse_attn_allocator.size, 128)
-        zero, length = torch.tensor([0]), torch.tensor([64])
-        indices = alloc.alloc_extend(zero, zero, length, length, torch.tensor([-1]), 64)
+        self.assertEqual(original.numel(), 1281)
+        self.assertEqual(alloc.size_full, 256)
+        self.assertEqual(alloc.hisparse_attn_allocator.size, 512)
+        zero, length = torch.tensor([0]), torch.tensor([256])
+        indices = alloc.alloc_extend(zero, zero, length, length, torch.tensor([-1]), 256)
         self.assertIsNotNone(indices)
         with self.assertRaisesRegex(RuntimeError, "live requests"):
-            alloc.limit_logical_capacity(128)
+            alloc.limit_logical_capacity(512)
         self.assertIsNone(
-            alloc.alloc_decode(torch.tensor([65]), torch.tensor([65]), indices[-1:])
+            alloc.alloc_decode(torch.tensor([257]), torch.tensor([257]), indices[-1:])
         )
         alloc.free(indices)
-        self.assertEqual(alloc.logical_attn_allocator.available_size(), 64)
+        self.assertEqual(alloc.logical_attn_allocator.available_size(), 256)
 
     def test_larger_backing_cannot_invent_index_address_capacity(self):
         alloc = real_paged_allocator()(
-            128, 64, torch.bfloat16, "cpu", DevicePool(), False, 2
+            512, 256, torch.bfloat16, "cpu", DevicePool(), False, 2
         )
-        alloc.limit_logical_capacity(512)
-        self.assertEqual(alloc.size_full, 256)
+        alloc.limit_logical_capacity(2048)
+        self.assertEqual(alloc.size_full, 1024)
 
 
 class TestPeerAdapter(unittest.TestCase):
-    def make_pool(self):
+    def make_pool(self, *, capacity_ratio=2.0):
         # Fake only allocation/device boundaries; metadata page allocation,
         # adapter layout, pointer table and transfer calls execute production code.
         cuda = NS(synchronize=Mock(), current_device=Mock(return_value=1))
@@ -191,6 +218,7 @@ class TestPeerAdapter(unittest.TestCase):
                 "torch": torch_boundary,
                 "math": math,
                 "glm_backing_options": options(),
+                "validate_glm_kpool_layout": definition(POOL, "validate_glm_kpool_layout"),
                 "validate_metadata_indices": definition(
                     POOL, "validate_metadata_indices"
                 ),
@@ -208,34 +236,35 @@ class TestPeerAdapter(unittest.TestCase):
             NS(
                 device=torch.device("cuda:1"),
                 dtype=torch.bfloat16,
-                shape=(192, 1, 512),
+                shape=(768, 1, 512),
                 is_contiguous=lambda: True,
-                data_ptr=lambda i=i: 8192 + i * 192 * 1024,
+                data_ptr=lambda i=i: 8192 + i * 768 * 1024,
             )
             for i in range(11)
         ]
         device_pool = NS(
             device="cuda",
-            page_size=64,
+            page_size=256,
+            index_page_size=64,
             layer_num=11,
             dtype=torch.bfloat16,
             kv_cache_dim=512,
             start_layer=0,
             index_kpool=4,
-            size=128,
+            size=512,
             kv_buffer=buffers,
         )
         pool = pool_class(
-            device_pool, storage_device_ids=[4, 5, 6, 7], capacity_ratio=2.0
+            device_pool, storage_device_ids=[4, 5, 6, 7], capacity_ratio=capacity_ratio
         )
         return pool, device_pool, peer, transfer, replay, cuda, tensor
 
     def test_layout_allocation_and_compute_pointer_tables(self):
         pool, _, peer, _, _, _, metadata = self.make_pool()
         self.assertEqual(
-            peer.call_args.args, (1, 5, (11, 256, 1, 512), torch.bfloat16, 1 << 30)
+            peer.call_args.args, (1, 5, (11, 1024, 1, 512), torch.bfloat16, 1 << 30)
         )
-        self.assertEqual(pool.kv_buffer.shape, (11, 256, 1, 512))
+        self.assertEqual(pool.kv_buffer.shape, (11, 1024, 1, 512))
         self.assertEqual(pool.token_stride_size, 1024)
         self.assertEqual(pool.storage_device_ids, [5])
         self.assertEqual(metadata.call_count, 2)
@@ -246,37 +275,42 @@ class TestPeerAdapter(unittest.TestCase):
             )
         )
 
+    def test_backing_ratio_rounds_down_to_a_whole_main_page(self):
+        pool, *_ = self.make_pool(capacity_ratio=1.75)
+        self.assertEqual(pool.size, 768)
+        self.assertEqual(pool.available_size(), 768)
+
     def test_chunk_append_allocator_exhaustion_free_and_reuse(self):
         pool, *_ = self.make_pool()
-        mapping = torch.full((2, 320), -1, dtype=torch.int64)
+        mapping = torch.full((2, 1024), -1, dtype=torch.int64)
         allocated = torch.zeros(2, dtype=torch.int64)
         first = pool.alloc_paged_token_slots(mapping, allocated, 0, 0, 3).clone()
-        pool.alloc_paged_token_slots(mapping, allocated, 0, 3, 127)
-        self.assertEqual(allocated[0].item(), 192)
+        pool.alloc_paged_token_slots(mapping, allocated, 0, 3, 511)
+        self.assertEqual(allocated[0].item(), 768)
         torch.testing.assert_close(first, mapping[0, :3])
-        self.assertEqual(pool.available_size(), 64)
-        pool.alloc_paged_token_slots(mapping, allocated, 1, 0, 64)
-        self.assertIsNone(pool.alloc(64))
+        self.assertEqual(pool.available_size(), 256)
+        pool.alloc_paged_token_slots(mapping, allocated, 1, 0, 256)
+        self.assertIsNone(pool.alloc(256))
         owned = pool.allocated_host_indices(mapping, 0, allocated[0])
         pool.free(owned)
         with self.assertRaises(ValueError):
             pool.free(owned)
         pool.free(pool.allocated_host_indices(mapping, 1, allocated[1]))
-        self.assertEqual(pool.available_size(), 256)
-        self.assertEqual(pool.alloc(256).numel(), 256)
+        self.assertEqual(pool.available_size(), 1024)
+        self.assertEqual(pool.alloc(1024).numel(), 1024)
 
     def test_transfers_use_compute_metadata_and_close_waits_before_release(self):
         pool, device_pool, peer, transfer, replay, cuda, _ = self.make_pool()
         # Adapter metadata is CPU-backed in this portable boundary test.
         pool.device = torch.device("cpu")
         indices = torch.tensor([2, 4], dtype=torch.int64)
-        pool.backup_from_device_all_layer(device_pool, indices, indices + 64, "kernel")
+        pool.backup_from_device_all_layer(device_pool, indices, indices + 256, "kernel")
         self.assertEqual(transfer.call_args.kwargs["layer_id"], -1)
         self.assertTrue(transfer.call_args.kwargs["to_peer"])
-        pool.load_to_device_per_layer(device_pool, indices, indices + 64, 10, "kernel")
+        pool.load_to_device_per_layer(device_pool, indices, indices + 256, 10, "kernel")
         self.assertFalse(transfer.call_args.kwargs["to_peer"])
-        self.assertEqual(transfer.call_args.kwargs["peer_slots"], 256)
-        self.assertEqual(transfer.call_args.kwargs["local_slots"], 192)
+        self.assertEqual(transfer.call_args.kwargs["peer_slots"], 1024)
+        self.assertEqual(transfer.call_args.kwargs["local_slots"], 768)
         pool.replay_misses(
             torch.zeros((1, 2051), dtype=torch.int64),
             torch.zeros((1, 2051), dtype=torch.int32),
@@ -294,7 +328,7 @@ class TestPeerAdapter(unittest.TestCase):
         self.assertEqual(events, ["sync", "close"])
         self.assertIsNone(pool.kv_buffer)
         with self.assertRaises(RuntimeError):
-            pool.alloc(64)
+            pool.alloc(256)
 
 
 class TestCoordinatorPeerPlan(unittest.TestCase):
@@ -305,15 +339,15 @@ class TestCoordinatorPeerPlan(unittest.TestCase):
             layer: i for i, layer in enumerate(range(3, 44, 4))
         }
         child = wrapper.full_kv_pool
-        child.page_size = 64
+        child.page_size = 256
         child.layer_num = 11
         child.index_kpool = 4
         allocator_cls = real_paged_allocator()
-        allocator = allocator_cls(128, 64, torch.bfloat16, "cpu", wrapper, False, 2)
+        allocator = allocator_cls(512, 256, torch.bfloat16, "cpu", wrapper, False, 2)
         host_constructor = Mock(
             side_effect=AssertionError("CPU KV allocation is forbidden")
         )
-        peer_constructor = Mock(return_value=NS(size=128, token_stride_size=1024))
+        peer_constructor = Mock(return_value=NS(size=512, token_stride_size=1024))
         coordinator = NS(
             enable_prefetch=False,
             _init_shared_index_prefetch=Mock(),
@@ -370,8 +404,8 @@ class TestCoordinatorPeerPlan(unittest.TestCase):
         peer_constructor.assert_called_once()
         self.assertTrue(coordinator.is_mpu)
         self.assertEqual(coordinator.top_k, 2051)
-        self.assertEqual(allocator.size_full, 128)
-        self.assertEqual(coordinator.logical_address_capacity, 256)
+        self.assertEqual(allocator.size_full, 512)
+        self.assertEqual(coordinator.logical_address_capacity, 1024)
         coordinator._allocate_miss_plan.assert_called_once_with(2)
 
     def coordinator(self):

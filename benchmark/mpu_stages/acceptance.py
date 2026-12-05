@@ -206,9 +206,13 @@ def kernel_jobs(stage, args, visibility):
         }
     )
     if stage["family"] == "glm-5.3-flash":
-        jobs[-1]["targets"].append(
-            "test/registered/kernels/ops/attention/test_dsa_kpool_topk_transform.py"
+        jobs[-1]["targets"].extend(
+            [
+                "test/registered/kernels/ops/attention/test_dsa_kpool_topk_transform.py",
+                "test/manual/mpu_stages/test_glm53_kpool_layout_gpu.py",
+            ]
         )
+        jobs[-1]["env"]["SGLANG_TEST_GLM53_LAYOUT"] = "1"
     if stage["variant"] == "mpu":
         storage = STAGE.config_for(stage, args, "mpu", args.capacity_ratios[0])[
             "mpu_device_ids"

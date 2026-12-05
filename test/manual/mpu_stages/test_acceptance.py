@@ -131,6 +131,11 @@ class AcceptanceTests(unittest.TestCase):
             )
             self.assertEqual(concurrent["env"]["SGLANG_TEST_MPU_CONCURRENT"], "1")
             if family == "glm-5.3-flash":
+                self.assertIn(
+                    "test/manual/mpu_stages/test_glm53_kpool_layout_gpu.py",
+                    jobs[0]["targets"],
+                )
+                self.assertEqual(jobs[0]["env"]["SGLANG_TEST_GLM53_LAYOUT"], "1")
                 self.assertTrue(
                     all(
                         any("resolve_gpu" in t for t in job["targets"]) for job in pairs
@@ -149,6 +154,28 @@ class AcceptanceTests(unittest.TestCase):
             )
             self.assertEqual(len(baseline), 1)
             self.assertNotIn("storage_ordinal", baseline[0])
+            if family == "glm-5.3-flash":
+                self.assertEqual(baseline[0]["env"]["SGLANG_TEST_GLM53_LAYOUT"], "1")
+
+    def test_glm_stage_geometry_uses_main_kv_page_size(self):
+        stage_path = REPO / "benchmark/mpu_stages/stage.json"
+        stage, settings = ACCEPT.STAGE.parse_args(
+            ["--stage", str(stage_path), "--output-dir", "unused"]
+        )
+        cmd = ACCEPT.STAGE.server_command(
+            stage, settings, stage["variant"], 8192, 2
+        )
+        self.assertEqual(stage["page_size"], 256)
+        self.assertEqual(cmd[cmd.index("--page-size") + 1], "256")
+        self.assertEqual(
+            (
+                stage["index_kpool"],
+                stage["index_page_size"],
+                stage["index_packed_page_bytes"],
+                stage["main_kv_token_bytes"],
+            ),
+            (4, 64, 8448, 1024),
+        )
 
     def test_visibility_is_never_treated_as_physical_id_list(self):
         self.assertEqual(ACCEPT.remap_ordinals([0, 2], ["5", "GPU-uuid", "3"]), "5,3")

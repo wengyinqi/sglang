@@ -25,23 +25,30 @@ class TestGLMPeerGPU(unittest.TestCase):
         sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "python"))
         from sglang.srt.mem_cache.mpu_glm import HiSparseMLAMPUPool
 
+        page, size, local_slots = 256, 512, 768
         with torch.cuda.device(0):
             local = [
                 (
-                    (torch.arange(192 * 512, device="cuda:0").reshape(192, 1, 512) % 23)
+                    (
+                        torch.arange(local_slots * 512, device="cuda:0").reshape(
+                            local_slots, 1, 512
+                        )
+                        % 23
+                    )
                     + i
                 ).to(torch.bfloat16)
                 for i in range(11)
             ]
             device_pool = NS(
                 device="cuda:0",
-                page_size=64,
+                page_size=page,
+                index_page_size=64,
                 layer_num=11,
                 dtype=torch.bfloat16,
                 kv_cache_dim=512,
                 start_layer=0,
                 index_kpool=4,
-                size=128,
+                size=size,
                 kv_buffer=local,
             )
             pool = HiSparseMLAMPUPool(
@@ -49,11 +56,9 @@ class TestGLMPeerGPU(unittest.TestCase):
             )
             try:
                 host = torch.tensor(
-                    [0, 63, 64, 127], dtype=torch.int64, device="cuda:0"
+                    [0, page - 1, page, size - 1], dtype=torch.int64, device="cuda:0"
                 )
-                loc = torch.tensor(
-                    [64, 127, 128, 191], dtype=torch.int64, device="cuda:0"
-                )
+                loc = host + page
                 expected = [buf[loc].clone() for buf in local]
                 pool.backup_from_device_all_layer(device_pool, host, loc, "kernel")
                 for i, buf in enumerate(local):

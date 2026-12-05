@@ -33,13 +33,17 @@ def _worker(rank, family, barrier, connection):
         if family == "glm-5.3-flash":
             from sglang.srt.mem_cache.mpu_glm import HiSparseMLAMPUPool
 
+            page_size = 256
             buffers = [
-                torch.zeros((size + 64, 1, 512), device=device, dtype=torch.bfloat16)
+                torch.zeros(
+                    (size + page_size, 1, 512), device=device, dtype=torch.bfloat16
+                )
                 for _ in range(11)
             ]
             local = NS(
                 device=device,
-                page_size=64,
+                page_size=page_size,
+                index_page_size=64,
                 layer_num=11,
                 dtype=torch.bfloat16,
                 kv_cache_dim=512,
@@ -57,6 +61,7 @@ def _worker(rank, family, barrier, connection):
         elif family == "deepseek-v4-flash":
             from sglang.srt.mem_cache.mpu_c4_pool import DeepSeekV4MPUPagedPool
 
+            page_size = 64
             buffers = [
                 torch.zeros((size // 64 + 1, 37440), device=device, dtype=torch.uint8)
                 for _ in range(2)
@@ -77,7 +82,7 @@ def _worker(rank, family, barrier, connection):
         assert pool.storage_device_ids == [rank + 4]
         src = torch.arange(1024, device=device, dtype=torch.int64)
         dst = src + 2048
-        peer = (src + 64) % size
+        peer = (src + page_size) % size
         plan_src = peer.view(1, -1)
         plan_dst = dst.to(torch.int32).view(1, -1)
         counts = torch.tensor([1024], device=device, dtype=torch.int32)

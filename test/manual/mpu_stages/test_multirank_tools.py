@@ -220,7 +220,7 @@ def quality_fixture(family, variant):
         top_k=512, device_buffer_size=1024
     )
     if family == "glm-5.3-flash":
-        stage.update(family=family, page_size=64, selector="glm53-dsa-kpool-tail")
+        stage.update(family=family, page_size=256, selector="glm53-dsa-kpool-tail")
         stage["variants"]["cpu"]["hisparse_config"].update(
             top_k=2048, device_buffer_size=4096
         )

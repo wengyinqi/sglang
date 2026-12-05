@@ -71,6 +71,32 @@ def glm_backing_options(extra, *, tp_size, compute_device):
     return mode, ids, float(ratio), reserve
 
 
+def validate_glm_kpool_layout(device_pool):
+    """Validate main KV geometry and the separate packed DSA index geometry."""
+    if (
+        device_pool.layer_num != 11
+        or device_pool.kv_cache_dim != 512
+        or device_pool.dtype != torch.bfloat16
+        or device_pool.start_layer != 0
+        or device_pool.page_size != 256
+        or device_pool.index_kpool != 4
+        or device_pool.index_page_size != 64
+    ):
+        raise ValueError(
+            "GLM MPU requires 11 layers of BF16 width 512, start layer 0, "
+            "main page size 256, KPool4 and index page size 64"
+        )
+    index_buffers = getattr(device_pool, "index_k_with_scale_buffer", None)
+    if index_buffers is not None and (
+        len(index_buffers) != device_pool.layer_num
+        or any(
+            buffer.ndim != 2 or buffer.dtype != torch.uint8 or buffer.shape[1] != 8448
+            for buffer in index_buffers
+        )
+    ):
+        raise ValueError("GLM MPU requires 8448 bytes per packed index page")
+
+
 class HiSparseMLAMPUPool(HiSparseHostPoolMixin):
     def __init__(
         self,
@@ -80,6 +106,7 @@ class HiSparseMLAMPUPool(HiSparseHostPoolMixin):
         capacity_ratio,
         memory_reserve_bytes=1 << 30,
     ):
+        validate_glm_kpool_layout(device_pool)
         self.device = torch.device("cuda", resolve_compute_ordinal(device_pool.device))
         _, ids, ratio, reserve = glm_backing_options(
             dict(
@@ -95,17 +122,6 @@ class HiSparseMLAMPUPool(HiSparseHostPoolMixin):
         self.layer_num = device_pool.layer_num
         self.dtype = device_pool.dtype
         self.kv_cache_dim = device_pool.kv_cache_dim
-        if (
-            self.layer_num != 11
-            or self.kv_cache_dim != 512
-            or self.dtype != torch.bfloat16
-            or self.page_size != 64
-            or device_pool.start_layer != 0
-            or device_pool.index_kpool != 4
-        ):
-            raise ValueError(
-                "GLM MPU supports the pinned 11-layer BF16 512-wide KPool4 layout"
-            )
         self.size = (
             math.floor(device_pool.size * ratio / self.page_size) * self.page_size
         )

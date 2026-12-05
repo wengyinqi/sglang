@@ -27,6 +27,7 @@ def test_kpool_resolve_peer_hits_eviction_tail_padding_and_graph():
 
     torch.cuda.set_device(0)
     device, slots, hot, width = "cuda:0", 8192, 4096, 2051
+    page_size = 256
     ids = torch.arange(slots, device=device, dtype=torch.int64)
     channels = torch.arange(512, device=device)
 
@@ -40,12 +41,13 @@ def test_kpool_resolve_peer_hits_eviction_tail_padding_and_graph():
         return values
 
     buffers = [
-        torch.zeros((slots + 64, 1, 512), device=device, dtype=torch.bfloat16)
+        torch.zeros((slots + page_size, 1, 512), device=device, dtype=torch.bfloat16)
         for _ in range(11)
     ]
     local = NS(
         device=device,
-        page_size=64,
+        page_size=page_size,
+        index_page_size=64,
         layer_num=11,
         dtype=torch.bfloat16,
         kv_cache_dim=512,
@@ -59,7 +61,7 @@ def test_kpool_resolve_peer_hits_eviction_tail_padding_and_graph():
     )
     graph = None
     try:
-        host_map = (ids + 64) % slots  # Non-identity page mapping, including wrap.
+        host_map = (ids + page_size) % slots
         for layer, buf in enumerate(buffers):
             buf[:slots].copy_(pattern(ids, layer))
         pool.backup_from_device_all_layer(local, host_map, ids, "kernel")
@@ -136,15 +138,17 @@ def test_kpool_resolve_peer_hits_eviction_tail_padding_and_graph():
             assert chosen.shape == (2, width)
             assert (out[0, ~valid] == -1).all() and (out[1] == -1).all()
             assert ((locations >= 0) & (locations <= hot)).all()
-            tail = list(range(seq // 4 * 4, seq)) + [-1] * (3 - seq % 4)
-            assert chosen[0, 2048:].tolist() == tail
+            history_len = min(seq // 4 * 4, 2048)
+            tail = list(range(seq // 4 * 4, seq))
+            assert chosen[0, history_len : history_len + len(tail)].tolist() == tail
+            assert (chosen[0, history_len + len(tail) :] == -1).all()
             # Selector oracle: compare groups independently of radix output order.
             count = min(seq // 4, 512)
             best = torch.topk(scores[0, : seq // 4], count).indices
             expected_tokens = (
                 best[:, None] * 4 + torch.arange(4, device=device)
             ).flatten()
-            actual_history = chosen[0, :2048]
+            actual_history = chosen[0, :history_len]
             torch.testing.assert_close(
                 actual_history[actual_history >= 0].long().sort().values,
                 expected_tokens.sort().values,

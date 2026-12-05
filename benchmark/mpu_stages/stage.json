@@ -14,11 +14,15 @@
   "graph_max_bs_flag": "--cuda-graph-max-bs-decode",
   "hbm_preserves_selector": true,
   "sparse_context_multiplier": 1,
-  "page_size": 64,
+  "page_size": 256,
+  "index_kpool": 4,
+  "index_page_size": 64,
+  "index_packed_page_bytes": 8448,
+  "main_kv_token_bytes": 1024,
   "server_args": [
     "--trust-remote-code", "--dtype", "bfloat16", "--kv-cache-dtype", "bfloat16",
     "--dsa-prefill-backend", "flashmla_sparse", "--dsa-decode-backend", "flashmla_sparse",
-    "--moe-runner-backend", "deep_gemm", "--page-size", "64", "--base-gpu-id", "0"
+    "--moe-runner-backend", "deep_gemm", "--page-size", "256", "--base-gpu-id", "0"
   ],
   "variants": {
     "cpu": {
