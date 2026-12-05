@@ -155,9 +155,10 @@ def run_scheduler(*args, **kwargs):
     original_idle = Scheduler.on_idle
 
     def idle(scheduler, *values, **options):
-        result = original_idle(scheduler, *values, **options)
         timer = getattr(scheduler, "mpu_stage_timer", None)
         sequence = getattr(timer, "_sequence", 0)
+        # Publish the idle benchmark records before the normal timing flush
+        # tells clients that they can close this scheduler.
         if scheduler.is_fully_idle() and sequence != getattr(
             scheduler, "_giga_index_stats_sequence", -1
         ):
@@ -228,7 +229,7 @@ def run_scheduler(*args, **kwargs):
                     }
                 )
             scheduler._giga_index_stats_sequence = sequence
-        return result
+        return original_idle(scheduler, *values, **options)
 
     Scheduler.on_idle = idle
     if os.environ.get("SGLANG_PROFILE_V2") == "1":

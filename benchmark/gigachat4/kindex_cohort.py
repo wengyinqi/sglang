@@ -56,7 +56,8 @@ class DecodeHold:
         return True
 
 
-def validate_server_args(args):
+def validate_cohort_scheduler(scheduler):
+    args = scheduler.server_args
     if (
         getattr(args, "tp_size", None),
         getattr(args, "dp_size", None),
@@ -69,7 +70,7 @@ def validate_server_args(args):
         raise ValueError("Giga cohort requires NoPD")
     if getattr(args, "speculative_algorithm", None) is not None:
         raise ValueError("Giga cohort requires ordinary decoding")
-    if getattr(args, "prefill_decode_interval", 0) != 0:
+    if scheduler.prefill_decode_interval != 0:
         raise ValueError("Giga cohort requires prefill_decode_interval=0")
     if getattr(args, "enable_mixed_chunk", False):
         raise ValueError("Giga cohort requires separate prefill/decode batches")
@@ -87,7 +88,7 @@ def install(scheduler_class, *, enabled, timeout=120, emit=None):
         value = getattr(scheduler, "_giga_kindex_hold", None)
         if value is None:
             if enabled:
-                validate_server_args(scheduler.server_args)
+                validate_cohort_scheduler(scheduler)
             value = DecodeHold(enabled=enabled, timeout=timeout, emit=emit)
             scheduler._giga_kindex_hold = value
         return value

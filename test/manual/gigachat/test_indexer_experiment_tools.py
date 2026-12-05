@@ -29,6 +29,26 @@ DIAGNOSTICS = load("diagnostics", "benchmark/gigachat4/kindex_diagnostics.py")
 REVIEW = load("review", "benchmark/gigachat4/kindex_review.py")
 
 
+def test_cohort_validates_effective_scheduler_prefill_interval():
+    scheduler = SimpleNamespace(
+        server_args=SimpleNamespace(
+            tp_size=1,
+            dp_size=1,
+            pp_size=1,
+            disable_overlap_schedule=True,
+            disaggregation_mode="null",
+            speculative_algorithm=None,
+            prefill_decode_interval=None,
+            enable_mixed_chunk=False,
+        ),
+        prefill_decode_interval=0,
+    )
+    COHORT.validate_cohort_scheduler(scheduler)
+    scheduler.prefill_decode_interval = 22
+    with pytest.raises(ValueError, match="prefill_decode_interval=0"):
+        COHORT.validate_cohort_scheduler(scheduler)
+
+
 @pytest.mark.parametrize("arm", CAMPAIGN.ARMS)
 def test_recipes_preserve_giga_and_explicit_transport(arm):
     stage = CAMPAIGN.recipe(arm, ratio=8)
@@ -91,6 +111,7 @@ def test_scoped_hold_preserves_plan_staging_and_prefill():
                 speculative_algorithm=None,
             )
             self.waiting_queue, self.chunked_req = [object()], None
+            self.prefill_decode_interval = 0
             self.hisparse_coordinator = SimpleNamespace(
                 has_ongoing_staging=lambda: False
             )
