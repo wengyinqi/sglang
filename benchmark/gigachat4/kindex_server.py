@@ -53,6 +53,14 @@ def install_memory_observer():
             memory.capture_memory_snapshot = capture
             super().__init__(runner, *args, **kwargs)
 
+        def begin_phase(self, phase, metadata=None):
+            if phase == "idle":
+                metadata = {
+                    **(metadata or {}),
+                    "measured_workload": self._giga_measurement,
+                }
+            super().begin_phase(phase, metadata)
+
         def before_forward(self, batch):
             marker = (
                 Path(os.environ["SGLANG_EXPERIMENT_MEMORY_DIR"])
