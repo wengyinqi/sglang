@@ -2696,6 +2696,11 @@ class DeepseekSparseAttnBackend(
                 sm_scale=layer.scaling,
             )
         elif dsa_impl == "fa3":
+            if self.hisparse_coordinator is not None and self.dsa_index_kpool <= 1:
+                # Decode graphs give padded rows a length of one, while
+                # HiSparse leaves their slot table at -1. FA3 needs a valid
+                # address for that placeholder token. Slot zero is reserved.
+                page_table_1 = page_table_1.clamp_min(0)
             return self._forward_fa3(
                 q_rope=q_rope,
                 kv_cache=kv_cache,
