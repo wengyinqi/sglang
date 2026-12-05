@@ -526,6 +526,7 @@ class TestTimerCapacity(unittest.TestCase):
 
     def test_capacity_snapshot_follows_current_events_and_idle_only(self):
         state = capacity()
+        state["index_cache_dma"] = {"cpu_idle_polls": 0, "batches": 0}
         calls, events = [], []
 
         def provider():
@@ -573,8 +574,16 @@ class TestTimerCapacity(unittest.TestCase):
             timer.flush_idle()
             final = RUN.ANALYZE.read_jsonl(timer.path)
             self.assertEqual(final[-2]["capacity"]["used_slots"], 0)
+            state["index_cache_dma"]["cpu_idle_polls"] = 17
             timer.flush_idle()
             self.assertEqual(RUN.ANALYZE.read_jsonl(timer.path), final)
+            state["index_cache_dma"]["batches"] = 1
+            timer.flush_idle()
+            updated = RUN.ANALYZE.read_jsonl(timer.path)
+            self.assertEqual(len(updated), len(final) + 2)
+            self.assertEqual(updated[-2]["capacity"]["index_cache_dma"], {
+                "cpu_idle_polls": 17, "batches": 1,
+            })
 
 
 if __name__ == "__main__":

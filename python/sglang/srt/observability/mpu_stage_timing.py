@@ -351,9 +351,17 @@ class MPUStageForwardTimer:
         """Drain the final event and publish an explicit completeness marker."""
         self._collect(wait=True)
         capacity = self._capacity_provider() if self._capacity_provider else None
+        comparable_capacity = capacity
         if capacity is not None:
             capacity = {**capacity, **self._parallel_metadata}
-        if not self._completed and capacity == self._last_capacity:
+            comparable_capacity = dict(capacity)
+            dma = capacity.get("index_cache_dma")
+            if isinstance(dma, dict) and "cpu_idle_polls" in dma:
+                # The publisher can poll without making progress or using capacity.
+                dma = dict(dma)
+                del dma["cpu_idle_polls"]
+                comparable_capacity["index_cache_dma"] = dma
+        if not self._completed and comparable_capacity == self._last_capacity:
             return
         with self.path.open("a", encoding="utf-8") as output:
             for record in self._completed:
@@ -371,7 +379,7 @@ class MPUStageForwardTimer:
                     )
                     + "\n"
                 )
-                self._last_capacity = dict(capacity)
+                self._last_capacity = comparable_capacity
             output.write(
                 json.dumps(
                     {
