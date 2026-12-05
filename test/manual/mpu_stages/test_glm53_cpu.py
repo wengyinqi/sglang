@@ -214,7 +214,7 @@ class TestHybridPoolConstruction(unittest.TestCase):
             loc_space_scale=1,
             layer_info=NS(start_layer=0, end_layer=45, num_effective_layers=45),
             model_config=NS(kv_lora_rank=512, qk_rope_head_dim=0, hf_config=object()),
-            pool_page_size=64,
+            pool_page_size=256,
             kv_cache_dtype=torch.bfloat16,
             device="cpu",
         )
@@ -231,7 +231,7 @@ class TestHybridPoolConstruction(unittest.TestCase):
         ):
             build(
                 owner,
-                max_total_num_tokens=128,
+                max_total_num_tokens=512,
                 max_running_requests=2,
                 dsa_pool_class=object,
                 full_attention_layer_ids=layers,
@@ -243,6 +243,7 @@ class TestHybridPoolConstruction(unittest.TestCase):
         )
         self.assertEqual(kwargs["skip_topk_layers"], [False, False, True] + [False] * 8)
         self.assertEqual(kwargs["index_kpool"], 4)
+        self.assertEqual(kwargs["page_size"], 256)
         self.assertEqual(kwargs["host_to_device_ratio"], 2)
 
 
@@ -439,19 +440,19 @@ class TestScopeAndCapacity(unittest.TestCase):
             backing_store="cpu",
             backing_capacity_ratio=2,
             is_mpu=False,
-            logical_address_capacity=256,
+            logical_address_capacity=1024,
             get_retained_gpu_pool_tensors=lambda: {"test": []},
             token_to_kv_pool_allocator=NS(
-                hisparse_attn_allocator=NS(size=128), size_full=256
+                hisparse_attn_allocator=NS(size=512), size_full=1024
             ),
             mem_pool_device=NS(
-                page_size=64,
-                kv_buffer=[torch.empty((192, 1, 512), dtype=torch.bfloat16)] * 11,
+                page_size=256,
+                kv_buffer=[torch.empty((768, 1, 512), dtype=torch.bfloat16)] * 11,
             ),
             mem_pool_host=NS(
-                size=320,
-                kv_buffer=torch.empty((11, 320, 1, 512), dtype=torch.bfloat16),
-                available_size=lambda: 256,
+                size=1280,
+                kv_buffer=torch.empty((11, 1280, 1, 512), dtype=torch.bfloat16),
+                available_size=lambda: 1024,
             ),
         )
         describe = Mock(
@@ -467,14 +468,14 @@ class TestScopeAndCapacity(unittest.TestCase):
         ):
             result = info(coordinator)
         describe.assert_called_once_with({"test": []})
-        self.assertEqual(result["compute_kv_bytes"], 11 * 192 * 1024)
-        self.assertEqual(result["backing_kv_bytes"], 11 * 320 * 1024)
-        self.assertEqual(result["used_slots"], 64)
+        self.assertEqual(result["compute_kv_bytes"], 11 * 768 * 1024)
+        self.assertEqual(result["backing_kv_bytes"], 11 * 1280 * 1024)
+        self.assertEqual(result["used_slots"], 256)
         self.assertEqual(result["storage_device_ids"], [])
         self.assertEqual(result["effective_capacity_ratio"], 2.5)
         self.assertEqual(result["reserved_slots"], 0)
-        self.assertEqual(result["logical_admission_slots"], 256)
-        self.assertEqual(result["padding_slots"], {"compute": 64, "backing": 64})
+        self.assertEqual(result["logical_admission_slots"], 1024)
+        self.assertEqual(result["padding_slots"], {"compute": 256, "backing": 256})
 
 
 if __name__ == "__main__":

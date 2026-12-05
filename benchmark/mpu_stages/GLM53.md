@@ -15,7 +15,10 @@ No model or CUDA run has been performed in the Windows development environment.
 - The checkpoint has FP8 weights with excluded modules. BF16 below is the
   **KV cache** format; it does not request conversion of every weight to BF16.
 - DSA latent width 512, RoPE cache width 0; each BF16 main-KV row is 1024 bytes
-  per DSA layer. Index K uses a separate compressed pool and remains on GPU.
+  per DSA layer. A main-KV page allocates 256 original-token slots. Index K
+  remains on GPU and pools each group of four original tokens into one index row.
+  One index page contains 64 rows in an 8448-byte packed buffer (8192 bytes of
+  FP8 keys and 256 bytes of FP32 scales).
 - `index_topk=2048`, `index_kpool=4`, `index_kpool_always_select_tail=true`:
   the physical selection width is 2051, including three independently valid
   tail columns. The hot buffer is 4096 plus its reserved append page.
@@ -32,7 +35,7 @@ CUDA_VISIBLE_DEVICES=0,1,2,3 python -m sglang.launch_server \
   --disable-overlap-schedule --load-balance-method round_robin \
   --cuda-graph-config '{"prefill":{"backend":"disabled"}}' \
   --dsa-prefill-backend flashmla_sparse --dsa-decode-backend flashmla_sparse \
-  --kv-cache-dtype bfloat16 --page-size 64 \
+  --kv-cache-dtype bfloat16 --page-size 256 \
   --disable-radix-cache --enable-hisparse \
   --hisparse-config '{"top_k":2048,"device_buffer_size":4096,"host_to_device_ratio":2}' \
   --max-running-requests 4 --context-length 32768 \
@@ -138,7 +141,15 @@ fixed-address capacity clamping, the standalone peer-allocation geometry,
 chunk/append metadata allocation, exhaustion/reuse, compute pointer tables,
 peer transfer/replay dispatch, shutdown ordering and capture dummy locations.
 
-The opt-in GPU transfer test is:
+For the single-H800 component test, use the production DSA pool, index score,
+TopK, HiSparse miss planner and MPU replay with separate same-device allocations.
+
+```bash
+SGLANG_TEST_GLM53_LAYOUT=1 CUDA_VISIBLE_DEVICES=0 python -m pytest -q \
+  test/manual/mpu_stages/test_glm53_kpool_layout_gpu.py --junitxml=glm53-layout.xml
+```
+
+For a peer transfer test on the eight-device host, use:
 
 ```bash
 SGLANG_TEST_GLM53_MPU=1 python -m unittest discover -s test/manual/mpu_stages -p 'test_glm53_gpu.py'
