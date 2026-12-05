@@ -17,6 +17,7 @@ def load(name, path):
 
 RUN = load("run", HERE.parent / "mpu_stages/run.py")
 WORKLOAD = RUN.load("workload")
+PROFILE = load("profile", HERE.parent / "mpu_stages/profile_decode.py")
 
 
 def snapshots(directory):
@@ -186,7 +187,10 @@ def main(argv=None):
                 },
                 timeout=300,
             )
-            RUN.COMMON.request_json(args.port, "flush_cache", {}, timeout=300)
+            flush_ack = PROFILE.post_text(args.port, "flush_cache?timeout=60", {})
+            if not flush_ack.startswith("Cache flushed."):
+                raise ValueError("Scheduler did not acknowledge the cache flush")
+            manifest["flush_ack"] = flush_ack
             memory_dir.mkdir(parents=True, exist_ok=True)
             RUN.COMMON.write_manifest(
                 memory_dir / "measurement-start.json",
