@@ -17,7 +17,8 @@ MLA 记录送入 shared memory，在同一 CTA 完成 QK、online softmax 与 PV
 
 使用 `benchmark/gigachat4/run_xm_experiments.sh`。启动时提供 `GIGACHAT_TASK_ROOT`
 与 `GIGACHAT_SOURCE_ROOT`，GPU 对照还须沿用已验收的 stage05 镜像、CUDA 与
-595.99.02 驱动用户态。`GIGACHAT_NSYS_DIR` 指向已有 Nsight Systems 的可执行文件目录。
+595.99.02 驱动用户态。`GIGACHAT_NSYS_DIR` 指向已有 Nsight Systems 的完整版本目录
+（包含 `bin/nsys` 符号链接和 `target-linux-x64` 目录）。
 实验目录包含 `workload32/workload.json`、`model-snapshot.json`、`provider/nvidia-595.99.02`
 和 `environment` 下的编译依赖，模型与数据从既有只读挂载读取。
 

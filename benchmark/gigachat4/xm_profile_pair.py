@@ -27,10 +27,14 @@ def plan(args):
         root = args.output_dir / arm
         recipe = root / "stage.json"
         envelope = root / "profile-acceptance.json"
+        stage = campaign.recipe(arm)
+        # Cold eager FA3 can compile after the HTTP process starts. Give the
+        # same tenured source enough time to finish the one-time CUDA compile.
+        stage["server_args"] += ["--watchdog-timeout", "1200"]
         item = {
             "arm": arm,
             "recipe": str(recipe),
-            "stage": campaign.recipe(arm),
+            "stage": stage,
             "acceptance": str(envelope),
             "diagnostic": str(root / "diagnostic.json"),
             "status": "planned",

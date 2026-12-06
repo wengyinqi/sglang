@@ -16,9 +16,10 @@ fi
 test -x "$TASK_ROOT/environment/cuobjdump"
 profile_args=()
 if [[ -n ${GIGACHAT_NSYS_DIR:-} ]]; then
-  test -x "$GIGACHAT_NSYS_DIR/nsys"
+  test -L "$GIGACHAT_NSYS_DIR/bin/nsys"
+  test -x "$GIGACHAT_NSYS_DIR/bin/nsys"
   profile_args+=(--mount "type=bind,src=$GIGACHAT_NSYS_DIR,dst=/opt/giga-nsys,readonly")
-  profile_args+=(-e PATH=/opt/giga-nsys:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin)
+  profile_args+=(-e PATH=/opt/giga-nsys/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin)
 fi
 docker run --rm --pull never --gpus all --network host --ipc=host \
   "${profile_args[@]}" \
