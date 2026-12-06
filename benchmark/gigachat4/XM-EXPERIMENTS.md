@@ -26,6 +26,7 @@ MLA 记录送入 shared memory，在同一 CTA 完成 QK、online softmax 与 PV
 | `smoke` | 16K、B1、48 输出 token，基线、融合、融合加预取 | 模型路径、实际生成结果、DMA 发布和传输回执 |
 | `logprob` | 与 smoke 相同的输入和三条路径，捕获每步 greedy ID 和 Top-5 | 首次分叉位置及同前缀下的竞争 token 分数；复核完全一致与 0.02 logprob 误差门槛 |
 | `b4-trial` | 16K、实际 B4，融合开关与常驻/预取交叉，每臂同一服务内重复三次 | 四臂的真实吞吐、延迟、HBM 具名分配和匹配的 decode 区间 |
+| `budget-trial` | 32K、R8、固定具名 HBM 不超过 3 GiB，四臂 C24，各一次 | 复核预先选定的物理槽数、实际 owner bytes、NoPD 完整请求吞吐和实际 batch |
 | `b1` | 16K、实际 B1、512 输出 token，K/scale 均常驻，三轮 | 同文档和 decode 位置匹配的 TBT、TPOT、分段 kernel 时间 |
 | `b4` | 16K、实际 B4，融合开关与三种 K/scale 模式交叉，三轮 | 按需和预取的成本、组合收益、具名 HBM、TTFT、TPOT、TBT、吞吐 |
 | `capacity` | 32K、R8、固定具名 HBM 3 GiB，四臂 C24、三轮 | 热缓存槽位、实际稳定 batch、端到端吞吐及扣除纯 prefill 的 NoPD decode 估算 |
