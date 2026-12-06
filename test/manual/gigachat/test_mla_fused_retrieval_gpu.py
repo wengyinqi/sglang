@@ -135,3 +135,116 @@ def test_gigachat_mla_fuses_hot_and_backing_and_refills_during_graph_replay():
         reset(count)
         graph.replay()
         assert_outputs(out, count)
+
+
+@pytest.mark.parametrize("range_hint", (0, 8, 24, 64), ids=("random", "8", "24", "64"))
+def test_gigachat_mla_numeric_delta_vs_compiled_fa3(range_hint):
+    """Report real FA3 versus fused numerics under the same selected BF16 KV."""
+    from sglang.kernels.ops.attention.flash_attention import flash_attn_with_kvcache
+    from sglang.kernels.ops.attention.gigachat_mla_fused import (
+        GigaChatMLAFusedWorkspace,
+    )
+
+    device = torch.device("cuda", torch.cuda.current_device())
+    gen = torch.Generator().manual_seed(1729)
+    k = 2048
+    # The 512 latent dimensions are absorbed. The scale uses the unabsorbed
+    # QK width, as in the real model, rather than 512 + 64.
+    scale = 1.0 / math.sqrt(192)
+    q_cpu = torch.randn((1, 32, 576), generator=gen) * 0.50
+    kv_cpu = torch.randn((k, 1, 576), generator=gen) * 0.75
+    selection_cpu = torch.randperm(k, generator=gen)
+    if range_hint:
+        # In addition to random scores, vary one RoPE component. Alternate
+        # the sign by head to test both signs of the logits. Scatter peak
+        # scores across the beginning/end of tiles and resident/miss rows.
+        extra = torch.linspace(-range_hint / 2, range_hint / 2, k)
+        q_cpu[..., 512] = torch.where(torch.arange(32) % 2 == 0, 1.0, -1.0)
+        kv_cpu[:, 0, 512] = extra / scale
+    q_cpu = q_cpu.bfloat16()
+    backing = torch.empty((k, 1, 576), dtype=torch.bfloat16, pin_memory=True)
+    backing.copy_(kv_cpu)
+    q = q_cpu.to(device)
+    original_hbm = backing.to(device)
+    hbm = original_hbm.clone()
+    hot_plan = selection_cpu.to(device=device, dtype=torch.int32)[None, :]
+    host_plan = torch.full((1, k), -1, dtype=torch.int64, device=device)
+    mixed_plan = host_plan.clone()
+    mixed_plan[:, 1::2] = hot_plan[:, 1::2]
+    hbm[hot_plan[0, 1::2].long()] = 13.0
+    lengths = torch.tensor([k], dtype=torch.int32, device=device)
+    real = torch.tensor([1], dtype=torch.int32, device=device)
+    cu_q = torch.tensor([0, 1], dtype=torch.int32, device=device)
+    cu_k = torch.tensor([0, k], dtype=torch.int32, device=device)
+
+    # Reuse the production FA3 dispatch with its actual qv and paged MLA
+    # layout. Use the untouched HBM copy so accidental refill mismatches do
+    # not contaminate the reference.
+    def fa3(splits):
+        return flash_attn_with_kvcache(
+            q=q[..., 512:],
+            k_cache=original_hbm[:, None, :, 512:],
+            v_cache=original_hbm[:, None, :, :512],
+            qv=q[..., :512],
+            page_table=hot_plan,
+            cache_seqlens=lengths,
+            cu_seqlens_q=cu_q,
+            cu_seqlens_k_new=cu_k,
+            max_seqlen_q=1,
+            softmax_scale=scale,
+            causal=True,
+            num_splits=splits,
+        ).cpu()
+
+    ws = GigaChatMLAFusedWorkspace(
+        host_layers=(backing,), device=device, max_bs=1, num_q_heads=32, top_k=k
+    )
+
+    def fused(rows, plan):
+        return ws.forward(
+            q[..., :512],
+            q[..., 512:],
+            rows,
+            backing,
+            hot_plan,
+            plan,
+            lengths,
+            real,
+            scale,
+        ).cpu()
+
+    fa3_auto = fa3(0)
+    fa3_fixed = fa3(1)
+    resident = fused(original_hbm, host_plan)
+    mixed = fused(hbm, mixed_plan)
+    torch.testing.assert_close(hbm, original_hbm, atol=0, rtol=0)
+
+    kv64 = backing[selection_cpu, 0].double()
+    scores = q_cpu.double() @ kv64.T * scale
+    ref = scores.softmax(dim=-1) @ kv64[:, :512]
+    logit_ranges = (scores.amax(dim=-1) - scores.amin(dim=-1)).flatten()
+    print(
+        f"range_hint={range_hint} actual_logit_range "
+        f"min={logit_ranges.min():.3f} median={logit_ranges.median():.3f} "
+        f"max={logit_ranges.max():.3f}"
+    )
+    for label, lhs, rhs in (
+        ("fa3_auto/ref64", fa3_auto, ref),
+        ("fa3_1_split/ref64", fa3_fixed, ref),
+        ("fused_resident/ref64", resident, ref),
+        ("fused_mixed/ref64", mixed, ref),
+        ("fused_resident/fa3_auto", resident, fa3_auto),
+        ("fused_mixed/fa3_auto", mixed, fa3_auto),
+        ("fused_mixed/fused_resident", mixed, resident),
+        ("fa3_auto/fa3_1_split", fa3_auto, fa3_fixed),
+    ):
+        delta = lhs.double() - rhs.double()
+        absmax = delta.abs().max().item()
+        rmse = delta.square().mean().sqrt().item()
+        relative_l2 = (delta.norm() / rhs.double().norm()).item()
+        same_bf16 = (lhs == rhs.bfloat16()).double().mean().item()
+        print(
+            f"{label}: max_abs={absmax:.8f} rmse={rmse:.8f} "
+            f"relative_l2={relative_l2:.8f} same_bf16={same_bf16:.6f}"
+        )
+        assert math.isfinite(relative_l2) and relative_l2 < 0.01, label
