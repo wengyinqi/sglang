@@ -8,7 +8,7 @@ CUDA_ROOT=$RUNTIME/toolchain/lib/python3.12/site-packages/nvidia/cu13
 WORKLOAD=${GIGA_INDEX_WORKLOAD:-/results/workload32/workload.json}
 MODEL_MANIFEST=${GIGA_INDEX_MODEL_MANIFEST:-/results/model-snapshot.json}
 OUTPUT=${GIGA_INDEX_OUTPUT:-/results/results/xm-001}
-MODE=${1:?Use smoke, b4-trial, logprob, budget-trial, b1, b4, capacity, or report}
+MODE=${1:?Use smoke, b4-trial, logprob, budget-trial, profile-pair, b1, b4, capacity, or report}
 [[ "$OUTPUT" == /results/results/* && "$OUTPUT" != */../* ]]
 HOST_OUTPUT=$TASK_ROOT/${OUTPUT#/results/}
 mkdir -p "$HOST_OUTPUT"
@@ -35,6 +35,9 @@ case "$MODE" in
     ;;
   budget-trial)
     run benchmark/gigachat4/xm_budget_trial.py "${workload[@]}" --output-dir "$OUTPUT/budget-trial" --execute
+    ;;
+  profile-pair)
+    run benchmark/gigachat4/xm_profile_pair.py "${workload[@]}" --output-dir "$OUTPUT/profile-pair" --execute
     ;;
   b1|b4)
     if [[ "$MODE" == b1 ]]; then opts=(--fusion-pair --formal-batch 1); arms=(resident fused-resident)
