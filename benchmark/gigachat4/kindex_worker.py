@@ -131,6 +131,12 @@ def main(argv=None):
         gate = load("gate_identity", HERE / "real_workload_correctness.py")
         if control.task == "lifecycle":
             gate.register_target_config()
+        elif control.task == "profile":
+            from sglang.srt.environ import redirect_third_party_caches
+
+            # Lifecycle imports SGLang during config registration; resolve the
+            # same cache defaults before profiling records and inherits them.
+            redirect_third_party_caches()
         # Profile arguments have their own parser; identity uses its common subset.
         excluded = {
             "--acceptance",

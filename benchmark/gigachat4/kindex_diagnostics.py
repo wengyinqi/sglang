@@ -307,9 +307,21 @@ def dependency_spans_for_scopes(scopes, strings):
 
 def analyze(database, profile, traces, *, dependency_spans=False):
     expected_ids = set(profile["profiled_request_ids"])
-    batch = profile.get("required_actual_batch_size") or 4
+    declared_batch = profile.get("stable_trigger", {}).get("required_actual_batch_size")
+    legacy_batch = profile.get("required_actual_batch_size")
     if (
-        profile.get("status") != "captured_pending_role_analysis"
+        declared_batch is not None
+        and legacy_batch is not None
+        and declared_batch != legacy_batch
+    ):
+        raise ValueError("Conflicting fixed-batch constraints in the profile receipt")
+    batch = declared_batch if declared_batch is not None else legacy_batch
+    if batch is None:
+        batch = 4
+    if (
+        type(batch) is not int
+        or batch < 1
+        or profile.get("status") != "captured_pending_role_analysis"
         or len(expected_ids) != batch
     ):
         raise ValueError("Expected a completed independent fixed-batch profile")
