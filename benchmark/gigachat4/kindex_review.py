@@ -24,6 +24,7 @@ COMPARE = RUN.load("comparison")
 
 
 def native_proof(report, arm):
+    arm = arm.removeprefix("fused-")
     if arm == "resident":
         return {"status": "resident", "native_transfer_expected": False}
     records = []
@@ -111,6 +112,7 @@ def verify_case(case):
 
 
 def review_correctness(campaign, *, write_acceptance=False):
+    arms = tuple(campaign.get("arms", CAMPAIGN.ARMS))
     reports, identities = {}, []
     for case in campaign["correctness"]:
         worker = verify_case(case)
@@ -179,11 +181,11 @@ def review_correctness(campaign, *, write_acceptance=False):
             native_proof(report, case["arm"])
     if not identities or any(value != identities[0] for value in identities):
         raise ValueError(
-            "Three correctness arms did not share source/model/workload identity"
+            "Correctness arms did not share source/model/workload identity"
         )
     reference = reports[("resident", "real-correctness")]
     pairs = []
-    for arm in ("on-demand", "lookahead"):
+    for arm in arms[1:]:
         target = reports[(arm, "real-correctness")]
         for left, right in zip(reference["groups"], target["groups"]):
             if (left["variant"], left["eager"]) != (
@@ -209,7 +211,7 @@ def review_correctness(campaign, *, write_acceptance=False):
                 )
     return {
         "status": "passed",
-        "arms": 3,
+        "arms": len(arms),
         "cross_arm_comparisons": pairs,
         "identity": identities[0],
     }
@@ -233,7 +235,8 @@ def performance_sample(case, campaign):
     if len(raw) != 1:
         raise ValueError("Native performance output was appended or incomplete")
     raw = raw[0]
-    RUN.COMMON.check_result(raw, 4, 16384, 512)
+    batch = campaign["metric_contract"]["same_batch"]
+    RUN.COMMON.check_result(raw, batch, 16384, 512)
     if (
         worker["identity"].get("source") != campaign["source"]
         or worker["identity"].get("workload_manifest_sha256")
@@ -242,7 +245,7 @@ def performance_sample(case, campaign):
         raise ValueError("Formal sample changed source/workload")
     workload = Path(report["settings"]["workload"])
     bucket, unused = CAMPAIGN.WORKLOAD.bucket(workload, 16384)
-    rows = read(bucket)["rows"][:4]
+    rows = read(bucket)["rows"][:batch]
     mapping = MATCH.request_mapping(raw, rows, 16384)
     traces = RUN.ANALYZE.load_traces(group["trace_dir"])
     steady = STEADY.analyze(raw, traces, min_steps=16, edge_trim_steps=4)
@@ -251,10 +254,12 @@ def performance_sample(case, campaign):
     if len(records) != 1:
         raise ValueError("Formal sample has ambiguous scheduler traces")
     intervals = MATCH.interval_index(records[0], mapping, steady["windows"])
-    if not intervals or any(value["actual_batch"] != 4 for value in intervals.values()):
-        raise ValueError("Formal sample lacks actual B4 constant-request windows")
+    if not intervals or any(
+        value["actual_batch"] != batch for value in intervals.values()
+    ):
+        raise ValueError("Formal sample lacks the requested constant-batch windows")
     return {
-        "key": (16384, 4, case["repeat"]),
+        "key": (16384, batch, case["repeat"]),
         "arm": case["arm"],
         "mapping": mapping,
         "intervals": intervals,
@@ -266,19 +271,33 @@ def performance_sample(case, campaign):
 
 def review_performance(campaign):
     pairs, metrics = [], []
+    arms = tuple(campaign.get("arms", CAMPAIGN.ARMS))
+    batch = campaign["metric_contract"]["same_batch"]
+    contrasts = [
+        ("resident", "on-demand"),
+        ("on-demand", "lookahead"),
+        ("resident", "lookahead"),
+    ]
+    if arms == CAMPAIGN.FUSION_ARMS:
+        contrasts = [arms]
+    if arms == CAMPAIGN.XM_ARMS:
+        contrasts += [(arm, "fused-" + arm) for arm in CAMPAIGN.ARMS]
+        contrasts += [
+            ("fused-resident", "fused-on-demand"),
+            ("fused-on-demand", "fused-lookahead"),
+            ("resident", "fused-lookahead"),
+        ]
     for block in campaign["paired_blocks"]:
-        if block.get("status") != "success" or {
-            case["arm"] for case in block["cases"]
-        } != set(CAMPAIGN.ARMS):
-            raise ValueError("Incomplete three-arm paired block")
+        if (
+            block.get("status") != "success"
+            or {case["arm"] for case in block["cases"]} != set(arms)
+            or len(block["cases"]) != len(arms)
+        ):
+            raise ValueError("Incomplete paired block")
         samples = {
             case["arm"]: performance_sample(case, campaign) for case in block["cases"]
         }
-        for left, right in (
-            ("resident", "on-demand"),
-            ("on-demand", "lookahead"),
-            ("resident", "lookahead"),
-        ):
+        for left, right in contrasts:
             compared = MATCH.compare_pair(samples[left], samples[right])
             if (
                 compared["status"] != "matched"
@@ -323,10 +342,22 @@ def review_performance(campaign):
                 {
                     "arm": arm,
                     "repeat": block["repeat"],
-                    "client_concurrency": 4,
-                    "actual_batch": 4,
+                    "client_concurrency": batch,
+                    "actual_batch": batch,
                     "mean_ttft_ms": raw["mean_ttft_ms"],
                     "mean_tpot_ms": raw["mean_tpot_ms"],
+                    "p99_ttft_ms": sample["client_latency"]["ttft_ms"]["p99"],
+                    "p99_tpot_ms": sample["client_latency"]["request_average_tpot_ms"][
+                        "p99"
+                    ],
+                    "mean_tbt_ms": (
+                        sample["client_latency"].get("single_token_arrival_gap_ms")
+                        or {}
+                    ).get("mean"),
+                    "p99_tbt_ms": (
+                        sample["client_latency"].get("single_token_arrival_gap_ms")
+                        or {}
+                    ).get("p99"),
                     "complete_request_output_throughput": raw["output_throughput"],
                     "client_latency": sample["client_latency"],
                 }

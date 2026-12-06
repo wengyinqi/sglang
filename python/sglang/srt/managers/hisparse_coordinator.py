@@ -582,6 +582,10 @@ class HiSparseCoordinator:
         from sglang.srt.mem_cache.sparsity import parse_hisparse_config
 
         backing_extra = parse_hisparse_config().sparse_extra_config
+        self.xm_fused_retrieval_attention = backing_extra.get(
+            "xm_fused_retrieval_attention", False
+        )
+        self.xm_fused_workspace = None
         compute_ordinal = None
         if backing_extra.get("backing_store", "cpu") == "mpu":
             from sglang.srt.distributed import get_tensor_model_parallel_rank
@@ -799,6 +803,13 @@ class HiSparseCoordinator:
             dtype=torch.int32,
             device=device,
         )
+        self.xm_fused_host_locs = (
+            torch.empty(
+                (max_num_req_slots, self.top_k), dtype=torch.int64, device=device
+            )
+            if self.xm_fused_retrieval_attention
+            else None
+        )
         self.raw_indices_buffer = torch.full(
             (max_num_req_slots, self.top_k), -1, dtype=torch.int32, device=device
         )
@@ -815,6 +826,10 @@ class HiSparseCoordinator:
             layer_num=layer_num,
             max_num_req_slots=max_num_req_slots,
         )
+        if self.xm_fused_retrieval_attention and self.enable_prefetch:
+            raise ValueError(
+                "GigaChat4 XM fused attention cannot share main-KV miss plans across layers"
+            )
         if self.is_mpu and not self.enable_prefetch:
             self._allocate_miss_plan(max_num_req_slots)
 
@@ -903,6 +918,10 @@ class HiSparseCoordinator:
         index_cache = getattr(self.mem_pool_device, "index_key_cache", None)
         if getattr(index_cache, "is_offloaded_index_cache", False):
             index_cache.close()
+        if self.xm_fused_workspace is not None:
+            # Fused decode accesses pinned rows from the attention/Graph stream,
+            # which is not one of the coordinator's staging or backup streams.
+            device_module.synchronize(self.device)
         self.mem_pool_host.destroy()
 
     def get_token_stats(self) -> HiSparseTokenStats:
@@ -961,6 +980,10 @@ class HiSparseCoordinator:
             },
         }
         index_cache = getattr(dsa, "index_key_cache", None)
+        xm_workspace = getattr(self, "xm_fused_workspace", None)
+        if xm_workspace is not None:
+            retained["dsa.xm_fused_attention_workspace"] = xm_workspace.buffers()
+            retained["dsa.xm_fused_main_kv_host_locs"] = self.xm_fused_host_locs
         if getattr(index_cache, "is_offloaded_index_cache", False):
             retained["dsa.index_k_with_scale_buffer"] = index_cache.stage_buffers
             retained["dsa.index_dma_control"] = tuple(
@@ -1651,6 +1674,8 @@ class HiSparseCoordinator:
         top_k_result: torch.Tensor,
         layer_id: int,
         record_plan: bool = False,
+        *,
+        top_k_host_locs: Optional[torch.Tensor] = None,
     ) -> torch.Tensor:
         """Run the full plan+IO swap-in kernel for one layer; return its slot table.
 
@@ -1688,7 +1713,15 @@ class HiSparseCoordinator:
         )
         if not self.is_dsv4_hisparse and not _is_xpu:
             plan["num_tail_slots"] = self.num_tail_slots
-        skip_io_kwargs = {} if _is_xpu else dict(skip_io=self.skip_io or self.is_mpu)
+        if top_k_host_locs is not None:
+            plan["top_k_host_locs"] = top_k_host_locs
+        skip_io_kwargs = (
+            {}
+            if _is_xpu
+            else dict(
+                skip_io=self.skip_io or self.is_mpu or top_k_host_locs is not None
+            )
+        )
         swap_in_fn(
             top_k_tokens=top_k_result,
             device_buffer_tokens=self.req_device_buffer_tokens[layer_id],
@@ -1723,6 +1756,34 @@ class HiSparseCoordinator:
                 layer_id,
             )
         return top_k_indices
+
+    def plan_fused_selected_pages(
+        self,
+        req_pool_indices: torch.Tensor,
+        seq_lens: torch.Tensor,
+        top_k_result: torch.Tensor,
+        layer_id: int,
+    ) -> tuple[torch.Tensor, torch.Tensor, int]:
+        """Update the hot/LRU mapping only; fused attention fills the misses."""
+        if (
+            self.xm_fused_host_locs is None
+            or self.full_attention_layer_id_mapping is None
+        ):
+            raise RuntimeError("GigaChat4 XM fused retrieval is not initialized")
+        if top_k_result.ndim != 2:
+            raise ValueError(
+                "GigaChat4 XM fused retrieval requires one query per request"
+            )
+        pool_layer = self.full_attention_layer_id_mapping[layer_id]
+        host_locs = self.xm_fused_host_locs[: req_pool_indices.size(0)]
+        device_locs = self._run_swap_in_kernel(
+            req_pool_indices,
+            seq_lens,
+            top_k_result,
+            pool_layer,
+            top_k_host_locs=host_locs,
+        )
+        return device_locs, host_locs, pool_layer
 
     def swap_in_selected_blocks(
         self,

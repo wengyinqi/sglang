@@ -78,7 +78,7 @@ def state_capacity(record):
     return {"gdn_layers": 24, "allocated_state_slots": 33, "request_capacity": 32}
 
 
-def review(directory, *, stable_required=True):
+def review(directory, *, stable_required=True, expected_batch=4):
     records = snapshots(directory)
     phases = {record["context"]["phase"] for record in records}
     required = {"initialization", "graph_warmup", "prefill", "idle"}
@@ -96,9 +96,11 @@ def review(directory, *, stable_required=True):
     ]
     if stable_required and (
         not stable
-        or any(record["context"].get("actual_batch") != 4 for record in stable)
+        or any(
+            record["context"].get("actual_batch") != expected_batch for record in stable
+        )
     ):
-        raise ValueError("Memory capture lacks actual B4 stable decode")
+        raise ValueError("Memory capture lacks the requested stable decode batch")
     idle = [record for record in selected if record["context"]["phase"] == "idle"]
     if not idle:
         raise ValueError("No measured workload idle owner snapshot")
@@ -240,7 +242,9 @@ def main(argv=None):
         RUN.COMMON.stop_server(process)
         process = None
         manifest["review"] = review(
-            memory_dir, stable_required=not control.calibration_mode
+            memory_dir,
+            stable_required=not control.calibration_mode,
+            expected_batch=args.concurrencies[0],
         )
         manifest["status"] = "success"
     except Exception as error:

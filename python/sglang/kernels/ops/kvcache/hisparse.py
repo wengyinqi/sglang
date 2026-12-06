@@ -179,6 +179,7 @@ def _jit_sparse_module(
     record_miss_plan: bool = False,
     skip_io: bool = False,
     num_tail_slots: int = 0,
+    record_selected_host: bool = False,
 ) -> Module:
     # Compile-time options preserve the ordinary top-k layout by default.
     template_args = make_cpp_args(
@@ -192,6 +193,7 @@ def _jit_sparse_module(
         record_miss_plan,
         skip_io,
         num_tail_slots,
+        record_selected_host,
     )
     cache_args = make_cpp_args(
         item_size_bytes,
@@ -205,6 +207,7 @@ def _jit_sparse_module(
         record_miss_plan,
         skip_io,
         num_tail_slots,
+        record_selected_host,
     )
     return load_jit(
         "sparse_cache",
@@ -300,6 +303,7 @@ def _load_cache_to_device_buffer_mla(
     miss_count: torch.Tensor | None,
     skip_io: bool,
     num_tail_slots: int = 0,
+    top_k_host_locs: torch.Tensor | None = None,
 ) -> None:
     assert (
         hot_buffer_size >= num_top_k
@@ -319,6 +323,18 @@ def _load_cache_to_device_buffer_mla(
         )
     if not 0 <= num_tail_slots < num_top_k:
         raise ValueError("HiSparse tail slots must be in [0, num_top_k).")
+    if top_k_host_locs is not None and (
+        is_dsv4_layout
+        or not skip_io
+        or top_k_host_locs.shape != top_k_tokens.shape
+        or top_k_host_locs.dtype != torch.int64
+        or top_k_host_locs.device != top_k_tokens.device
+        or top_k_host_locs.stride(1) != 1
+    ):
+        raise ValueError(
+            "Column-aligned host locations require deferred linear MLA and an "
+            "int64 plan matching top-k with contiguous columns."
+        )
     record_miss_plan = miss_src is not None
     module = _jit_sparse_module(
         item_size_bytes,
@@ -330,6 +346,7 @@ def _load_cache_to_device_buffer_mla(
         record_miss_plan=record_miss_plan,
         skip_io=skip_io,
         num_tail_slots=num_tail_slots,
+        record_selected_host=top_k_host_locs is not None,
     )
 
     empty = torch.empty(0, device=top_k_tokens.device)
@@ -368,6 +385,7 @@ def _load_cache_to_device_buffer_mla(
         miss_src,
         miss_dst,
         miss_count,
+        top_k_host_locs if top_k_host_locs is not None else empty,
     )
 
 
@@ -393,6 +411,7 @@ def load_cache_to_device_buffer_mla(
     miss_count: torch.Tensor | None = None,
     skip_io: bool = False,
     num_tail_slots: int = 0,
+    top_k_host_locs: torch.Tensor | None = None,
 ) -> None:
     """Generic MLA hisparse swap-in: device + host both linear (stride=item_size_bytes).
 
@@ -401,6 +420,8 @@ def load_cache_to_device_buffer_mla(
 
     Optional miss_src/miss_dst/miss_count record the miss plan for replay by
     copy_cache_planned_mla; skip_io elides only the KV bytes (timing probe).
+    With skip_io, top_k_host_locs records each selected column's CPU DDR
+    source slot for fused attention and -1 for resident or invalid entries.
     """
     _load_cache_to_device_buffer_mla(
         is_dsv4_layout=False,
@@ -425,6 +446,7 @@ def load_cache_to_device_buffer_mla(
         miss_count=miss_count,
         skip_io=skip_io,
         num_tail_slots=num_tail_slots,
+        top_k_host_locs=top_k_host_locs,
     )
 
 
@@ -499,6 +521,7 @@ def load_blocks_to_device_buffer_mha(
         num_real_reqs,
         page_size,
         item_size_bytes,
+        empty,
         empty,
         empty,
         empty,

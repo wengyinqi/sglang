@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import logging
 from typing import TYPE_CHECKING
 
@@ -93,14 +94,14 @@ def validate_hisparse_feature_combos(server_args: ServerArgs) -> None:
         raise ValueError("--enable-hisparse does not support --enable-mixed-chunk yet.")
 
 
-def validate_glm_hisparse_scope(cfg) -> None:
+def validate_glm_hisparse_scope(cfg, *, extra=None) -> None:
     """Scope the hybrid DSA/KDA path to colocated, non-speculative serving."""
     import json
 
     from sglang.srt.mem_cache.mpu_glm import glm_backing_options
 
     glm_backing_options(
-        json.loads(cfg.hisparse_config or "{}"),
+        json.loads(cfg.hisparse_config or "{}") if extra is None else extra,
         tp_size=cfg.tp_size,
         compute_device=0,
     )
@@ -138,11 +139,42 @@ def validate_glm_hisparse_scope(cfg) -> None:
         )
 
 
+def _validate_gigachat_xm_fusion(cfg, hf_config, extra) -> None:
+    from sglang.srt.configs.model_config import get_dsa_index_kpool, get_dsa_index_topk
+    from sglang.srt.environ import envs
+
+    if not get_platform().is_sm90:
+        raise ValueError("GigaChat4 XM fused attention requires NVIDIA Hopper (SM90)")
+    if cfg.dsa_decode_backend != "fa3" or cfg.kv_cache_dtype != "bfloat16":
+        raise ValueError("GigaChat4 XM fused attention requires BF16 KV and FA3 decode")
+    if (
+        cfg.page_size != 64
+        or get_dsa_index_kpool(hf_config) != 1
+        or get_dsa_index_topk(hf_config) != 2048
+        or extra.get("top_k", 2048) != 2048
+    ):
+        raise ValueError(
+            "GigaChat4 XM fused attention requires page size 64, KPool1 and top-k 2048"
+        )
+    if not cfg.disable_overlap_schedule or cfg.enable_single_batch_overlap:
+        raise ValueError("GigaChat4 XM fused attention requires non-overlap scheduling")
+    if envs.SGLANG_DEBUG_HISPARSE_SKIP_IO.get():
+        raise ValueError("GigaChat4 XM fused attention does not support skip-I/O mode")
+
+
 def validate_hisparse(server_args: ServerArgs) -> None:
     """Validate --enable-hisparse constraints (model class, radix cache, DSA backend)."""
 
     cfg = resolving_view(server_args)
+    extra = json.loads(cfg.hisparse_config or "{}")
+    if not isinstance(extra, dict):
+        raise ValueError("--hisparse-config must be a JSON object")
+    xm_fused = extra.get("xm_fused_retrieval_attention", False)
+    if type(xm_fused) is not bool:
+        raise ValueError("xm_fused_retrieval_attention must be a JSON boolean")
     if not cfg.enable_hisparse:
+        if xm_fused:
+            raise ValueError("xm_fused_retrieval_attention requires --enable-hisparse")
         return
 
     from sglang.srt.configs.model_config import (
@@ -152,16 +184,17 @@ def validate_hisparse(server_args: ServerArgs) -> None:
     )
 
     hf_config = model_config_of(server_args).hf_config
+    if xm_fused and getattr(hf_config, "model_type", None) != "gigachat4":
+        raise ValueError("xm_fused_retrieval_attention requires GigaChat4")
     if getattr(hf_config, "model_type", None) in ("glm5_next", "gigachat4"):
-        validate_glm_hisparse_scope(cfg)
+        validate_glm_hisparse_scope(cfg, extra=extra)
         if hf_config.model_type == "gigachat4":
-            import json
-
             if cfg.tp_size != 1 or cfg.attn_dp_size != 1 or cfg.ep_size != 1:
                 raise ValueError("GigaChat4 baseline requires one compute rank")
-            extra = json.loads(cfg.hisparse_config or "{}")
             if extra.get("backing_store", "cpu") != "cpu":
                 raise ValueError("GigaChat4 baseline requires CPU DDR backing")
+            if xm_fused:
+                _validate_gigachat_xm_fusion(cfg, hf_config, extra)
     is_v4_hisparse = is_deepseek_v4(hf_config)
     is_m3_hisparse = is_minimax_sparse(hf_config)
     is_hip = get_platform().is_hip

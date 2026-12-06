@@ -1,0 +1,34 @@
+# GigaChat4 XM 融合与 K-index 卸载
+
+本实验以单张 H800 运行 GigaChat4-37B-A4B。所有对照均用 NoPD、关闭 HiCache，且
+主 MLA KV 的完整历史数据位于 CPU DDR，计算卡保留 HiSparse 热缓存。
+
+- `resident`：K/scale 常驻 HBM，HiSparse 先 resolve，再调用 FA3。
+- `fused-resident`：K/scale 常驻 HBM，由融合 kernel 取回主 KV 并计算 attention。
+- `on-demand` / `lookahead`：K/scale 的完整页放在 CPU pinned memory，GPU 保留两个 stage。
+  GPU 生成 DMA 命令，CPU 批量提交 Hopper GPFIFO 并敲 doorbell；lookahead 增加跨层和跨步预取。
+- `fused-on-demand` / `fused-lookahead`：同时启用两条路径。
+
+主 KV 融合仍沿用 HiSparse 的热缓存分配和 LRU。planner 只标出每个候选的位置，
+Hopper CTA 优先处理本 split 已驻留 HBM 的行，借助 TMA 将所选 1152-byte BF16
+MLA 记录送入 shared memory，在同一 CTA 完成 QK、online softmax 与 PV；缺页
+同时回填原热缓存槽位。下一 kernel 仅归并 split 部分结果。Prefill 仍用原实现。
+此实现保留完整 K/scale 页，不改变训练型 indexer 评分或 TopK。
+
+使用 `benchmark/gigachat4/run_xm_experiments.sh`。启动时提供 `GIGACHAT_TASK_ROOT`
+与 `GIGACHAT_SOURCE_ROOT`，GPU 对照还须沿用已验收的 stage05 镜像、CUDA 与
+595.99.02 驱动用户态。`GIGACHAT_NSYS_DIR` 指向已有 Nsight Systems 的可执行文件目录。
+实验目录包含 `workload32/workload.json`、`model-snapshot.json`、`provider/nvidia-595.99.02`
+和 `environment` 下的编译依赖，模型与数据从既有只读挂载读取。
+
+| 模式 | 对照 | 主要读数 |
+| --- | --- | --- |
+| `smoke` | 16K、B1、48 输出 token，基线、融合、融合加预取 | 模型路径、实际生成结果、DMA 发布和传输回执 |
+| `b1` | 16K、实际 B1、512 输出 token，K/scale 均常驻，三轮 | 同文档和 decode 位置匹配的 TBT、TPOT、分段 kernel 时间 |
+| `b4` | 16K、实际 B4，融合开关与三种 K/scale 模式交叉，三轮 | 按需和预取的成本、组合收益、具名 HBM、TTFT、TPOT、TBT、吞吐 |
+| `capacity` | 32K、R8、固定具名 HBM 3 GiB，四臂 C24、三轮 | 热缓存槽位、实际稳定 batch、端到端吞吐及扣除纯 prefill 的 NoPD decode 估算 |
+
+固定 batch 的 benchmark 在首 token 后使用 cohort hold 对齐活跃请求，固定预算
+实验关闭 hold。TBT 仅取可直接观察的单 token HTTP 帧时间，TPOT 按请求计算。
+主 KV、index K/scale、stage、GDN、native RM、融合 workspace 各自单列，
+不将 CPU backing 计入 HBM。Nsight 与计时分开执行。

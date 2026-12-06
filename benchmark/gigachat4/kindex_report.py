@@ -21,7 +21,7 @@ def module(name):
 
 def rows(accepted, memory):
     result = []
-    for arm in ("resident", "on-demand", "lookahead"):
+    for arm in memory:
         samples = [
             row
             for row in accepted["performance"]["client_metrics"]
@@ -58,6 +58,11 @@ def rows(accepted, memory):
                 / 2**20,
                 "mean_ttft_ms": mean(sample["mean_ttft_ms"] for sample in samples),
                 "mean_tpot_ms": mean(sample["mean_tpot_ms"] for sample in samples),
+                "mean_tbt_ms": (
+                    mean(sample["mean_tbt_ms"] for sample in samples)
+                    if all(sample.get("mean_tbt_ms") is not None for sample in samples)
+                    else None
+                ),
                 "mean_complete_request_output_tokens_per_second": mean(
                     sample["complete_request_output_throughput"] for sample in samples
                 ),
@@ -90,6 +95,8 @@ def main(argv=None):
     args = parser.parse_args(argv)
     campaign = json.loads(args.campaign.read_text(encoding="utf-8"))
     review = module("kindex_review")
+    arms = tuple(campaign.get("arms", review.CAMPAIGN.ARMS))
+    batch = campaign["metric_contract"]["same_batch"]
     accepted = {
         "correctness": review.review_correctness(campaign),
         "performance": review.review_performance(campaign),
@@ -115,15 +122,32 @@ def main(argv=None):
                     }
                 )
         if case["task"] == "memory":
-            memory[case["arm"]] = module("kindex_memory").review(directory / "memory")
+            memory[case["arm"]] = module("kindex_memory").review(
+                directory / "memory", expected_batch=batch
+            )
         elif case["task"] == "profile":
             profile = json.loads(
                 (directory / "profile.json").read_text(encoding="utf-8")
             )
             traces = review.RUN.ANALYZE.load_traces(directory / "forward-trace")
             diagnostics[case["arm"]] = module("kindex_diagnostics").analyze(
-                directory / "decode.sqlite", profile, traces
+                directory / "decode.sqlite",
+                profile,
+                traces,
+                dependency_spans=any(arm.startswith("fused-") for arm in arms),
             )
+            roles = diagnostics[case["arm"]]["roles"]
+            fused = case["arm"].startswith("fused-")
+            if fused != ("fused_retrieval_attention" in roles):
+                raise ValueError(
+                    "Configured fusion differs from the measured kernel path"
+                )
+            if fused and "hisparse_resolve" in roles:
+                raise ValueError(
+                    "Fused decode still executes the standalone payload resolve kernel"
+                )
+    if set(memory) != set(arms) or set(diagnostics) != set(arms):
+        raise ValueError("Missing arm memory or profiling evidence")
     table = rows(accepted, memory)
     args.output_dir.mkdir(parents=True, exist_ok=False)
     with (args.output_dir / "trained-index-summary.csv").open(
@@ -148,8 +172,8 @@ def main(argv=None):
         }
     )
     figure, axes = plt.subplots(1, 3, figsize=(11, 3.6), layout="constrained")
-    labels = ["Resident", "On-demand", "Lookahead"]
-    hatches = ["", "///", "xxx"]
+    labels = [arm.replace("fused-", "Fused\n") for arm in memory]
+    hatches = ["", "///", "xxx", "..", "++", "\\\\"]
     for axis, key, title in zip(
         axes,
         (
@@ -217,11 +241,15 @@ def main(argv=None):
                 **review.CAMPAIGN.identity(args.capacity_review),
             }
         )
-        if capacity.get("status") != "passed" or capacity.get("target_points") != 27:
-            raise ValueError("Capacity figure requires all27 accepted target points")
+        if capacity.get("status") != "passed" or capacity.get("target_points") != len(
+            capacity["campaign"]["cases"]
+        ):
+            raise ValueError("Capacity figure requires all accepted target points")
         output["capacity"] = capacity
         figure, axis = plt.subplots(figsize=(6, 3.8), layout="constrained")
-        for arm, marker in zip(("resident", "on-demand", "lookahead"), ("o", "s", "^")):
+        for arm, marker in zip(
+            capacity["campaign"]["geometries"], ("o", "s", "^", "v", "D", "x")
+        ):
             selected = [point for point in capacity["points"] if point["arm"] == arm]
             loads = sorted({point["client_concurrency"] for point in selected})
             values = [

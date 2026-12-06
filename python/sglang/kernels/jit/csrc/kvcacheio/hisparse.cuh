@@ -351,6 +351,7 @@ template <
     bool RecordMissPlan,
     bool SkipIO,
     int NUM_TAIL_SLOTS,
+    bool RecordSelectedHost,
     typename SeqLensT,
     typename ReqPoolIndicesT>
 __global__ void load_cache_to_device_buffer_kernel(
@@ -377,7 +378,9 @@ __global__ void load_cache_to_device_buffer_kernel(
     int64_t* __restrict__ miss_src_out,
     int32_t* __restrict__ miss_dst_out,
     int32_t* __restrict__ miss_count_out,
-    int64_t plan_stride) {
+    int64_t plan_stride,
+    int64_t* __restrict__ selected_host_out,
+    int64_t selected_host_stride) {
   static_assert(!IsDsv4Layout || IsMLA, "DSv4 page-padded layout is K-only (MLA).");
   static_assert(NUM_TAIL_SLOTS >= 0 && NUM_TAIL_SLOTS < NUM_TOP_K, "Invalid top-k tail slots.");
   static_assert(!TopKIsBlocks || NUM_TAIL_SLOTS == 0, "Block top-k does not use tail columns.");
@@ -392,6 +395,13 @@ __global__ void load_cache_to_device_buffer_kernel(
   const int bid = blockIdx.x;
   const int tid = threadIdx.x;
   int32_t* req_top_k_device_locs = top_k_device_locs + bid * top_k_device_locs_stride;
+  // A column-aligned plan lets fused attention choose HBM or host directly,
+  // without building a reverse miss map or staging selected KV in HBM.
+  int64_t* req_selected_host = nullptr;
+  if constexpr (RecordSelectedHost) {
+    req_selected_host = selected_host_out + bid * selected_host_stride;
+    for (int i = tid; i < NUM_TOP_K_TOKENS; i += BLOCK_SIZE) req_selected_host[i] = -1;
+  }
 
   // CUDA graph pads the batch to a captured size. Keep padded output rows
   // invalid without a separate fill kernel.
@@ -642,6 +652,9 @@ __global__ void load_cache_to_device_buffer_kernel(
       s_top_k_tokens[miss_offset] = my_token;
       req_top_k_device_locs[my_token_idx] = req_device_buffer_locs[evict_slot];
       req_device_buffer_tokens[evict_slot] = my_token;
+      if constexpr (RecordSelectedHost) {
+        req_selected_host[my_token_idx] = req_host_cache_locs[my_token];
+      }
       // Record the plan where the eviction is decided so it cannot disagree
       // with the copy phase; locs are layer-independent (lockstep buffers).
       if constexpr (RecordMissPlan) {
@@ -719,7 +732,8 @@ template <
     bool TopKIsBlocks,
     bool RecordMissPlan,
     bool SkipIO,
-    int NUM_TAIL_SLOTS = 0>
+    int NUM_TAIL_SLOTS = 0,
+    bool RecordSelectedHost = false>
 void load_cache_to_device_buffer(
     tvm::ffi::TensorView top_k,
     tvm::ffi::TensorView device_buffer_tokens,
@@ -738,7 +752,8 @@ void load_cache_to_device_buffer(
     int64_t item_size_bytes,
     tvm::ffi::TensorView miss_src_out,
     tvm::ffi::TensorView miss_dst_out,
-    tvm::ffi::TensorView miss_count_out) {
+    tvm::ffi::TensorView miss_count_out,
+    tvm::ffi::TensorView selected_host_out) {
   using namespace host;
 
   constexpr int NUM_TOP_K_TOKENS = NUM_TOP_K * (TopKIsBlocks ? SPARSE_BLOCK_SIZE : 1);
@@ -749,6 +764,10 @@ void load_cache_to_device_buffer(
   int32_t* const miss_dst_ptr = RecordMissPlan ? static_cast<int32_t*>(miss_dst_out.data_ptr()) : nullptr;
   int32_t* const miss_count_ptr = RecordMissPlan ? static_cast<int32_t*>(miss_count_out.data_ptr()) : nullptr;
   const int64_t plan_stride = RecordMissPlan ? miss_src_out.strides()[0] : 0;
+  static_assert(!RecordSelectedHost || (IsMLA && !IsDsv4Layout && !TopKIsBlocks && SkipIO),
+                "Column-aligned host plan is only for linear MLA with deferred movement");
+  int64_t* const selected_host_ptr = RecordSelectedHost ? static_cast<int64_t*>(selected_host_out.data_ptr()) : nullptr;
+  const int64_t selected_host_stride = RecordSelectedHost ? selected_host_out.strides()[0] : 0;
   if (RecordMissPlan && miss_dst_out.strides()[0] != plan_stride) {
     throw std::runtime_error("load_cache_to_device_buffer: miss_src/miss_dst row strides differ");
   }
@@ -799,7 +818,9 @@ void load_cache_to_device_buffer(
         miss_src_ptr,
         miss_dst_ptr,
         miss_count_ptr,
-        plan_stride);
+        plan_stride,
+        selected_host_ptr,
+        selected_host_stride);
   };
 
   const auto seq_dtype = seq_lens.dtype();
@@ -820,6 +841,7 @@ void load_cache_to_device_buffer(
             RecordMissPlan,
             SkipIO,
             NUM_TAIL_SLOTS,
+            RecordSelectedHost,
             int64_t,
             int64_t>,
         static_cast<const int64_t*>(seq_lens.data_ptr()),
@@ -837,6 +859,7 @@ void load_cache_to_device_buffer(
             RecordMissPlan,
             SkipIO,
             NUM_TAIL_SLOTS,
+            RecordSelectedHost,
             int64_t,
             int32_t>,
         static_cast<const int64_t*>(seq_lens.data_ptr()),
@@ -854,6 +877,7 @@ void load_cache_to_device_buffer(
             RecordMissPlan,
             SkipIO,
             NUM_TAIL_SLOTS,
+            RecordSelectedHost,
             int32_t,
             int64_t>,
         static_cast<const int32_t*>(seq_lens.data_ptr()),
@@ -871,6 +895,7 @@ void load_cache_to_device_buffer(
             RecordMissPlan,
             SkipIO,
             NUM_TAIL_SLOTS,
+            RecordSelectedHost,
             int32_t,
             int32_t>,
         static_cast<const int32_t*>(seq_lens.data_ptr()),

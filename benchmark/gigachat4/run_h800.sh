@@ -14,7 +14,14 @@ if [[ ! -f "$TASK_ROOT/environment/curand_include/curand.h" ]]; then
   bash "$SOURCE_ROOT/benchmark/gigachat4/environment_prepare.sh"
 fi
 test -x "$TASK_ROOT/environment/cuobjdump"
+profile_args=()
+if [[ -n ${GIGACHAT_NSYS_DIR:-} ]]; then
+  test -x "$GIGACHAT_NSYS_DIR/nsys"
+  profile_args+=(--mount "type=bind,src=$GIGACHAT_NSYS_DIR,dst=/opt/giga-nsys,readonly")
+  profile_args+=(-e PATH=/opt/giga-nsys:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin)
+fi
 docker run --rm --pull never --gpus all --network host --ipc=host \
+  "${profile_args[@]}" \
   --cpuset-cpus 0-31,64-95 --cpuset-mems 0 \
   --ulimit memlock=-1 --ulimit stack=67108864 \
   -e NVIDIA_DRIVER_CAPABILITIES=compute,utility \

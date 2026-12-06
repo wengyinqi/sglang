@@ -672,6 +672,35 @@ class DeepseekSparseAttnBackend(
             self.device_capability = torch.cuda.get_device_capability()
         self.device_sm_major = self.device_capability[0]
         self.kv_cache_dtype = model_runner.kv_cache_dtype
+        coordinator = self.hisparse_coordinator
+        self.xm_fused_workspace = None
+        if coordinator is not None and coordinator.xm_fused_retrieval_attention:
+            from sglang.kernels.ops.attention.gigachat_mla_fused import (
+                GigaChatMLAFusedWorkspace,
+            )
+
+            if (
+                self.device_capability != (9, 0)
+                or self.dsa_kv_cache_store_fp8
+                or self.kv_cache_dtype != torch.bfloat16
+                or self.dsa_decode_impl != "fa3"
+                or (self.kv_lora_rank, self.qk_rope_head_dim) != (512, 64)
+            ):
+                raise ValueError(
+                    "GigaChat4 XM fused attention needs Hopper and unpacked BF16 MLA rows"
+                )
+            if coordinator.xm_fused_workspace is None:
+                coordinator.xm_fused_workspace = GigaChatMLAFusedWorkspace(
+                    host_layers=coordinator.mem_pool_host.kv_buffer,
+                    device=self.device,
+                    max_bs=self.req_to_token.shape[0],
+                    num_q_heads=self.num_q_heads,
+                    top_k=coordinator.top_k,
+                )
+                logger.info(
+                    "GigaChat4 XM fused retrieval/attention enabled for sparse MLA decode"
+                )
+            self.xm_fused_workspace = coordinator.xm_fused_workspace
 
         # Unsupported flashmla_sparse_q8 configs must fail at launch, not mid-forward.
         _validate_flashmla_sparse_q8_backend(
@@ -2619,6 +2648,30 @@ class DeepseekSparseAttnBackend(
         # Align topk_indices with q dimensions
         if topk_indices is not None:
             topk_indices = self._pad_topk_indices(topk_indices, q_nope.shape[0])
+
+        if self.xm_fused_workspace is not None:
+            if topk_indices is None or layer.logit_cap not in (None, 0.0):
+                raise ValueError(
+                    "GigaChat4 XM fused attention needs DSA top-k and no logit soft cap"
+                )
+            coordinator = self.hisparse_coordinator
+            device_locs, host_locs, pool_layer = coordinator.plan_fused_selected_pages(
+                forward_batch.req_pool_indices,
+                forward_batch.seq_lens,
+                topk_indices,
+                layer.layer_id,
+            )
+            return self.xm_fused_workspace.forward(
+                q_nope,
+                q_rope,
+                kv_cache,
+                coordinator.mem_pool_host.kv_buffer[pool_layer],
+                device_locs,
+                host_locs,
+                metadata.dsa_cache_seqlens_int32[: q_nope.shape[0]],
+                coordinator.num_real_reqs,
+                layer.scaling,
+            )
 
         if self.hisparse_coordinator is not None:
             page_table_1 = self.hisparse_coordinator.swap_in_selected_pages(

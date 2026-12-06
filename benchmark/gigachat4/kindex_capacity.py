@@ -1,4 +1,4 @@
-"""Nine real-owner calibrations and27 fixed-budget index capacity points."""
+"""Calibrate actual cache owners and compare throughput at a fixed HBM budget."""
 
 import argparse
 import copy
@@ -22,8 +22,32 @@ def load(name):
 CAMPAIGN, MEMORY = load("kindex_campaign"), load("kindex_memory")
 RUN, CHECK, read = CAMPAIGN.RUN, CAMPAIGN.CHECK, CAMPAIGN.read
 CONCURRENCIES, PHYSICAL = (8, 16, 24), (65536, 98304, 131072)
+XM_CAPACITY_PROTOCOL = "xm-c24"
+XM_CAPACITY_ARMS = ("resident", "lookahead", "fused-resident", "fused-lookahead")
+TARGET_REPEATS = 3
 BACKENDS = {"attention_backend_owned", "decode_attention_backend_owned"}
 EXCLUDED = {"model_weights", "model_buffers", "graph_live_owned"}
+
+
+def capacity_matrix(manifest):
+    protocol = manifest.get("capacity_protocol")
+    if protocol is None:
+        arms, concurrencies = CAMPAIGN.ARMS, CONCURRENCIES
+    elif protocol == XM_CAPACITY_PROTOCOL:
+        arms, concurrencies = XM_CAPACITY_ARMS, (24,)
+        if "arms" not in manifest:
+            raise ValueError("XM capacity manifest must identify its arms")
+    else:
+        raise ValueError(f"Unknown capacity protocol: {protocol}")
+    if tuple(manifest.get("arms", arms)) != arms:
+        raise ValueError("Capacity manifest arms differ from the protocol")
+    return arms, concurrencies
+
+
+def require_matrix(cases, fields, expected, label):
+    observed = [tuple(case[field] for field in fields) for case in cases]
+    if len(observed) != len(expected) or set(observed) != expected:
+        raise ValueError(f"{label} do not match the complete capacity matrix")
 
 
 def split_budget(snapshot):
@@ -73,7 +97,7 @@ def calibrated_geometry(points, arm, named_budget):
         raise ValueError(
             "Cache owner geometry is not affine; inspect actual shapes before selecting budget"
         )
-    index_layers = 8 if arm == "resident" else 2
+    index_layers = 8 if arm.removeprefix("fused-") == "resident" else 2
     minimum_cell = 8 * 1152 + index_layers * 132 * 8
     if slope < minimum_cell:
         raise ValueError("Measured owner slope omits main KV or trained index payload")
@@ -160,9 +184,13 @@ def memory_point(case):
 
 
 def calibration_plan(args):
-    manifest = CAMPAIGN.make_plan(args)
+    xm = getattr(args, "xm_capacity", False)
+    arms = XM_CAPACITY_ARMS if xm else CAMPAIGN.ARMS
+    manifest = CAMPAIGN.make_plan(args, arms=arms)
     manifest["kind"] = "gigachat4_index_owner_calibration"
-    for arm in CAMPAIGN.ARMS:
+    if xm:
+        manifest["capacity_protocol"] = XM_CAPACITY_PROTOCOL
+    for arm in arms:
         manifest["recipes"][arm]["stage"] = CAMPAIGN.recipe(arm, ratio=8)
     for case in manifest["correctness"]:
         command = case["command"]
@@ -170,7 +198,7 @@ def calibration_plan(args):
         command[command.index("--cpu-capacity-ratio") + 1] = "8"
     manifest["paired_blocks"], manifest["diagnostics"] = [], []
     cases = []
-    for arm in CAMPAIGN.ARMS:
+    for arm in arms:
         for concurrency, physical in zip(CONCURRENCIES, PHYSICAL):
             point_args = copy.copy(args)
             point_args.physical_slots = physical
@@ -203,22 +231,33 @@ def calibration_plan(args):
 
 
 def target_plan(calibration, output, named_budget):
-    if calibration.get("status") != "success" or len(calibration.get("cases", [])) != 9:
-        raise ValueError("Target planning requires nine completed owner calibrations")
+    arms, concurrencies = capacity_matrix(calibration)
+    if calibration.get("status") != "success":
+        raise ValueError("Target planning requires completed owner calibrations")
+    require_matrix(
+        calibration["cases"],
+        ("arm", "client_concurrency", "requested_physical_slots"),
+        {
+            (arm, concurrency, physical)
+            for arm in arms
+            for concurrency, physical in zip(CONCURRENCIES, PHYSICAL)
+        },
+        "Owner calibrations",
+    )
     load("kindex_review").review_correctness(calibration)
     points = [memory_point(case) for case in calibration["cases"]]
     geometries = {
         arm: calibrated_geometry(
             [point for point in points if point["arm"] == arm], arm, named_budget
         )
-        for arm in CAMPAIGN.ARMS
+        for arm in arms
     }
     args = argparse.Namespace(**calibration["settings"])
     args.workload = Path(args.workload)
     args.model_manifest = Path(args.model_manifest) if args.model_manifest else None
     cases = []
-    for concurrency in CONCURRENCIES:
-        for block in CAMPAIGN.schedule(3, args.seed + concurrency):
+    for concurrency in concurrencies:
+        for block in CAMPAIGN.schedule(TARGET_REPEATS, args.seed + concurrency, arms):
             for arm in block["arm_order"]:
                 args.physical_slots = geometries[arm]["selected_physical_slots"]
                 directory = output / f"c{concurrency}" / block["id"] / arm
@@ -246,7 +285,7 @@ def target_plan(calibration, output, named_budget):
                         ),
                     }
                 )
-    return {
+    manifest = {
         "schema_version": 1,
         "kind": "gigachat4_index_fixed_budget_capacity",
         "status": "planned",
@@ -260,6 +299,11 @@ def target_plan(calibration, output, named_budget):
         "cases": cases,
         "cohort_hold": False,
     }
+    if "capacity_protocol" in calibration:
+        manifest.update(
+            capacity_protocol=calibration["capacity_protocol"], arms=list(arms)
+        )
+    return manifest
 
 
 def owner_points(case):
@@ -288,10 +332,27 @@ def owner_points(case):
 
 
 def review_target(campaign):
+    arms, concurrencies = capacity_matrix(campaign)
+    expected = {
+        (arm, concurrency, repeat)
+        for arm in arms
+        for concurrency in concurrencies
+        for repeat in range(TARGET_REPEATS)
+    }
+    require_matrix(
+        campaign["cases"], ("arm", "client_concurrency", "repeat"), expected, "Targets"
+    )
+    xm = campaign.get("capacity_protocol") == XM_CAPACITY_PROTOCOL
+    if set(campaign["geometries"]) != set(arms):
+        raise ValueError("Capacity geometries differ from the target arms")
+    review = load("kindex_review")
     result = []
     for case in campaign["cases"]:
-        CHECK.verify(Path(case["output"]), case["receipt"])
-        worker = read(Path(case["output"]) / "kindex-worker.json")
+        if xm:
+            worker = review.verify_case(case)
+        else:
+            CHECK.verify(Path(case["output"]), case["receipt"])
+            worker = read(Path(case["output"]) / "kindex-worker.json")
         if (
             worker.get("cohort_hold") is not False
             or worker["identity"]["source"] != campaign["source"]
@@ -312,9 +373,27 @@ def review_target(campaign):
                 "Target actual allocation exceeded or changed the selected budget/slots"
             )
         report = read(Path(case["output"]) / "manifest.json")
-        load("kindex_review").native_proof(report, case["arm"])
+        if xm and (
+            report.get("status") != "success"
+            or len(report["groups"]) != 1
+            or len(report["groups"][0]["cases"]) != 1
+        ):
+            raise ValueError("Expected one complete fixed-budget sample per target")
         group = report["groups"][0]
-        raw = RUN.ANALYZE.read_jsonl(group["cases"][0]["result_path"])[0]
+        sample = group["cases"][0]
+        if xm and (
+            sample["concurrency"] != case["client_concurrency"]
+            or group["input_len"] != 32768
+            or group["ratio"] != 8
+        ):
+            raise ValueError(
+                "Fixed-budget sample changed load, context or backing ratio"
+            )
+        native = review.native_proof(report, case["arm"])
+        samples = RUN.ANALYZE.read_jsonl(sample["result_path"])
+        if xm and len(samples) != 1:
+            raise ValueError("Fixed-budget output was appended or incomplete")
+        raw = samples[0]
         RUN.COMMON.check_result(raw, 32, 32768, 512)
         traces = RUN.ANALYZE.load_traces(group["trace_dir"])
         steady = RUN.load("steady_decode").analyze(raw, traces)
@@ -336,13 +415,23 @@ def review_target(campaign):
                 "owner_boundaries": points,
             }
         )
-    if len(result) != 27:
-        raise ValueError("Capacity requires27 complete target points")
+        if xm:
+            strict_tbt = steady["client"]["single_token_arrival_gap_ms"]
+            result[-1].update(
+                p99_ttft_ms=raw["p99_ttft_ms"],
+                p99_tpot_ms=raw["p99_tpot_ms"],
+                mean_tbt_ms=strict_tbt["mean"] if strict_tbt else None,
+                p99_tbt_ms=strict_tbt["p99"] if strict_tbt else None,
+                decode_only_estimate=RUN.ANALYZE.analyze(raw, traces)[
+                    "decode_only_estimate"
+                ],
+                native_transfer=native,
+            )
     return {
         "schema_version": 1,
         "status": "passed",
-        "calibration_points": 9,
-        "target_points": 27,
+        "calibration_points": len(arms) * len(CONCURRENCIES),
+        "target_points": len(expected),
         "points": result,
         "campaign": campaign,
     }
@@ -359,6 +448,11 @@ def main(argv=None):
     calibrate.add_argument("--model-manifest", type=Path)
     calibrate.add_argument("--revision")
     calibrate.add_argument("--port", type=int, default=31011)
+    calibrate.add_argument(
+        "--xm-capacity",
+        action="store_true",
+        help="calibrate the four fusion/offload arms for the paired C24 targets",
+    )
     calibrate.add_argument("--execute", action="store_true")
     target = sub.add_parser("plan")
     target.add_argument("--calibration", type=Path, required=True)

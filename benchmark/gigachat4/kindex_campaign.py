@@ -12,6 +12,9 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 ARMS = ("resident", "on-demand", "lookahead")
+XM_ARMS = ARMS + tuple("fused-" + arm for arm in ARMS)
+FUSION_ARMS = ("resident", "fused-resident")
+FUSION_KEY = "xm_fused_retrieval_attention"
 INDEX_KEYS = {
     "index_cache_transfer_backend",
     "index_cache_prefetch_mode",
@@ -56,7 +59,7 @@ def tool_identity():
 
 
 def recipe(arm, *, ratio=2, segment=1048576, queue_depth=8):
-    if arm not in ARMS or type(ratio) is not int or ratio <= 0:
+    if arm not in XM_ARMS or type(ratio) is not int or ratio <= 0:
         raise ValueError("Invalid Giga index arm or backing ratio")
     if (
         type(segment) is not int
@@ -70,12 +73,15 @@ def recipe(arm, *, ratio=2, segment=1048576, queue_depth=8):
     config = stage["variants"]["cpu"]["hisparse_config"]
     for key in INDEX_KEYS:
         config.pop(key, None)
+    mode = arm.removeprefix("fused-")
+    if mode != arm:
+        config[FUSION_KEY] = True
     config["host_to_device_ratio"] = ratio
-    if arm != "resident":
+    if mode != "resident":
         config.update(
             index_cache_transfer_backend="gpu_commands",
             index_cache_prefetch_mode="on_demand"
-            if arm == "on-demand"
+            if mode == "on-demand"
             else "lookahead",
             index_cache_protect=False,
             index_cache_segment_bytes=segment,
@@ -85,16 +91,17 @@ def recipe(arm, *, ratio=2, segment=1048576, queue_depth=8):
     return stage
 
 
-def schedule(repeats, seed):
+def schedule(repeats, seed, arms=ARMS):
     if type(repeats) is not int or repeats < 3:
-        raise ValueError("Three-arm timing requires at least three paired repeats")
-    initial = list(ARMS)
+        raise ValueError("Timing requires at least three paired repeats")
+    initial = list(arms)
     random.Random(seed).shuffle(initial)
     return [
         {
             "id": f"paired-r{repeat}",
             "repeat": repeat,
-            "arm_order": initial[repeat % 3 :] + initial[: repeat % 3],
+            "arm_order": initial[repeat % len(initial) :]
+            + initial[: repeat % len(initial)],
             "status": "planned",
             "cases": [],
         }
@@ -187,16 +194,30 @@ def worker_command(
     ]
 
 
-def make_plan(args):
+def make_plan(args, *, arms=None):
     workload = WORKLOAD.load_manifest(args.workload, lengths=[16384, 32768], count=32)
     if args.request_capacity != 32:
         raise ValueError("The comparison fixes server request/state capacity at32")
     if args.physical_slots < 131072:
         raise ValueError("Correctness requires at least131072 requested slots")
     root = args.output_dir
-    stages = {arm: root / "recipes" / (arm + ".json") for arm in ARMS}
+    arms = (
+        tuple(arms)
+        if arms is not None
+        else (
+            FUSION_ARMS
+            if getattr(args, "fusion_pair", False)
+            else XM_ARMS
+            if getattr(args, "xm", False)
+            else ARMS
+        )
+    )
+    if len(set(arms)) != len(arms) or not arms or not set(arms) <= set(XM_ARMS):
+        raise ValueError("Invalid experiment arms")
+    batch = getattr(args, "formal_batch", 4)
+    stages = {arm: root / "recipes" / (arm + ".json") for arm in arms}
     correctness = []
-    for arm in ARMS:
+    for arm in arms:
         for task in ("real-correctness", "lifecycle"):
             out = root / "correctness" / arm / task
             command = worker_command(
@@ -229,7 +250,7 @@ def make_plan(args):
                     "status": "planned",
                 }
             )
-    blocks = schedule(args.repeats, args.seed)
+    blocks = schedule(args.repeats, args.seed, arms)
     for block in blocks:
         for arm in block["arm_order"]:
             out = root / "performance" / block["id"] / arm
@@ -241,12 +262,18 @@ def make_plan(args):
                     "output": str(out),
                     "status": "planned",
                     "command": worker_command(
-                        args, "performance", stages[arm], out, cohort=True
+                        args,
+                        "performance",
+                        stages[arm],
+                        out,
+                        concurrency=batch,
+                        count=batch,
+                        cohort=True,
                     ),
                 }
             )
     diagnostics = []
-    for arm in ARMS:
+    for arm in arms:
         for task in ("memory", "profile"):
             out = root / "diagnostics" / arm / task
             extra = []
@@ -257,9 +284,9 @@ def make_plan(args):
                     "--profile-stable-steps",
                     "16",
                     "--profile-batch-size",
-                    "4",
+                    str(batch),
                     "--profile-concurrency",
-                    "4",
+                    str(batch),
                     "--acceptance",
                     str(root / "correctness" / arm / "profile-acceptance.json"),
                 ]
@@ -275,6 +302,8 @@ def make_plan(args):
                         task,
                         stages[arm],
                         out,
+                        concurrency=batch,
+                        count=batch,
                         output_len=256,
                         cohort=True,
                         extra=extra,
@@ -284,6 +313,7 @@ def make_plan(args):
     return {
         "schema_version": 1,
         "kind": "gigachat4_trained_kindex_campaign",
+        "arms": list(arms),
         "status": "planned",
         "source": CHECK.source_fingerprint(REPO),
         "tools": tool_identity(),
@@ -294,7 +324,7 @@ def make_plan(args):
             for key, value in vars(args).items()
         },
         "recipes": {
-            arm: {"path": str(stages[arm]), "stage": recipe(arm)} for arm in ARMS
+            arm: {"path": str(stages[arm]), "stage": recipe(arm)} for arm in arms
         },
         "correctness": correctness,
         "paired_blocks": blocks,
@@ -308,15 +338,15 @@ def make_plan(args):
             "state_slots": 33,
             "client_concurrencies": [8, 16, 24],
             "repeats": 3,
-            "calibration_points": 9,
-            "target_points": 27,
+            "calibration_points": 3 * len(arms),
+            "target_points": 9 * len(arms),
             "initial_named_budget_proposal_bytes": 3 * 2**30,
             "selection": "actual owner calibration before budget selection",
             "cohort_hold": False,
         },
         "metric_contract": {
-            "same_batch": 4,
-            "same_documents": 4,
+            "same_batch": batch,
+            "same_documents": batch,
             "output_len": 512,
             "first_token_sse_unchanged": True,
             "profile_is_separate": True,
@@ -382,6 +412,16 @@ def parse_args(argv=None):
     parser.add_argument("--repeats", type=int, default=3)
     parser.add_argument("--seed", type=int, default=1729)
     parser.add_argument("--port", type=int, default=31011)
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument(
+        "--xm", action="store_true", help="Cross fusion with all three index paths"
+    )
+    modes.add_argument(
+        "--fusion-pair",
+        action="store_true",
+        help="Compare fusion with resident index on both sides",
+    )
+    parser.add_argument("--formal-batch", type=int, choices=(1, 4), default=4)
     parser.add_argument("--execute", action="store_true")
     return parser.parse_args(argv)
 

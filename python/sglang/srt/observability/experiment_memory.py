@@ -504,8 +504,14 @@ def collect_model_tensor_trees(
             if getattr(coordinator, name, None) is not None
         }
         trees["hisparse_management_other"] = tensor_attributes(
-            coordinator, exclude=HOT_NAMES
+            coordinator, exclude={*HOT_NAMES, "xm_fused_host_locs"}
         )
+        xm_workspace = getattr(coordinator, "xm_fused_workspace", None)
+        if xm_workspace is not None:
+            trees["xm_fused_attention_workspace"] = xm_workspace.buffers()
+            trees["xm_fused_main_kv_host_locs"] = getattr(
+                coordinator, "xm_fused_host_locs", None
+            )
         backing = getattr(coordinator, "mem_pool_host", None)
         if backing is not None:
             payload = _pool_payload(backing)
