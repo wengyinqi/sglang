@@ -684,10 +684,12 @@ class DeepseekSparseAttnBackend(
                 or self.dsa_kv_cache_store_fp8
                 or self.kv_cache_dtype != torch.bfloat16
                 or self.dsa_decode_impl != "fa3"
+                or self.num_splits != 1
                 or (self.kv_lora_rank, self.qk_rope_head_dim) != (512, 64)
             ):
                 raise ValueError(
-                    "GigaChat4 XM fused attention needs Hopper and unpacked BF16 MLA rows"
+                    "GigaChat4 XM fused attention needs Hopper, unpacked BF16 "
+                    "MLA rows, and the deterministic FA3 single-split schedule"
                 )
             if coordinator.xm_fused_workspace is None:
                 coordinator.xm_fused_workspace = GigaChatMLAFusedWorkspace(

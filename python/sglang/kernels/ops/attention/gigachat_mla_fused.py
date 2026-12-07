@@ -20,6 +20,7 @@ _RECORD = _LATENT + _ROPE
 _STATE_SIZE = _LATENT + 2
 _TILE = 16
 _MAX_TOP_K = 2048
+_FA3_DETERMINISTIC_SPLITS = 1
 
 
 @cache_once
@@ -31,12 +32,8 @@ def _jit_gigachat_mla_fused() -> Module:
             ("mapped_source", "sglang::gigachat_mla_fused::mapped_source"),
             ("forward", "sglang::gigachat_mla_fused::forward"),
         ],
-        extra_cuda_cflags=["-O3"],
+        extra_cuda_cflags=["-O3", "--use_fast_math"],
     )
-
-
-def _splits(batch: int) -> int:
-    return 16 if batch <= 4 else 8 if batch <= 12 else 4
 
 
 def _check_kv(tensor: torch.Tensor, device: torch.device) -> bool:
@@ -93,9 +90,10 @@ class GigaChatMLAFusedWorkspace:
                     self.module.mapped_source(layer),
                     layer.shape[0],
                 )
-            split_rows = max(b * _splits(b) for b in range(1, max_bs + 1))
             self.states = torch.empty(
-                split_rows * _HEADS * _STATE_SIZE, dtype=torch.float32, device=dev
+                max_bs * _FA3_DETERMINISTIC_SPLITS * _HEADS * _STATE_SIZE,
+                dtype=torch.float32,
+                device=dev,
             )
             self.output = torch.empty(
                 (max_bs, _HEADS, _LATENT), dtype=torch.bfloat16, device=dev
@@ -169,7 +167,7 @@ class GigaChatMLAFusedWorkspace:
             num_real_reqs,
             self.states,
             out,
-            _splits(batch),
+            _FA3_DETERMINISTIC_SPLITS,
             sm_scale,
         )
         return out

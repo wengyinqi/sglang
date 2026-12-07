@@ -146,6 +146,8 @@ def forward_dependency_spans(scope, strings):
     path_roles = {
         prefix + ("hisparse_resolve", "fa3_attention"): "separate_retrieval_and_fa3",
         prefix
+        + ("hisparse_fused_page_plan", "fused_retrieval_attention"): "fused_retrieval_attention",
+        prefix
         + (
             "hisparse_fused_page_plan",
             "fused_retrieval_attention",

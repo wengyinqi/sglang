@@ -147,6 +147,11 @@ def _validate_gigachat_xm_fusion(cfg, hf_config, extra) -> None:
         raise ValueError("GigaChat4 XM fused attention requires NVIDIA Hopper (SM90)")
     if cfg.dsa_decode_backend != "fa3" or cfg.kv_cache_dtype != "bfloat16":
         raise ValueError("GigaChat4 XM fused attention requires BF16 KV and FA3 decode")
+    if not cfg.enable_deterministic_inference:
+        raise ValueError(
+            "GigaChat4 XM fused attention requires deterministic inference "
+            "to match the FA3 single-split decode schedule"
+        )
     if (
         cfg.page_size != 64
         or get_dsa_index_kpool(hf_config) != 1
