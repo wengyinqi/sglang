@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+import os
 from typing import TYPE_CHECKING, Iterable
 
 import torch
@@ -21,6 +22,8 @@ _STATE_SIZE = _LATENT + 2
 _TILE = 16
 _MAX_TOP_K = 2048
 _FA3_DETERMINISTIC_SPLITS = 1
+_TMA_STAGES_ENV = "SGLANG_GIGACHAT_MLA_FUSED_TMA_STAGES"
+_REUSE_QK_ENV = "SGLANG_GIGACHAT_MLA_FUSED_REUSE_QK"
 
 
 @cache_once
@@ -59,6 +62,8 @@ class GigaChatMLAFusedWorkspace:
         max_bs: int,
         num_q_heads: int,
         top_k: int,
+        tma_stages: int | None = None,
+        reuse_qk: bool | None = None,
     ) -> None:
         dev = torch.device(device)
         if dev.type != "cuda" or torch.version.hip:
@@ -73,10 +78,24 @@ class GigaChatMLAFusedWorkspace:
             or top_k % _TILE
             or max_bs <= 0
         ):
-            raise ValueError("Invalid GigaChat MLA head count, top-k, or batch capacity")
+            raise ValueError(
+                "Invalid GigaChat MLA head count, top-k, or batch capacity"
+            )
         self.device = dev
         self.max_bs = max_bs
         self.top_k = top_k
+        configured_stages = (
+            os.getenv(_TMA_STAGES_ENV, "2") if tma_stages is None else str(tma_stages)
+        )
+        if configured_stages not in ("1", "2"):
+            raise ValueError(f"{_TMA_STAGES_ENV} must be 1 or 2")
+        self.tma_stages = int(configured_stages)
+        if reuse_qk is None:
+            configured_reuse_qk = os.getenv(_REUSE_QK_ENV, "1")
+            if configured_reuse_qk not in ("0", "1"):
+                raise ValueError(f"{_REUSE_QK_ENV} must be 0 or 1")
+            reuse_qk = configured_reuse_qk == "1"
+        self.reuse_qk = reuse_qk
         self.host_layers = tuple(host_layers)
         if not self.host_layers:
             raise ValueError("GigaChat MLA requires at least one pinned backing layer")
@@ -85,7 +104,9 @@ class GigaChatMLAFusedWorkspace:
             self._host_sources = {}
             for layer in self.host_layers:
                 if not _check_kv(layer, torch.device("cpu")) or not layer.is_pinned():
-                    raise ValueError("GigaChat MLA requires pinned linear BF16 KV backing")
+                    raise ValueError(
+                        "GigaChat MLA requires pinned linear BF16 KV backing"
+                    )
                 self._host_sources[layer.data_ptr()] = (
                     self.module.mapped_source(layer),
                     layer.shape[0],
@@ -143,7 +164,9 @@ class GigaChatMLAFusedWorkspace:
                 or plan.device != self.device
                 or plan.stride(1) != 1
             ):
-                raise ValueError("GigaChat MLA requires aligned host and hot top-k plans")
+                raise ValueError(
+                    "GigaChat MLA requires aligned host and hot top-k plans"
+                )
         for vector, count in ((cache_seqlens, batch), (num_real_reqs, 1)):
             if (
                 vector.shape != (count,)
@@ -169,5 +192,7 @@ class GigaChatMLAFusedWorkspace:
             out,
             _FA3_DETERMINISTIC_SPLITS,
             sm_scale,
+            self.tma_stages,
+            self.reuse_qk,
         )
         return out

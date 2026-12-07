@@ -14,7 +14,11 @@ pytestmark = pytest.mark.skipif(
 )
 
 
-def test_gigachat_mla_fuses_hot_and_backing_and_refills_during_graph_replay():
+@pytest.mark.parametrize("tma_stages", (1, 2))
+@pytest.mark.parametrize("reuse_qk", (False, True), ids=("duplicated-qk", "shared-qk"))
+def test_gigachat_mla_fuses_hot_and_backing_and_refills_during_graph_replay(
+    tma_stages, reuse_qk
+):
     from sglang.kernels.ops.attention.gigachat_mla_fused import (
         GigaChatMLAFusedWorkspace,
     )
@@ -68,8 +72,15 @@ def test_gigachat_mla_fuses_hot_and_backing_and_refills_during_graph_replay():
     ]
     cnt_plan = torch.full((batch,), -3, dtype=torch.int32, device=device)
     ws = GigaChatMLAFusedWorkspace(
-        host_layers=(backing,), device=device, max_bs=batch, num_q_heads=32, top_k=k
+        host_layers=(backing,),
+        device=device,
+        max_bs=batch,
+        num_q_heads=32,
+        top_k=k,
+        tma_stages=tma_stages,
+        reuse_qk=reuse_qk,
     )
+    assert (ws.tma_stages, ws.reuse_qk) == (tma_stages, reuse_qk)
     scale = 1.0 / math.sqrt(576)
 
     def invoke():
@@ -167,7 +178,7 @@ def test_gigachat_mla_fuses_hot_and_backing_and_refills_during_graph_replay():
     graph = torch.cuda.CUDAGraph()
     with torch.cuda.graph(graph):
         out = invoke()
-    for count in (1, 3, 2):
+    for count in (1, 3, 0, 2):
         reset(count)
         graph.replay()
         assert_outputs(out, count)
@@ -185,7 +196,11 @@ def test_gigachat_mla_fuses_hot_and_backing_and_refills_during_graph_replay():
         pytest.param(2048, (2048,), 64, id="full-range-64"),
     ),
 )
-def test_gigachat_mla_numeric_delta_vs_compiled_fa3(k, lengths_cpu, range_hint):
+@pytest.mark.parametrize("tma_stages", (1, 2))
+@pytest.mark.parametrize("reuse_qk", (False, True), ids=("duplicated-qk", "shared-qk"))
+def test_gigachat_mla_numeric_delta_vs_compiled_fa3(
+    k, lengths_cpu, range_hint, tma_stages, reuse_qk
+):
     """Hold selected BF16 Q/KV and logical column order fixed across backends."""
     from sglang.kernels.ops.attention.flash_attention import flash_attn_with_kvcache
     from sglang.kernels.ops.attention.gigachat_mla_fused import (
@@ -257,8 +272,15 @@ def test_gigachat_mla_numeric_delta_vs_compiled_fa3(k, lengths_cpu, range_hint):
     ).cpu()
 
     ws = GigaChatMLAFusedWorkspace(
-        host_layers=(backing,), device=device, max_bs=batch, num_q_heads=32, top_k=k
+        host_layers=(backing,),
+        device=device,
+        max_bs=batch,
+        num_q_heads=32,
+        top_k=k,
+        tma_stages=tma_stages,
+        reuse_qk=reuse_qk,
     )
+    assert (ws.tma_stages, ws.reuse_qk) == (tma_stages, reuse_qk)
 
     def fused(rows, plan):
         return ws.forward(

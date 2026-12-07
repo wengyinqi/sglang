@@ -16,6 +16,15 @@ TMA 放入 shared memory 的原有列位置。QK、online softmax、PV 和缺页
 内完成，归一化后直接写 BF16 输出。Prefill 仍用原实现；完整 K/scale 页、训练型
 indexer 评分和 TopK 选择保持不变。
 
+融合路径默认使用两级 TMA 缓冲。计算当前 tile 时发起下一 tile 的主 KV 读取；每条
+KV 仍只读取一次，只回填缺页。共享同一组 16 个查询头的两条 warp 复用 QK 和
+softmax 结果，各自按原有顺序完成一半 PV。可分别用
+`SGLANG_GIGACHAT_MLA_FUSED_TMA_STAGES=1` 和
+`SGLANG_GIGACHAT_MLA_FUSED_REUSE_QK=0` 做消融。FA3 基线不经过这条路径。
+
+原生 DMA 路径由 GPU 并行检查物理页和 stage 代际，在 GPU 上按物理页顺序合并范围并
+直接写出 COPY、优先级等待和完成命令。CPU 发布同一命令批次并敲 doorbell。
+
 使用 `benchmark/gigachat4/run_xm_experiments.sh`。启动时提供 `GIGACHAT_TASK_ROOT`
 与 `GIGACHAT_SOURCE_ROOT`，GPU 对照还须沿用已验收的 stage05 镜像、CUDA 与
 595.99.02 驱动用户态。`GIGACHAT_NSYS_DIR` 指向已有 Nsight Systems 的完整版本目录
