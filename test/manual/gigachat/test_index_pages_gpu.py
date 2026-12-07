@@ -103,39 +103,56 @@ def assert_commands(engine, snapshot, layer, pages, direction):
     assert operations[-1]["kind"] == "release"
     copies = [row for row in operations[:-2] if row["kind"] == "copy"]
     waits = [row for row in operations[:-2] if row["kind"] == "wait"]
-    expected = set()
-    for page in pages:
-        host = engine.backing_uva_ptr + (layer * engine.pages + page) * PAGE_BYTES
-        gpu = engine.stages.data_ptr() + (stage * engine.pages + page) * PAGE_BYTES
+    # Independent physical-range oracle, including order and partial segments
+    # straddling ranges. Checking only the byte set would miss reordered COPYs
+    # or waits at the wrong boundary.
+    ranges = []
+    for page in sorted(pages):
+        if ranges and ranges[-1][1] == page:
+            ranges[-1][1] += 1
+        else:
+            ranges.append([page, page + 1])
+    pending = 0
+    expected = []
+    for first, end in ranges:
+        host = engine.backing_uva_ptr + (layer * engine.pages + first) * PAGE_BYTES
+        gpu = engine.stages.data_ptr() + (stage * engine.pages + first) * PAGE_BYTES
         source, destination = (gpu, host) if direction == "d2h" else (host, gpu)
-        expected.update(
-            (source + byte, destination + byte) for byte in range(PAGE_BYTES)
-        )
-    actual = [
-        (row["source"] + byte, row["destination"] + byte)
-        for row in copies
-        for byte in range(row["bytes"])
-    ]
-    assert len(actual) == len(set(actual)) == len(expected)
-    assert set(actual) == expected
-    assert snapshot["bytes"] == len(expected)
+        offset = 0
+        while offset < (end - first) * PAGE_BYTES:
+            if pending == 0 and engine.priority_enabled:
+                expected.append({"kind": "wait", "address": engine.gate.data_ptr()})
+            amount = min(
+                (end - first) * PAGE_BYTES - offset, engine.segment_bytes - pending
+            )
+            expected.append(
+                {
+                    "kind": "copy",
+                    "source": source + offset,
+                    "destination": destination + offset,
+                    "bytes": amount,
+                }
+            )
+            pending = (pending + amount) % engine.segment_bytes
+            offset += amount
+    assert operations[:-2] == expected
+    total = len(pages) * PAGE_BYTES
+    assert snapshot["bytes"] == total
     assert snapshot["copies"] == len(copies)
     assert snapshot["checkpoints"] == len(waits)
     assert len(waits) == (snapshot["segments"] if engine.priority_enabled else 0)
     assert all(row["address"] == engine.gate.data_ptr() for row in waits)
-    assert snapshot["max_segment_bytes"] <= engine.segment_bytes
+    assert (
+        snapshot["segments"]
+        == (total + engine.segment_bytes - 1) // engine.segment_bytes
+    )
+    assert snapshot["max_segment_bytes"] == min(total, engine.segment_bytes)
     assert (
         snapshot["dwords"]
         == len(snapshot["words"])
         == 14 + 9 * len(copies) + 6 * len(waits)
     )
-    # Fragmented input order is ignored: only physical neighbors form a range.
-    ordered = sorted(pages)
-    ranges = sum(
-        index == 0 or page != ordered[index - 1] + 1
-        for index, page in enumerate(ordered)
-    )
-    assert snapshot["ranges"] == ranges
+    assert snapshot["ranges"] == len(ranges)
 
 
 @pytest.mark.parametrize("protect", [False, True])
@@ -229,6 +246,108 @@ def test_cross_step_prefetch_reuses_old_pages_fills_new_dirty_page_and_invalidat
         third = conserved(engine)
         assert third["h2d_bytes"] - second["h2d_bytes"] == PAGE_BYTES
         assert engine.stages[0, 2, 0].item() == 99
+    finally:
+        engine.close()
+
+
+@pytest.mark.parametrize("protect", [False, True])
+def test_page_runs_cross_bitmap_words_keep_physical_order_and_coalesce(protect):
+    from sglang.kernels.jit.xm_index_pages import HostPageCopyEngine
+
+    pages = 4133  # Includes a partial word and more than one CTA's worth of words.
+    back = torch.empty((1, pages, PAGE_BYTES), dtype=torch.uint8, pin_memory=True)
+    pattern = torch.arange(pages).remainder(200).to(torch.uint8)
+    back.copy_(pattern.view(1, -1, 1))
+    stages = torch.full(
+        (2, pages, PAGE_BYTES), MARKER, dtype=torch.uint8, device="cuda"
+    )
+    engine = HostPageCopyEngine(
+        back, stages, queue_depth=8, segment_bytes=3 * PAGE_BYTES + 116, protect=protect
+    )
+    # A long run spans several complete words; smaller runs span lane 31/0,
+    # a CTA warp assignment boundary and the last partial bitmap word.
+    ordered = sorted(
+        {0, 1024, 2047, 4093, 4131, 4132}.union(
+            range(27, 106), range(126, 130), range(4095, 4101)
+        )
+    )
+    reverse = ordered[::-1]
+    row0 = reverse + [31, 32]
+    row1 = [32, 4095, 0, 1024, 4132]
+    # Poison inactive columns and an inactive row to detect accidental reads.
+    columns = len(row0) + 2
+    table = gpu_i32(
+        [row + [pages + 1] * (columns - len(row)) for row in (row0, row1, [])]
+    )
+    lens = gpu_i32([len(row0) * 64 - 3, len(row1) * 64, columns * 64])
+    dirty = {0, 31, 32, 127, 128, 4094, 4095, 4096, 4132}
+    locations = [4132, 32, 4096, 0, 31, 32, 4095, 128, 127, 4094]
+    locs = gpu_locs([page * 64 + 1 for page in locations] + [-1, pages * 64])
+    active_rows, active_tokens = gpu_i32([2]), gpu_i32([len(locations) + 1])
+    selected = set(ordered) | dirty
+    changed = {31, 32, 4096, 4132}
+    try:
+        engine.begin_step()
+        engine.request_load(
+            0,
+            0,
+            table,
+            lens,
+            active_rows,
+            write_locs=locs,
+            active_token_count=active_tokens,
+        )
+        engine.wait_load(0)
+        assert_commands(engine, engine.command_snapshot(0), 0, selected, "h2d")
+        expected = torch.full((pages,), MARKER, dtype=torch.uint8)
+        idx = sorted(selected)
+        expected[idx] = pattern[idx]
+        torch.testing.assert_close(stages[0, :, 0].cpu(), expected, atol=0, rtol=0)
+        before = conserved(engine)
+        assert before["loaded_pages"] == len(selected)
+
+        # Same generation: all requested pages hit, so no ring entry is sent.
+        engine.request_load(
+            0,
+            0,
+            table,
+            lens,
+            active_rows,
+            write_locs=locs,
+            active_token_count=active_tokens,
+        )
+        engine.wait_load(0)
+        reused = conserved(engine)
+        assert reused["submitted_batches"] == before["submitted_batches"]
+        assert reused["current_reused_pages"] - before["current_reused_pages"] == len(
+            selected
+        )
+
+        # Invalidate selected pages across packed words; the rest still hit.
+        back[0, sorted(changed), 0] = 211
+        engine.invalidate_pages(gpu_i32(sorted(changed)))
+        engine.request_load(
+            0,
+            0,
+            table,
+            lens,
+            active_rows,
+            write_locs=locs,
+            active_token_count=active_tokens,
+        )
+        engine.wait_load(0)
+        assert_commands(engine, engine.command_snapshot(1), 0, changed, "h2d")
+        delta = conserved(engine)
+        assert delta["delta_pages"] - reused["delta_pages"] == len(changed)
+        assert stages[0, sorted(changed), 0].eq(211).all().item()
+
+        stages[0, sorted(dirty), 128] = 219
+        engine.commit_pages(0, 0, locs, active_tokens)
+        engine.wait_writeback(0)
+        engine.drain()
+        assert_commands(engine, engine.command_snapshot(2), 0, dirty, "d2h")
+        assert back[0, sorted(dirty), 128].eq(219).all().item()
+        assert conserved(engine)["dirty_pages"] == len(dirty)
     finally:
         engine.close()
 

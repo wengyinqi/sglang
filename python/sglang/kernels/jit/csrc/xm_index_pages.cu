@@ -163,6 +163,11 @@ __global__ void protect_kernel(DeviceState state, int operation, bool protected_
 }
 
 
+constexpr int kPageProducerThreads = 128;
+constexpr int kPagesPerWord = 32;
+constexpr int kPageProducerWarps = kPageProducerThreads / kPagesPerWord;
+constexpr unsigned kAllPageBits = ~0U;
+
 // GPU selection is physical-page based. Mark first, then emit runs in physical
 // ID order, so fragmented page tables never copy the holes between pages.
 __global__ void produce_pages_kernel(
@@ -176,7 +181,10 @@ __global__ void produce_pages_kernel(
   __shared__ U64* sizes;
   __shared__ U64 key;
   __shared__ bool same_key;
+  __shared__ unsigned selected_by_warp[kPageProducerWarps];
+  __shared__ unsigned needed_by_warp[kPageProducerWarps];
   const int ready_slot = direction * 2 + stage;
+  const int word_count = (state.pages - 1) / kPagesPerWord + 1;
   if (threadIdx.x == 0) {
     if (state.control->fatal || state.ready[stage] != 1 ||
         state.ready[2 + stage] != 1) fatal(state);
@@ -198,10 +206,13 @@ __global__ void produce_pages_kernel(
     if (!direction) state.keys[stage] = key;
   }
   __syncthreads();
-  for (int page = threadIdx.x; page < state.pages; page += blockDim.x) {
-    state.scratch[page] = 0;
-    if (!direction && !same_key) state.coverage[stage * state.pages + page] = 0;
-  }
+  auto* coverage = state.coverage + static_cast<U64>(stage) * state.pages;
+  auto* stage_generations = state.stage_generations + static_cast<U64>(stage) * state.pages;
+  for (int word = threadIdx.x; word < word_count; word += kPageProducerThreads)
+    state.scratch[word] = 0;
+  if (!direction && !same_key)
+    for (U64 page = threadIdx.x; page < static_cast<U64>(state.pages); page += kPageProducerThreads)
+      coverage[page] = 0;
   __syncthreads();
   const int active_rows = active_count ? *active_count : rows;
   const int active_tokens = active_token_count ? *active_token_count : tokens;
@@ -219,7 +230,7 @@ __global__ void produce_pages_kernel(
       if (column >= (static_cast<U64>(length) + 63) / 64) continue;
       const int page = page_table[index];
       if (page < 0 || page >= state.pages) fatal(state);
-      atomicExch(state.scratch + page, 1U);
+      atomicOr(state.scratch + page / kPagesPerWord, 1U << (page % kPagesPerWord));
     }
   }
   for (int index = threadIdx.x; index < active_tokens; index += blockDim.x) {
@@ -227,61 +238,113 @@ __global__ void produce_pages_kernel(
     if (loc < 0) continue; // Explicit graph padding; active count gates zero slots.
     const U64 page = static_cast<U64>(loc) / 64;
     if (page >= static_cast<U64>(state.pages)) fatal(state);
-    atomicExch(state.scratch + page, 1U);
+    atomicOr(state.scratch + page / kPagesPerWord, 1U << (page % kPagesPerWord));
   }
   __syncthreads();
-  // A single lane enumerates the already-deduplicated bitmap and produces the
-  // complete COPY/WAIT command stream, including final system-scope releases.
+
+  // A warp owns one physical-page word at a time. Filter only set bits and
+  // ballot the surviving pages in the original physical order. Accumulate
+  // counts here so the writer no longer issues a global atomic for every page.
+  const int lane = threadIdx.x % kPagesPerWord;
+  const int warp = threadIdx.x / kPagesPerWord;
+  unsigned selected = 0, needed = 0;
+  for (int word = warp; word < word_count; word += kPageProducerWarps) {
+    unsigned marked = lane == 0 ? state.scratch[word] : 0;
+    marked = __shfl_sync(kAllPageBits, marked, 0);
+    if (!marked) continue;
+    bool copy = (marked & (1U << lane)) != 0;
+    if (copy) {
+      const int page = word * kPagesPerWord + lane;
+      const U64 generation = state.generations[page];
+      const bool resident = coverage[page] && stage_generations[page] == generation;
+      if (direction) {
+        if (!resident) fatal(state); // Full old page must precede a partial write.
+      } else if (resident) {
+        copy = false;
+      } else {
+        coverage[page] = 1;
+        stage_generations[page] = generation;
+      }
+    }
+    const unsigned mask = __ballot_sync(kAllPageBits, copy);
+    if (lane == 0) {
+      state.scratch[word] = mask;
+      selected += __popc(marked);
+      needed += __popc(mask);
+    }
+  }
+  if (lane == 0) {
+    selected_by_warp[warp] = selected;
+    needed_by_warp[warp] = needed;
+  }
+  __syncthreads();
+
+  // Keep a single writer for the host-mapped command batch and its system
+  // fence. It sees only packed words and run boundaries, not individual pages.
   if (threadIdx.x == 0) {
+    for (int i = 1; i < kPageProducerWarps; ++i) {
+      selected += selected_by_warp[i];
+      needed += needed_by_warp[i];
+    }
+    if (direction) {
+      if (needed) atomicAdd(state.counters + 20, static_cast<U64>(needed));
+    } else {
+      const U64 reused = selected - needed;
+      if (reused) {
+        atomicAdd(state.counters + 6, reused);
+        if (!future) atomicAdd(state.counters + 8, reused);
+      }
+      if (needed) {
+        atomicAdd(state.counters + 19, static_cast<U64>(needed));
+        if (same_key) atomicAdd(state.counters + 7, static_cast<U64>(needed));
+      }
+    }
     unsigned descriptors = 0;
     U64 bytes = 0;
     int run_start = -1;
+    auto* words = reinterpret_cast<uint32_t*>(sizes + state.range_capacity);
+    xm_dma::Encoder encoder{words, state.command_capacity, state.segment_bytes,
+        reinterpret_cast<U64>(state.gate), reinterpret_cast<U64>(state.ready + ready_slot),
+        reinterpret_cast<U64>(&header->completed), state.priority};
     auto flush = [&](int end) {
-      if (run_start < 0) return;
       if (descriptors >= static_cast<unsigned>(state.range_capacity)) fatal(state);
       const U64 offset = static_cast<U64>(run_start) * state.page_bytes;
       const U64 amount = static_cast<U64>(end - run_start) * state.page_bytes;
       const U64 host = state.source + static_cast<U64>(layer) * state.layer_bytes + offset;
       const U64 gpu = state.destination + static_cast<U64>(stage) * state.layer_bytes + offset;
-      sources[descriptors] = direction ? gpu : host;
-      destinations[descriptors] = direction ? host : gpu;
+      const U64 source = direction ? gpu : host;
+      const U64 destination = direction ? host : gpu;
+      sources[descriptors] = source;
+      destinations[descriptors] = destination;
       sizes[descriptors++] = amount;
+      // Encode directly from registers, without rereading mapped descriptors.
+      encoder.append(source, destination, amount);
       bytes += amount;
       run_start = -1;
     };
-    for (int page = 0; page < state.pages; ++page) {
-      const int metadata = stage * state.pages + page;
-      bool needed = state.scratch[page] != 0;
-      if (needed) {
-        const bool resident = state.coverage[metadata] &&
-            state.stage_generations[metadata] == state.generations[page];
-        if (direction) {
-          if (!resident) fatal(state); // Full old page must precede a partial write.
-          atomicAdd(state.counters + 20, 1ULL);
-        } else if (resident) {
-          needed = false;
-          atomicAdd(state.counters + 6, 1ULL);
-          if (!future) atomicAdd(state.counters + 8, 1ULL);
-        } else {
-          state.coverage[metadata] = 1;
-          state.stage_generations[metadata] = state.generations[page];
-          atomicAdd(state.counters + 19, 1ULL);
-          if (same_key) atomicAdd(state.counters + 7, 1ULL);
+    if (needed) {
+      header->completed = 0;
+      encoder.begin();
+      for (int word = 0; word < word_count; ++word) {
+        const int base = word * kPagesPerWord;
+        unsigned mask = state.scratch[word];
+        if (run_start >= 0) {
+          if (mask == kAllPageBits) continue; // Run crosses the entire word.
+          const int end = __ffs(~mask) - 1;
+          flush(base + end);
+          mask &= kAllPageBits << end;
+        }
+        while (mask) {
+          const int start = __ffs(mask) - 1;
+          const int span = __ffs(~(mask >> start)) - 1;
+          run_start = base + start;
+          if (span < 0 || start + span == kPagesPerWord) break;
+          const int end = start + span;
+          flush(base + end);
+          mask &= kAllPageBits << end;
         }
       }
-      if (needed && run_start < 0) run_start = page;
-      if (!needed) flush(page);
-    }
-    flush(state.pages);
-    if (descriptors) {
-      auto* words = reinterpret_cast<uint32_t*>(sizes + state.range_capacity);
-      header->completed = 0;
-      xm_dma::Encoder encoder{words, state.command_capacity, state.segment_bytes,
-          reinterpret_cast<U64>(state.gate), reinterpret_cast<U64>(state.ready + ready_slot),
-          reinterpret_cast<U64>(&header->completed), state.priority};
-      encoder.begin();
-      for (unsigned index = 0; index < descriptors; ++index)
-        encoder.append(sources[index], destinations[index], sizes[index]);
+      if (run_start >= 0) flush(state.pages);
       encoder.finish();
       if (encoder.stats.overflow || encoder.stats.dwords > 0x1fffffULL) fatal(state);
       header->command_dwords = encoder.stats.dwords;
@@ -812,7 +875,7 @@ void submit_pages(Engine* value, int layer, int stage, int direction,
   const U64 eager_token = capture == cudaStreamCaptureStatusActive ? 0 : ++value->eager_issued;
   wait_ready(value, stage, target);
   wait_ready(value, stage + 2, target);
-  produce_pages_kernel<<<1, 128, 0, target>>>(value->state, layer, stage, direction,
+  produce_pages_kernel<<<1, kPageProducerThreads, 0, target>>>(value->state, layer, stage, direction,
       reinterpret_cast<const int*>(page_table), reinterpret_cast<const int*>(seq_lens),
       rows, columns, reinterpret_cast<const int*>(active_count),
       reinterpret_cast<const int64_t*>(locs), tokens,
