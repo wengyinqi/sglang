@@ -9,11 +9,12 @@
   GPU 生成 DMA 命令，CPU 批量提交 Hopper GPFIFO 并敲 doorbell；lookahead 增加跨层和跨步预取。
 - `fused-on-demand` / `fused-lookahead`：同时启用两条路径。
 
-主 KV 融合仍沿用 HiSparse 的热缓存分配和 LRU。planner 只标出每个候选的位置，
-Hopper CTA 优先处理本 split 已驻留 HBM 的行，借助 TMA 将所选 1152-byte BF16
-MLA 记录送入 shared memory，在同一 CTA 完成 QK、online softmax 与 PV；缺页
-同时回填原热缓存槽位。下一 kernel 仅归并 split 部分结果。Prefill 仍用原实现。
-此实现保留完整 K/scale 页，不改变训练型 indexer 评分或 TopK。
+主 KV 融合仍沿用 HiSparse 的热缓存分配和 LRU。Planner 标出所选 KV 的来源和
+目标地址。计算按 FA3 的 64 列 tile、原 TopK 列顺序、反向 tile 遍历和确定性单 split
+调度执行。每个 tile 先发起 HBM 命中行的读取，再发起 CPU DDR 缺页读取；两类记录都由
+TMA 放入 shared memory 的原有列位置。QK、online softmax、PV 和缺页回填在同一 kernel
+内完成，归一化后直接写 BF16 输出。Prefill 仍用原实现；完整 K/scale 页、训练型
+indexer 评分和 TopK 选择保持不变。
 
 使用 `benchmark/gigachat4/run_xm_experiments.sh`。启动时提供 `GIGACHAT_TASK_ROOT`
 与 `GIGACHAT_SOURCE_ROOT`，GPU 对照还须沿用已验收的 stage05 镜像、CUDA 与

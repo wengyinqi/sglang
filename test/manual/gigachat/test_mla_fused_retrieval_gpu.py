@@ -325,3 +325,7 @@ def test_gigachat_mla_numeric_delta_vs_compiled_fa3(k, lengths_cpu, range_hint):
             f"max_request_relative_l2={relative_l2:.8f} same_bf16={same_bf16:.6f}"
         )
         assert math.isfinite(relative_l2) and relative_l2 < 0.01, label
+
+    # This is the deterministic SM90 FA3 specialization, not FA3's auto-split
+    # path. A rounding change must be visible even when its FP64 error is small.
+    assert torch.equal(resident.view(torch.int16), fa3.view(torch.int16))
