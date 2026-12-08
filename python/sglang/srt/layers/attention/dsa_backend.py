@@ -16,6 +16,7 @@ import torch
 
 from sglang.srt.configs.model_config import get_dsa_index_topk, is_deepseek_dsa
 from sglang.srt.constants import GPU_MEMORY_TYPE_CUDA_GRAPH
+from sglang.srt.mem_cache.offloaded_index_key_cache import index_cache_priority_scope
 from sglang.srt.runtime_context import (
     get_buffer,
     get_exec,
@@ -2651,6 +2652,37 @@ class DeepseekSparseAttnBackend(
         if topk_indices is not None:
             topk_indices = self._pad_topk_indices(topk_indices, q_nope.shape[0])
 
+        # The indexer has already waited for its current stage and published
+        # its writeback/lookahead producers. Gate only retrieval and attention,
+        # which use the main KV cache, never the index DMA waits or producers.
+        with index_cache_priority_scope(self.token_to_kv_pool):
+            return self._forward_decode_retrieval_and_attention(
+                q_nope=q_nope,
+                q_rope=q_rope,
+                q_all=q_all,
+                kv_cache=kv_cache,
+                layer=layer,
+                forward_batch=forward_batch,
+                metadata=metadata,
+                topk_indices=topk_indices,
+                dsa_impl=dsa_impl,
+                attn_sink=attn_sink,
+            )
+
+    def _forward_decode_retrieval_and_attention(
+        self,
+        *,
+        q_nope: torch.Tensor,
+        q_rope: Optional[torch.Tensor],
+        q_all: Optional[torch.Tensor],
+        kv_cache: torch.Tensor,
+        layer: RadixAttention,
+        forward_batch: ForwardBatch,
+        metadata: DSAMetadata,
+        topk_indices: Optional[torch.Tensor],
+        dsa_impl: str,
+        attn_sink: Optional[torch.Tensor],
+    ) -> torch.Tensor:
         if self.xm_fused_workspace is not None:
             if topk_indices is None or layer.logit_cap not in (None, 0.0):
                 raise ValueError(

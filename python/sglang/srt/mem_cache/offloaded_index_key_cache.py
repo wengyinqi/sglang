@@ -40,6 +40,14 @@ def offloaded_index_cache(pool):
     return cache if getattr(cache, "is_offloaded_index_cache", False) else None
 
 
+def index_cache_priority_scope(pool, operation="attention"):
+    """Protect an enqueued GPU phase after all required index-cache waits."""
+    cache = offloaded_index_cache(pool)
+    if cache is None or not cache.engine.priority_enabled:
+        return nullcontext()
+    return cache.priority_scope(operation)
+
+
 def indexer_cache_layer(pool, layer_id):
     cache = offloaded_index_cache(pool)
     if cache is None:
@@ -81,6 +89,7 @@ class OffloadedIndexKeyCache(IndexKeyCache):
         self.page_bytes = 8448
         self.closed, self.failed = False, False
         self._active_ordinal = None
+        self._priority_operation = None
         self.model_layer_ids = [None] * self.layers
         self.backing = torch.zeros(
             (self.layers, self.pages, self.page_bytes),
@@ -148,12 +157,57 @@ class OffloadedIndexKeyCache(IndexKeyCache):
         )
 
     @contextmanager
+    def priority_scope(self, operation="attention"):
+        """Pause background index DMA around work on the current CUDA stream.
+
+        This scope must never enclose index load/writeback waits or producer
+        calls. Any protected side-stream work must join the entry stream
+        before this scope exits, including when recording a CUDA Graph.
+        """
+        if not self.engine.priority_enabled:
+            yield
+            return
+        if self.closed or self.failed:
+            raise RuntimeError("Index DMA cache is closed or failed")
+        if self._active_ordinal is not None or self._priority_operation is not None:
+            raise RuntimeError("Index DMA priority scope overlaps an active scope")
+        stream = torch.cuda.current_stream(self.stages.device)
+        self._priority_operation = operation
+        try:
+            self.engine.protect(True, operation, stream=stream)
+            try:
+                yield
+            except BaseException as model_error:
+                try:
+                    self.engine.protect(False, operation, stream=stream)
+                except Exception as release_error:
+                    model_error.add_note(
+                        f"Index DMA priority release failed: {release_error}"
+                    )
+                raise
+            else:
+                self.engine.protect(False, operation, stream=stream)
+        except BaseException as model_error:
+            self.failed = True
+            try:
+                self.close()
+            except Exception as cleanup_error:
+                model_error.add_note(f"Index DMA teardown failed: {cleanup_error}")
+            raise
+        finally:
+            self._priority_operation = None
+
+    @contextmanager
     def layer_scope(
         self, layer_id, model_layer_id, forward_batch, metadata, *, alt_stream=None
     ):
         ordinal = self._ordinal(layer_id)
         if self._active_ordinal is not None:
             raise RuntimeError("Nested trained index DMA layer scopes are unsupported")
+        if self._priority_operation is not None:
+            raise RuntimeError(
+                "Index DMA load/writeback cannot run under priority protection"
+            )
         self.model_layer_ids[ordinal] = model_layer_id
         try:
             if ordinal == 0:

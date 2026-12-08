@@ -1,9 +1,10 @@
 """Actual cache facade lifecycle with CPU tensors and a recorded native engine."""
 
+import ast
 import importlib.util
 from pathlib import Path
 import sys
-from types import ModuleType, SimpleNamespace
+from types import MethodType, ModuleType, SimpleNamespace
 
 import pytest
 import torch
@@ -16,6 +17,7 @@ SOURCE = ROOT / "python/sglang/srt/mem_cache/offloaded_index_key_cache.py"
 class RecordedEngine:
     def __init__(self):
         self.calls, self.fail_at = [], None
+        self.priority_enabled = False
 
     def emit(self, name, **fields):
         self.calls.append(dict(name=name, **fields))
@@ -43,6 +45,9 @@ class RecordedEngine:
 
     def wait_load(self, stage):
         self.emit("wait_load", stage=stage)
+
+    def protect(self, enabled, operation, *, stream):
+        self.emit("protect", enabled=enabled, operation=operation, stream=stream)
 
     def commit_pages(self, ordinal, stage, locations, count=None):
         assert locations.dtype == torch.int64
@@ -115,6 +120,7 @@ def cache(module, monkeypatch):
     cache.layers, cache.pages, cache.page_bytes = 8, 6, 8448
     cache.mode = "lookahead"
     cache.closed, cache.failed, cache._active_ordinal = False, False, None
+    cache._priority_operation = None
     cache.model_layer_ids = [None] * 8
     cache.backing = (
         torch.arange(8 * 6 * 8448, dtype=torch.int64)
@@ -197,6 +203,164 @@ def test_on_demand_has_no_speculative_loads(cache):
         "wait_load",
         "commit",
     ]
+
+
+def test_priority_scope_uses_same_stream_and_never_wraps_required_dma_waits(
+    module, cache
+):
+    cache.engine.priority_enabled = True
+    hybrid = SimpleNamespace(full_kv_pool=SimpleNamespace(index_key_cache=cache))
+    for layer in range(2):
+        with cache.layer_scope(layer, 3 + layer * 4, batch(), metadata()):
+            cache.engine.emit("indexer")
+        with module.index_cache_priority_scope(hybrid):
+            cache.engine.emit("retrieval")
+            cache.engine.emit("attention")
+            with pytest.raises(RuntimeError, match="load/writeback"):
+                with cache.layer_scope(1, 7, batch(), metadata()):
+                    pass
+    calls = cache.engine.calls
+    entries = [
+        i for i, row in enumerate(calls) if row["name"] == "protect" and row["enabled"]
+    ]
+    assert len(entries) == 2
+    for index in entries:
+        assert calls[index - 1]["name"] == "load"
+        assert [r["name"] for r in calls[index : index + 4]] == [
+            "protect",
+            "retrieval",
+            "attention",
+            "protect",
+        ]
+        assert calls[index + 3] == {**calls[index], "enabled": False}
+    assert not cache.failed and cache._priority_operation is None
+
+
+def test_priority_disabled_or_resident_is_noop(module, cache):
+    for pool in (SimpleNamespace(index_key_cache=cache), object()):
+        with module.index_cache_priority_scope(pool):
+            pass
+    assert not cache.engine.calls
+
+
+def test_priority_rejects_entry_before_index_wait_scope_exits(cache):
+    cache.engine.priority_enabled = True
+    with cache.layer_scope(0, 3, batch(), metadata()):
+        with pytest.raises(RuntimeError, match="active scope"):
+            with cache.priority_scope():
+                pass
+    assert not any(r["name"] == "protect" for r in cache.engine.calls)
+    assert not cache.failed
+
+
+def test_priority_body_failure_releases_gate_before_cache_teardown(cache):
+    cache.engine.priority_enabled = True
+    with pytest.raises(ValueError, match="model failure"):
+        with cache.priority_scope():
+            raise ValueError("model failure")
+    assert [row["name"] for row in cache.engine.calls] == [
+        "protect",
+        "protect",
+        "close",
+    ]
+    assert cache.engine.calls[0]["enabled"] and not cache.engine.calls[1]["enabled"]
+    assert cache.failed and cache.closed and cache._priority_operation is None
+
+
+@pytest.mark.parametrize("fused", [False, True])
+def test_real_dsa_decode_guards_retrieval_and_attention(module, cache, fused):
+    # Execute the real backend methods without importing GPU attention packages.
+    path = ROOT / "python/sglang/srt/layers/attention/dsa_backend.py"
+    tree = ast.parse(path.read_text(encoding="utf-8"))
+    names = {"forward_decode", "_forward_decode_retrieval_and_attention"}
+    methods = [
+        method
+        for node in tree.body
+        if isinstance(node, ast.ClassDef)
+        for method in node.body
+        if getattr(method, "name", None) in names
+    ]
+    assert {method.name for method in methods} == names
+    postponed_annotations = ast.parse("from __future__ import annotations").body
+    namespace = {"index_cache_priority_scope": module.index_cache_priority_scope}
+    exec(
+        compile(
+            ast.Module(body=postponed_annotations + methods, type_ignores=[]),
+            str(path),
+            "exec",
+        ),
+        namespace,
+    )
+    cache.engine.priority_enabled = True
+    pool = SimpleNamespace(index_key_cache=cache, get_key_buffer=lambda layer: object())
+    layer = SimpleNamespace(
+        layer_id=3,
+        is_cross_attention=False,
+        tp_q_head_num=1,
+        v_head_dim=4,
+        head_dim=6,
+        logit_cap=0.0,
+        scaling=0.1,
+    )
+    request = SimpleNamespace(req_pool_indices=object(), seq_lens=object())
+    meta = SimpleNamespace(
+        dsa_cache_seqlens_int32=torch.tensor([2, 2], dtype=torch.int32),
+        dsa_cu_seqlens_q=None,
+        dsa_cu_seqlens_k=None,
+        dsa_max_seqlen_q=1,
+    )
+    page_table = torch.zeros((2, 2), dtype=torch.int64)
+    output = object()
+
+    def retrieval(*args):
+        cache.engine.emit("retrieval")
+        return page_table
+
+    def fused_plan(*args):
+        return retrieval(), object(), 0
+
+    def attention(*args, **kwargs):
+        cache.engine.emit("attention")
+        return output
+
+    backend = SimpleNamespace(
+        forward_metadata=meta,
+        dsa_decode_impl="fa3",
+        dsa_index_kpool=1,
+        _resolve_kpool_tail_backend=lambda topk, impl: impl,
+        _check_kpool_tail_backend=lambda *args: None,
+        _pad_topk_indices=lambda topk, size: topk,
+        _forward_fa3=attention,
+        token_to_kv_pool=pool,
+        hisparse_coordinator=SimpleNamespace(
+            swap_in_selected_pages=retrieval,
+            plan_fused_selected_pages=fused_plan,
+            mem_pool_host=SimpleNamespace(kv_buffer=[object()]),
+            num_real_reqs=object(),
+        ),
+        xm_fused_workspace=SimpleNamespace(forward=attention) if fused else None,
+    )
+    for name in names:
+        setattr(backend, name, MethodType(namespace[name], backend))
+    assert (
+        backend.forward_decode(
+            torch.zeros((2, 1, 4)),
+            None,
+            None,
+            layer,
+            request,
+            q_rope=torch.zeros((2, 1, 2)),
+            topk_indices=page_table,
+        )
+        is output
+    )
+    assert [row["name"] for row in cache.engine.calls] == [
+        "protect",
+        "retrieval",
+        "attention",
+        "protect",
+    ]
+    assert cache.engine.calls[0]["enabled"] and not cache.engine.calls[-1]["enabled"]
 
 
 def test_metadata_none_still_closes_publication_epoch_without_transfer(cache):
