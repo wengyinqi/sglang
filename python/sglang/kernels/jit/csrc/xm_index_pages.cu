@@ -168,27 +168,57 @@ constexpr int kPagesPerWord = 32;
 constexpr int kPageProducerWarps = kPageProducerThreads / kPagesPerWord;
 constexpr unsigned kAllPageBits = ~0U;
 
+// Only the logical page-table selection is shared within a forward. Dirty
+// locations and the stage's actual coverage/generations are checked per call.
+struct StepPagePlan {
+  U64 epoch;
+  const int* table;
+  const int* lengths;
+  const int* active_count;
+  int rows;
+  int columns;
+};
+static_assert(sizeof(StepPagePlan) == 10 * sizeof(unsigned));
+
 // GPU selection is physical-page based. Mark first, then emit runs in physical
 // ID order, so fragmented page tables never copy the holes between pages.
 __global__ void produce_pages_kernel(
     DeviceState state, int layer, int stage, int direction,
     const int* page_table, const int* seq_lens, int rows, int columns,
     const int* active_count, const int64_t* write_locs, int tokens,
-    const int* active_token_count, bool future, U64 eager_token) {
+    const int* active_token_count, bool future, bool reuse_step_pages, U64 eager_token) {
   __shared__ Header* header;
   __shared__ U64* sources;
   __shared__ U64* destinations;
   __shared__ U64* sizes;
   __shared__ U64 key;
   __shared__ bool same_key;
+  __shared__ bool plan_hit;
   __shared__ unsigned selected_by_warp[kPageProducerWarps];
   __shared__ unsigned needed_by_warp[kPageProducerWarps];
   const int ready_slot = direction * 2 + stage;
   const int word_count = (state.pages - 1) / kPagesPerWord + 1;
+  auto* plan = reinterpret_cast<StepPagePlan*>(state.scratch);
+  auto* scratch = state.scratch + sizeof(StepPagePlan) / sizeof(unsigned);
+  auto* plan_words = scratch + word_count;
+  const int active_rows = active_count ? *active_count : rows;
+  const int active_tokens = active_token_count ? *active_token_count : tokens;
+  if (active_rows < 0 || active_rows > rows || active_tokens < 0 || active_tokens > tokens) {
+    if (threadIdx.x == 0) fatal(state);
+    return;
+  }
   if (threadIdx.x == 0) {
     if (state.control->fatal || state.ready[stage] != 1 ||
         state.ready[2 + stage] != 1) fatal(state);
-    key = (*state.epoch + static_cast<U64>(future)) * state.layers + layer + 1;
+    const U64 epoch = *state.epoch;
+    key = (epoch + static_cast<U64>(future)) * state.layers + layer + 1;
+    plan_hit = reuse_step_pages && epoch != 0 && plan->epoch == epoch &&
+        plan->table == page_table && plan->lengths == seq_lens &&
+        plan->active_count == active_count && plan->rows == rows && plan->columns == columns;
+    if (reuse_step_pages) {
+      state.counters[plan_hit ? 29 : 28] += 1;
+      if (!plan_hit) *plan = {epoch, page_table, seq_lens, active_count, rows, columns};
+    }
     same_key = state.keys[stage] == key;
     if (direction && !same_key) fatal(state);
     const U64 ticket = *state.cursor;
@@ -208,19 +238,16 @@ __global__ void produce_pages_kernel(
   __syncthreads();
   auto* coverage = state.coverage + static_cast<U64>(stage) * state.pages;
   auto* stage_generations = state.stage_generations + static_cast<U64>(stage) * state.pages;
-  for (int word = threadIdx.x; word < word_count; word += kPageProducerThreads)
-    state.scratch[word] = 0;
+  for (int word = threadIdx.x; word < word_count; word += kPageProducerThreads) {
+    scratch[word] = 0;
+    if (reuse_step_pages && !plan_hit) plan_words[word] = 0;
+  }
   if (!direction && !same_key)
     for (U64 page = threadIdx.x; page < static_cast<U64>(state.pages); page += kPageProducerThreads)
       coverage[page] = 0;
   __syncthreads();
-  const int active_rows = active_count ? *active_count : rows;
-  const int active_tokens = active_token_count ? *active_token_count : tokens;
-  if (active_rows < 0 || active_rows > rows || active_tokens < 0 || active_tokens > tokens) {
-    if (threadIdx.x == 0) fatal(state);
-    return;
-  }
-  if (!direction) {
+  if (!direction && !plan_hit) {
+    auto* selected_words = reuse_step_pages ? plan_words : scratch;
     for (U64 index = threadIdx.x; index < static_cast<U64>(active_rows) * columns;
          index += blockDim.x) {
       const int row = index / columns;
@@ -230,7 +257,7 @@ __global__ void produce_pages_kernel(
       if (column >= (static_cast<U64>(length) + 63) / 64) continue;
       const int page = page_table[index];
       if (page < 0 || page >= state.pages) fatal(state);
-      atomicOr(state.scratch + page / kPagesPerWord, 1U << (page % kPagesPerWord));
+      atomicOr(selected_words + page / kPagesPerWord, 1U << (page % kPagesPerWord));
     }
   }
   for (int index = threadIdx.x; index < active_tokens; index += blockDim.x) {
@@ -238,7 +265,7 @@ __global__ void produce_pages_kernel(
     if (loc < 0) continue; // Explicit graph padding; active count gates zero slots.
     const U64 page = static_cast<U64>(loc) / 64;
     if (page >= static_cast<U64>(state.pages)) fatal(state);
-    atomicOr(state.scratch + page / kPagesPerWord, 1U << (page % kPagesPerWord));
+    atomicOr(scratch + page / kPagesPerWord, 1U << (page % kPagesPerWord));
   }
   __syncthreads();
 
@@ -249,7 +276,11 @@ __global__ void produce_pages_kernel(
   const int warp = threadIdx.x / kPagesPerWord;
   unsigned selected = 0, needed = 0;
   for (int word = warp; word < word_count; word += kPageProducerWarps) {
-    unsigned marked = lane == 0 ? state.scratch[word] : 0;
+    unsigned marked = 0;
+    if (lane == 0) {
+      marked = scratch[word];
+      if (reuse_step_pages) marked |= plan_words[word];
+    }
     marked = __shfl_sync(kAllPageBits, marked, 0);
     if (!marked) continue;
     bool copy = (marked & (1U << lane)) != 0;
@@ -268,7 +299,7 @@ __global__ void produce_pages_kernel(
     }
     const unsigned mask = __ballot_sync(kAllPageBits, copy);
     if (lane == 0) {
-      state.scratch[word] = mask;
+      scratch[word] = mask;
       selected += __popc(marked);
       needed += __popc(mask);
     }
@@ -327,7 +358,7 @@ __global__ void produce_pages_kernel(
       encoder.begin();
       for (int word = 0; word < word_count; ++word) {
         const int base = word * kPagesPerWord;
-        unsigned mask = state.scratch[word];
+        unsigned mask = scratch[word];
         if (run_start >= 0) {
           if (mask == kAllPageBits) continue; // Run crosses the entire word.
           const int end = __ffs(~mask) - 1;
@@ -863,7 +894,7 @@ extern "C" int xm_pages_command_snapshot(uint64_t handle, int slot, uint64_t* me
 void submit_pages(Engine* value, int layer, int stage, int direction,
                   uint64_t page_table, uint64_t seq_lens, int rows, int columns,
                   uint64_t active_count, uint64_t locs, int tokens,
-                  uint64_t active_tokens, bool future, uint64_t stream) {
+                  uint64_t active_tokens, bool future, bool reuse_step_pages, uint64_t stream) {
   value->assert_healthy();
   if (layer < 0 || layer >= value->state.layers || stage != (layer & 1) ||
       rows < 0 || columns < 0 || tokens < 0 || (rows && (!page_table || !seq_lens)) ||
@@ -879,21 +910,21 @@ void submit_pages(Engine* value, int layer, int stage, int direction,
       reinterpret_cast<const int*>(page_table), reinterpret_cast<const int*>(seq_lens),
       rows, columns, reinterpret_cast<const int*>(active_count),
       reinterpret_cast<const int64_t*>(locs), tokens,
-      reinterpret_cast<const int*>(active_tokens), future, eager_token);
+      reinterpret_cast<const int*>(active_tokens), future, reuse_step_pages, eager_token);
   rt(cudaGetLastError(), "produce index page COPY/WAIT commands");
 }
 extern "C" int xm_pages_request(
     uint64_t handle, int layer, int stage, uint64_t page_table, uint64_t seq_lens,
     int rows, int columns, uint64_t active_count, uint64_t write_locs,
-    int tokens, uint64_t active_tokens, int future, uint64_t stream) {
+    int tokens, uint64_t active_tokens, int future, int reuse_step_pages, uint64_t stream) {
   return guarded([&] { submit_pages(engine(handle), layer, stage, 0, page_table, seq_lens,
-      rows, columns, active_count, write_locs, tokens, active_tokens, future != 0, stream); });
+      rows, columns, active_count, write_locs, tokens, active_tokens, future != 0, reuse_step_pages != 0, stream); });
 }
 extern "C" int xm_pages_commit(
     uint64_t handle, int layer, int stage, uint64_t locs, int tokens,
     uint64_t active_tokens, uint64_t stream) {
   return guarded([&] { submit_pages(engine(handle), layer, stage, 1, 0, 0, 0, 0,
-      0, locs, tokens, active_tokens, false, stream); });
+      0, locs, tokens, active_tokens, false, false, stream); });
 }
 extern "C" int xm_pages_wait(uint64_t handle, int direction, int stage, uint64_t stream) {
   return guarded([&] {

@@ -136,7 +136,7 @@ def test_stage_and_page_geometry_has_no_per_request_range_limit(module):
     assert engine.stage_generations.numel() == engine.coverage.numel() == 66
     assert engine.ready.shape == (2, 2)
     assert engine.scratch.numel() == 33
-    assert engine.counters.numel() == 28
+    assert engine.counters.numel() == 30
     assert engine.backing_uva_ptr == engine.backing.data_ptr() + 0x100000000
     assert set(engine.allocation_metadata) == {
         "allocated_prefetch_command_host_bytes",
@@ -228,6 +228,7 @@ def test_current_read_includes_gpu_write_locations_and_dynamic_counts(engine):
         locations.data_ptr(),
         4,
         tokens.data_ptr(),
+        0,
         0,
         0xCAFE,
     )
@@ -330,7 +331,7 @@ def test_native_abi_argument_counts_match_ctypes_creation_and_page_requests():
     native = NATIVE.read_text()
     for name, expected in (
         ("xm_pages_create", 21),
-        ("xm_pages_request", 13),
+        ("xm_pages_request", 14),
         ("xm_pages_commit", 7),
     ):
         declaration = re.search(

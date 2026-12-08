@@ -423,6 +423,155 @@ def test_graph_replay_changes_lengths_page_ids_padding_and_last_page_without_cpu
         engine.close()
 
 
+def test_step_page_plan_rebuilds_on_graph_replay_and_does_not_cache_write_pages():
+    engine, stage_host, _ = make_engine()
+    poison = engine.pages + 1
+    table = gpu_i32([[1, poison, poison, poison], [poison] * 4])
+    lengths = gpu_i32([64, -1])
+    write = gpu_locs([17 * 64 + 1, poison * 64])
+    rows, tokens = gpu_i32([1]), gpu_i32([1])
+    expected = torch.full_like(stage_host, MARKER)
+
+    def body():
+        engine.begin_step()
+        engine.request_load(
+            0,
+            0,
+            table,
+            lengths,
+            rows,
+            write_locs=write,
+            active_token_count=tokens,
+            reuse_step_pages=True,
+        )
+        engine.wait_load(0)
+        # Future-step prefetch uses the same read selection but must not
+        # inherit the write-only pages included by the first producer.
+        engine.request_load(
+            1, 1, table, lengths, rows, next_step=True, reuse_step_pages=True
+        )
+        engine.wait_load(1)
+        engine.mark_forward_end(rows)
+
+    def check_payloads(read_pages, write_only_pages):
+        for stage, pages in enumerate((read_pages | write_only_pages, read_pages)):
+            indices = sorted(pages)
+            if indices:
+                expected[stage, indices] = engine.backing[stage, indices]
+        stage_host.copy_(engine.stages, non_blocking=True)
+        torch.cuda.current_stream().synchronize()
+        torch.testing.assert_close(stage_host, expected, atol=0, rtol=0)
+
+    try:
+        stream = torch.cuda.Stream()
+        stream.wait_stream(torch.cuda.current_stream())
+        with torch.cuda.stream(stream):
+            body()
+        engine.drain(stream=stream)
+        check_payloads({1}, {17})
+        graph = torch.cuda.CUDAGraph()
+        with torch.cuda.graph(graph, stream=stream):
+            body()
+        for page_ids, lens, locs, nrows, ntokens, read_pages, write_pages in (
+            (
+                [[2, 4, 8, poison], [4, poison, poison, poison]],
+                [129, 64],
+                [9 * 64, 16 * 64],
+                2,
+                2,
+                {2, 4, 8},
+                {9, 16},
+            ),
+            ([[poison] * 4] * 2, [-1, -1], [poison * 64] * 2, 0, 0, set(), set()),
+            (
+                [[5, 6, poison, poison], [poison] * 4],
+                [65, -1],
+                [-1, 12 * 64],
+                1,
+                2,
+                {5, 6},
+                {12},
+            ),
+        ):
+            table.copy_(gpu_i32(page_ids))
+            lengths.copy_(gpu_i32(lens))
+            write.copy_(gpu_locs(locs))
+            rows.fill_(nrows)
+            tokens.fill_(ntokens)
+            before = conserved(engine)
+            graph.replay()
+            after = conserved(engine)
+            assert (
+                after["h2d_bytes"] - before["h2d_bytes"]
+                == (2 * len(read_pages) + len(write_pages)) * PAGE_BYTES
+            )
+            if nrows:
+                assert (
+                    after["gpu_page_plan_builds"] - before["gpu_page_plan_builds"] == 1
+                )
+                assert (
+                    after["gpu_page_plan_reuses"] - before["gpu_page_plan_reuses"] == 1
+                )
+            check_payloads(read_pages, write_pages)
+    finally:
+        engine.close()
+
+
+def test_step_page_plan_checks_tensor_identity_and_still_filters_generation():
+    engine, stage_host, _ = make_engine()
+    table = gpu_i32([[2, 4, 11], [3, 6, 7]])
+    lengths, rows = gpu_i32([64, 128]), gpu_i32([1])
+    other_table = gpu_i32([[9, 4, 11], [3, 6, 7]])
+    both_rows, other_lengths = gpu_i32([2]), gpu_i32([128, 64])
+    write = gpu_locs([5 * 64 + 7])
+    expected = torch.full_like(stage_host[0], MARKER)
+
+    def load(table, lengths, rows, copied, *, reuse=True, reused=False, **kwargs):
+        before = conserved(engine)
+        if reuse:
+            kwargs["reuse_step_pages"] = True
+        engine.request_load(0, 0, table, lengths, rows, **kwargs)
+        engine.wait_load(0)
+        after = conserved(engine)
+        assert after["h2d_bytes"] - before["h2d_bytes"] == len(copied) * PAGE_BYTES
+        assert after["gpu_page_plan_builds"] - before["gpu_page_plan_builds"] == int(
+            reuse and not reused
+        )
+        assert after["gpu_page_plan_reuses"] - before["gpu_page_plan_reuses"] == int(
+            reused
+        )
+        if copied:
+            slot = before["gpu_batches"] % engine.queue_depth
+            assert_commands(engine, engine.command_snapshot(slot), 0, copied, "h2d")
+        copied = sorted(copied)
+        expected[copied] = engine.backing[0, copied]
+        stage_host.copy_(engine.stages, non_blocking=True)
+        torch.cuda.current_stream().synchronize()
+        torch.testing.assert_close(stage_host[0], expected, atol=0, rtol=0)
+
+    try:
+        engine.begin_step()
+        load(table, lengths, rows, {2})
+        load(table, lengths, rows, {5}, reused=True, write_locs=write)
+        load(table, lengths, rows, set(), reused=True)
+        # The bitmap selects the same page after slot invalidation, but the
+        # stale stage generation must trigger a fresh copy of its backing.
+        engine.backing[0, 2, 0] = 253
+        engine.invalidate_pages(gpu_i32([2]))
+        load(table, lengths, rows, {2}, reused=True)
+
+        # Change just one selection input per call within the same epoch.
+        load(other_table, lengths, rows, {9})
+        load(other_table, lengths, both_rows, {3, 6})
+        load(other_table, other_lengths, both_rows, {4})
+        # The default API always reads its inputs, even if a previously opted-in
+        # request supplied the same tensors earlier in this eager step.
+        other_table[0, 0] = 8
+        load(other_table, other_lengths, both_rows, {8}, reuse=False)
+    finally:
+        engine.close()
+
+
 @pytest.mark.parametrize("operation", ["attention", "dispatch", "combine"])
 def test_gpu_command_checkpoints_pause_native_CE_and_one_cpu_publication_drives_batch(
     operation,

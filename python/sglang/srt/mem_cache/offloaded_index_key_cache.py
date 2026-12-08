@@ -24,13 +24,22 @@ def index_dma_config(extra):
     queue = extra.get("index_cache_queue_depth", 8)
     segment = extra.get("index_cache_segment_bytes", 1 << 20)
     protect = extra.get("index_cache_protect", False)
+    reuse_step_pages = extra.get("index_cache_reuse_step_pages", False)
     if type(queue) is not int or not 2 <= queue <= 1024:
         raise ValueError("index_cache_queue_depth must be an integer in [2,1024]")
     if type(segment) is not int or not 0 < segment <= 0x7FFFFFFF:
         raise ValueError("index_cache_segment_bytes must fit a positive int32")
     if type(protect) is not bool:
         raise ValueError("index_cache_protect must be boolean")
-    return dict(mode=mode, queue_depth=queue, segment_bytes=segment, protect=protect)
+    if type(reuse_step_pages) is not bool or (reuse_step_pages and mode != "lookahead"):
+        raise ValueError("index_cache_reuse_step_pages requires boolean lookahead mode")
+    return dict(
+        mode=mode,
+        queue_depth=queue,
+        segment_bytes=segment,
+        protect=protect,
+        reuse_step_pages=reuse_step_pages,
+    )
 
 
 def offloaded_index_cache(pool):
@@ -69,7 +78,15 @@ class OffloadedIndexKeyCache(IndexKeyCache):
     is_offloaded_index_cache = True
 
     def __init__(
-        self, pool, index_buf_size, *, mode, queue_depth, segment_bytes, protect
+        self,
+        pool,
+        index_buf_size,
+        *,
+        mode,
+        queue_depth,
+        segment_bytes,
+        protect,
+        reuse_step_pages=False,
     ):
         if (pool.index_kpool, pool.index_page_size, pool.page_size) != (1, 64, 64):
             raise ValueError("Trained index DMA requires unpooled 64-token index pages")
@@ -84,6 +101,7 @@ class OffloadedIndexKeyCache(IndexKeyCache):
         if mode not in ("on_demand", "lookahead"):
             raise ValueError("Invalid trained index DMA mode")
         self.pool, self.mode = pool, mode
+        self.reuse_step_pages = reuse_step_pages
         self.layers = pool.layer_num
         self.pages = (index_buf_size + pool.page_size + 1) // pool.page_size
         self.page_bytes = 8448
@@ -225,6 +243,14 @@ class OffloadedIndexKeyCache(IndexKeyCache):
             row_count = (
                 count if forward_batch.forward_mode.is_decode_or_idle() else None
             )
+            # Decode indexer metadata is assigned before model forward and
+            # shared unchanged by all DSA layers. Graph replay starts a new
+            # native epoch even when tensor addresses remain the same.
+            plan_option = (
+                {"reuse_step_pages": True}
+                if self.reuse_step_pages and forward_batch.forward_mode.is_decode()
+                else {}
+            )
             self.engine.wait_writeback(stage)
             self.engine.request_load(
                 ordinal,
@@ -234,6 +260,7 @@ class OffloadedIndexKeyCache(IndexKeyCache):
                 row_count,
                 write_locs=locations,
                 active_token_count=count,
+                **plan_option,
             )
             self.engine.wait_load(stage)
             self._active_ordinal = ordinal
@@ -251,6 +278,7 @@ class OffloadedIndexKeyCache(IndexKeyCache):
                     row_count,
                     write_locs=locations,
                     active_token_count=count,
+                    **plan_option,
                 )
             if ordinal == self.layers - 1:
                 if self.mode == "lookahead":
@@ -262,6 +290,7 @@ class OffloadedIndexKeyCache(IndexKeyCache):
                             lengths,
                             row_count,
                             next_step=True,
+                            **plan_option,
                         )
                 self.engine.mark_forward_end()
         except BaseException as model_error:
@@ -286,6 +315,7 @@ class OffloadedIndexKeyCache(IndexKeyCache):
         result.update(
             transfer_backend="gpu_commands",
             prefetch_mode=self.mode,
+            reuse_step_pages=self.reuse_step_pages,
             index_page_bytes=self.page_bytes,
             stage_count=2,
             dsa_layers=self.layers,

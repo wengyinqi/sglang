@@ -105,6 +105,7 @@ def native_module(device_index: int):
             integer,
             u64,
             integer,
+            integer,
             u64,
         ],
         "xm_pages_commit": [u64, integer, integer, u64, integer, u64, u64],
@@ -202,9 +203,13 @@ class HostPageCopyEngine:
         )
         self.keys = torch.zeros(2, dtype=torch.int64, device=self.device)
         self.ready = torch.ones((2, 2), dtype=torch.int32, device=self.device)
-        self.counters = torch.zeros(28, dtype=torch.int64, device=self.device)
+        self.counters = torch.zeros(30, dtype=torch.int64, device=self.device)
         self.gate = torch.zeros(5, dtype=torch.int32, device=self.device)
-        self.scratch = torch.zeros(self.pages, dtype=torch.int32, device=self.device)
+        # Native scratch layout: a 40-byte plan key and two packed page maps.
+        words = (self.pages + 31) // 32
+        self.scratch = torch.zeros(
+            max(self.pages, 10 + 2 * words), dtype=torch.int32, device=self.device
+        )
         self.tensor_owners = (
             backing,
             stages,
@@ -328,8 +333,14 @@ class HostPageCopyEngine:
         next_step=False,
         write_locs=None,
         active_token_count=None,
+        reuse_step_pages=False,
         stream=None,
     ):
+        """Optionally share immutable table, lengths and row count until begin_step.
+
+        Opted-in producers must stay on the model stream. Write locations can
+        change between calls and are always selected separately from this plan.
+        """
         self._layer(layer_ordinal, stage)
         table = self._tensor(page_table64, torch.int32, "Page table", ndim=2)
         lengths = self._tensor(seqlens, torch.int32, "Sequence lengths", ndim=1)
@@ -337,6 +348,8 @@ class HostPageCopyEngine:
             raise ValueError("Page table and sequence length rows differ")
         if type(next_step) is not bool:
             raise ValueError("next_step must be boolean")
+        if type(reuse_step_pages) is not bool:
+            raise ValueError("reuse_step_pages must be boolean")
         locs = tokens = 0
         if write_locs is not None:
             locs = self._tensor(write_locs, torch.int64, "Write locations", ndim=1)
@@ -357,6 +370,7 @@ class HostPageCopyEngine:
             tokens,
             self._count(active_token_count, "Active token count"),
             int(next_step),
+            int(reuse_step_pages),
             self._stream(stream),
         )
 
@@ -602,6 +616,8 @@ class HostPageCopyEngine:
                 "generation_invalidations",
                 "gpu_h2d_command_dwords",
                 "gpu_d2h_command_dwords",
+                "gpu_page_plan_builds",
+                "gpu_page_plan_reuses",
             )
             result.update(zip(gpu_names, self.counters.cpu().tolist()))
         return result

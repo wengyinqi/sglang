@@ -119,6 +119,7 @@ def cache(module, monkeypatch):
     )
     cache.layers, cache.pages, cache.page_bytes = 8, 6, 8448
     cache.mode = "lookahead"
+    cache.reuse_step_pages = False
     cache.closed, cache.failed, cache._active_ordinal = False, False, None
     cache._priority_operation = None
     cache.model_layer_ids = [None] * 8
@@ -144,7 +145,9 @@ def batch(*, decode=True, count=None):
     return SimpleNamespace(
         out_cache_loc=torch.tensor([2 * 64 + 63, 4 * 64 + 1], dtype=torch.int64),
         num_token_non_padded=count,
-        forward_mode=SimpleNamespace(is_decode_or_idle=lambda: decode),
+        forward_mode=SimpleNamespace(
+            is_decode_or_idle=lambda: decode, is_decode=lambda: decode
+        ),
     )
 
 
@@ -155,6 +158,19 @@ def metadata():
         ),
         get_seqlens_int32=lambda: torch.tensor([128, 65], dtype=torch.int32),
     )
+
+
+@pytest.mark.parametrize("decode", [True, False])
+def test_step_page_reuse_passed_only_for_decode(cache, decode):
+    cache.reuse_step_pages = True
+    data, meta = batch(decode=decode), metadata()
+    for ordinal in range(cache.layers):
+        with cache.layer_scope(ordinal, ordinal, data, meta):
+            pass
+    loads = [row for row in cache.engine.calls if row["name"] == "load"]
+    assert len(loads) == 17
+    assert all(row.get("reuse_step_pages", False) is decode for row in loads)
+    assert all("write_locs" not in row for row in loads[-2:])
 
 
 def test_eight_DSA_ordinals_use_both_stages_and_publish_commits_before_next_step_prefetch(
