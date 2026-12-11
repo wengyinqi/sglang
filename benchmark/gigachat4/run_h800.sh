@@ -5,6 +5,7 @@ SOURCE_ROOT=${GIGACHAT_SOURCE_ROOT:-$TASK_ROOT/source}
 MPU_ROOT=${GIGACHAT_MPU_ROOT:-/home/user/Workspace/mpu}
 MODEL_ROOT=${GIGACHAT_MODEL_ROOT:-$MPU_ROOT/models/GigaChat4-37B-A4B-af4aac63}
 IMAGE_ID=${GIGACHAT_IMAGE_ID:-sha256:11ea9dc41949973106269f086e091e94438098fa9603a97091b01284473a25cb}
+CUDA_VISIBLE_DEVICES=${GIGACHAT_CUDA_VISIBLE_DEVICES:-0,1}
 RUNTIME_PREFIX=${GIGACHAT_RUNTIME_PREFIX:-/opt/mpu/ci-stage05}
 CUDA_ROOT=$RUNTIME_PREFIX/toolchain/lib/python3.12/site-packages/nvidia/cu13
 mkdir -p "$TASK_ROOT/results" "$TASK_ROOT/cache/torch_extensions" "$TASK_ROOT/cache/triton" "$TASK_ROOT/cache/jit" "$TASK_ROOT/cache/flashinfer-stage05"
@@ -19,7 +20,7 @@ docker run --rm --pull never --gpus all --network host --ipc=host \
   --ulimit memlock=-1 --ulimit stack=67108864 \
   -e NVIDIA_DRIVER_CAPABILITIES=compute,utility \
   -e "LD_LIBRARY_PATH=$RUNTIME_PREFIX/runtime/lib/python3.12/site-packages/nvidia/cu13/lib:$CUDA_ROOT/lib:/usr/local/nvidia/lib:/usr/local/nvidia/lib64" \
-  -e CUDA_MODULE_LOADING=EAGER -e CUDA_VISIBLE_DEVICES=0 \
+  -e CUDA_MODULE_LOADING=EAGER -e "CUDA_VISIBLE_DEVICES=$CUDA_VISIBLE_DEVICES" \
   -e CC=/usr/bin/gcc-13 -e CXX=/usr/bin/g++-13 \
   -e NVCC_PREPEND_FLAGS=-ccbin=/usr/bin/g++-13 \
   -e "CUDA_HOME=$CUDA_ROOT" \

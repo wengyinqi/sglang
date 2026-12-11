@@ -68,6 +68,13 @@ _is_xpu = is_xpu()
 logger = logging.getLogger(__name__)
 
 
+def _tensor_nbytes(tensors) -> int:
+    """Count one pool tensor or a tuple of disjoint backing shards."""
+    if isinstance(tensors, torch.Tensor):
+        return tensors.numel() * tensors.element_size()
+    return sum(t.numel() * t.element_size() for t in tensors)
+
+
 class HiSparseAct(NamedTuple):
     start_event: device_module.Event
     finish_event: device_module.Event
@@ -550,6 +557,7 @@ class HiSparseCoordinator:
         swap_in_block_size: int = 960,
         shared_index_layers: Optional[List[bool]] = None,
         num_draft_tokens: int = 0,
+        hf_config=None,
     ):
         self.req_to_token_pool = req_to_token_pool
         self.token_to_kv_pool_allocator = token_to_kv_pool_allocator
@@ -589,20 +597,30 @@ class HiSparseCoordinator:
             compute_ordinal = resolve_compute_ordinal(
                 device, tp_rank=get_tensor_model_parallel_rank()
             )
-        mode, storage_ids, mpu_ratio, mpu_reserve = glm_backing_options(
-            backing_extra,
-            tp_size=get_parallel().tp_size,
-            compute_device=compute_ordinal,
-        )
+        model_type = getattr(hf_config, "model_type", None)
+        if model_type == "gigachat4":
+            from sglang.srt.mem_cache.mpu_gigachat4 import gigachat4_backing_options
+
+            mode, storage_ids, mpu_ratio, mpu_reserve = gigachat4_backing_options(
+                backing_extra,
+                tp_size=get_parallel().tp_size,
+                compute_device=compute_ordinal,
+            )
+        else:
+            mode, storage_ids, mpu_ratio, mpu_reserve = glm_backing_options(
+                backing_extra,
+                tp_size=get_parallel().tp_size,
+                compute_device=compute_ordinal,
+            )
         self.is_mpu = mode == "mpu"
         if self.is_mpu:
             if not isinstance(kvcache, HybridLinearKVPool):
                 raise ValueError(
-                    "This MPU branch requires GLM-5.3-Flash hybrid DSA/KDA"
+                    f"{model_type or 'Hybrid DSA'} MPU requires a hybrid DSA KV pool"
                 )
             if _is_xpu or num_draft_tokens or self.skip_io:
                 raise ValueError(
-                    "GLM MPU rejects XPU, speculation and skip-I/O debug mode"
+                    "MPU backing rejects XPU, speculation and skip-I/O debug mode"
                 )
             self.backing_store = mode
             self.backing_capacity_ratio = mpu_ratio
@@ -680,9 +698,17 @@ class HiSparseCoordinator:
                         "HiSparse device_buffer_size must cover top-k and tail columns."
                     )
                 if self.is_mpu:
-                    from sglang.srt.mem_cache.mpu_glm import HiSparseMLAMPUPool
+                    if model_type == "gigachat4":
+                        from sglang.srt.mem_cache.mpu_gigachat4 import (
+                            HiSparseGigaChat4MPUPool,
+                        )
 
-                    self.mem_pool_host = HiSparseMLAMPUPool(
+                        pool_type = HiSparseGigaChat4MPUPool
+                    else:
+                        from sglang.srt.mem_cache.mpu_glm import HiSparseMLAMPUPool
+
+                        pool_type = HiSparseMLAMPUPool
+                    self.mem_pool_host = pool_type(
                         self.mem_pool_device,
                         storage_device_ids=storage_ids,
                         capacity_ratio=mpu_ratio,
@@ -924,7 +950,7 @@ class HiSparseCoordinator:
             return
         if self.mem_pool_host.available_size() != self.mem_pool_host.size:
             raise RuntimeError(
-                "GLM HiSparse graph capture requires an idle backing pool"
+                "HiSparse graph capture requires an idle backing pool"
             )
         # Capture has no real request. Slot zero is initialized storage, and
         # prevents dummy selections from addressing an unallocated -1 location.
@@ -984,7 +1010,7 @@ class HiSparseCoordinator:
             "physical_compute_slots": compute_slots,
             "backing_slots": backing_slots,
             "compute_kv_bytes": compute_bytes,
-            "backing_kv_bytes": backing.numel() * backing.element_size(),
+            "backing_kv_bytes": _tensor_nbytes(backing),
             "storage_device_ids": getattr(self.mem_pool_host, "storage_device_ids", []),
             "requested_capacity_ratio": self.backing_capacity_ratio,
             "effective_capacity_ratio": backing_slots / compute_slots,

@@ -138,6 +138,69 @@ def validate_glm_hisparse_scope(cfg) -> None:
         )
 
 
+def validate_gigachat4_hisparse_scope(cfg, hf_config) -> None:
+    """Validate the supported GigaChat4 CPU-DDR and peer-MPU experiment paths."""
+    import json
+
+    from sglang.srt.mem_cache.mpu_gigachat4 import gigachat4_backing_options
+
+    extra = json.loads(cfg.hisparse_config or "{}")
+    mode, _, _, _ = gigachat4_backing_options(
+        extra,
+        tp_size=cfg.tp_size,
+        compute_device=cfg.base_gpu_id,
+    )
+    if cfg.disaggregation_mode != "null":
+        raise ValueError("GigaChat4 HiSparse currently requires NoPD serving")
+    if cfg.speculative_algorithm not in (None, "NONE"):
+        raise ValueError("GigaChat4 HiSparse does not support speculative decoding")
+    for name in (
+        "pp_size",
+        "dp_size",
+        "attn_cp_size",
+        "attn_dp_size",
+        "dcp_size",
+        "moe_dp_size",
+        "ep_size",
+        "nnodes",
+    ):
+        if getattr(cfg, name) != 1:
+            raise ValueError(
+                f"GigaChat4 HiSparse requires --{name.replace('_', '-')} 1"
+            )
+    if cfg.enable_prefill_cp or cfg.enable_pdmux or cfg.enable_two_batch_overlap:
+        raise ValueError(
+            "GigaChat4 HiSparse requires a single colocated attention stream"
+        )
+    if cfg.kv_cache_dtype != "bfloat16":
+        raise ValueError("GigaChat4 HiSparse currently requires bfloat16 KV cache")
+    if cfg.enable_hierarchical_cache or cfg.enable_lmcache:
+        raise ValueError(
+            "GigaChat4 HiSparse owns its backing store; disable HiCache/LMCache"
+        )
+    if mode == "mpu":
+        if cfg.page_size != 64:
+            raise ValueError("GigaChat4 MPU currently requires --page-size 64")
+        full_attention_layers = getattr(hf_config, "full_attention_layer_ids", None)
+        if full_attention_layers is None:
+            raise ValueError(
+                "GigaChat4 MPU requires full_attention_layer_ids in the model config"
+            )
+        kv_dim = getattr(hf_config, "kv_lora_rank", None)
+        rope_dim = getattr(hf_config, "qk_rope_head_dim", None)
+        if (
+            len(full_attention_layers) != 8
+            or kv_dim is None
+            or rope_dim is None
+            or kv_dim + rope_dim != 576
+            or getattr(hf_config, "index_kpool", 1) != 1
+        ):
+            raise ValueError(
+                "GigaChat4 MPU requires 8 DSA layers, BF16 576-wide MLA rows, "
+                "and index_kpool=1"
+            )
+
+
 def validate_hisparse(server_args: ServerArgs) -> None:
     """Validate --enable-hisparse constraints (model class, radix cache, DSA backend)."""
 
@@ -152,16 +215,11 @@ def validate_hisparse(server_args: ServerArgs) -> None:
     )
 
     hf_config = model_config_of(server_args).hf_config
-    if getattr(hf_config, "model_type", None) in ("glm5_next", "gigachat4"):
+    model_type = getattr(hf_config, "model_type", None)
+    if model_type == "gigachat4":
+        validate_gigachat4_hisparse_scope(cfg, hf_config)
+    elif model_type == "glm5_next":
         validate_glm_hisparse_scope(cfg)
-        if hf_config.model_type == "gigachat4":
-            import json
-
-            if cfg.tp_size != 1 or cfg.attn_dp_size != 1 or cfg.ep_size != 1:
-                raise ValueError("GigaChat4 baseline requires one compute rank")
-            extra = json.loads(cfg.hisparse_config or "{}")
-            if extra.get("backing_store", "cpu") != "cpu":
-                raise ValueError("GigaChat4 baseline requires CPU DDR backing")
     is_v4_hisparse = is_deepseek_v4(hf_config)
     is_m3_hisparse = is_minimax_sparse(hf_config)
     is_hip = get_platform().is_hip

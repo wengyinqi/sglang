@@ -37,18 +37,33 @@ def _metadata(tensor, device, dtype, ndim):
 
 
 def _contract(
-    peer_ptrs, local_ptrs, peer_slots, local_slots, item_bytes, layer_id, c4_layout
+    peer_ptrs,
+    local_ptrs,
+    peer_slots,
+    local_slots,
+    item_bytes,
+    layer_id,
+    c4_layout,
+    shard_rows,
 ):
-    _metadata(peer_ptrs, peer_ptrs.device, torch.int64, 1)
+    _metadata(peer_ptrs, peer_ptrs.device, torch.int64, 1 if shard_rows is None else 2)
     _metadata(local_ptrs, peer_ptrs.device, torch.int64, 1)
-    if peer_ptrs.shape != local_ptrs.shape or not peer_ptrs.numel():
+    if peer_ptrs.shape[-1] != local_ptrs.numel() or not local_ptrs.numel():
         raise ValueError("MPU pointers require one peer/local address per layer")
     if any(type(v) is not int or v <= 0 for v in (peer_slots, local_slots, item_bytes)):
         raise ValueError("MPU capacities and record bytes must be positive integers")
     if item_bytes % 8 or type(c4_layout) is not bool:
         raise ValueError("MPU requires 8-byte records and an explicit layout")
-    if type(layer_id) is not int or not -1 <= layer_id < peer_ptrs.numel():
+    if type(layer_id) is not int or not -1 <= layer_id < local_ptrs.numel():
         raise ValueError("MPU layer is outside pointer table")
+    if shard_rows is not None and (
+        c4_layout
+        or type(shard_rows) is not int
+        or shard_rows <= 0
+        or not 1 <= peer_ptrs.shape[0] <= 4
+        or peer_slots > peer_ptrs.shape[0] * shard_rows
+    ):
+        raise ValueError("MPU sharding requires a valid linear-record pointer table")
     if c4_layout and (item_bytes != 584 or peer_slots % 64 or local_slots % 64):
         raise ValueError("C4 requires 64 slots/page and 576 value + 8 scale bytes")
 
@@ -83,9 +98,11 @@ def transfer_records(
     layer_id=-1,
     to_peer,
     c4_layout=False,
+    shard_rows=None,
 ):
     _contract(
-        peer_ptrs, local_ptrs, peer_slots, local_slots, item_bytes, layer_id, c4_layout
+        peer_ptrs, local_ptrs, peer_slots, local_slots, item_bytes, layer_id,
+        c4_layout, shard_rows,
     )
     for indices in (peer_indices, local_indices):
         _metadata(indices, peer_ptrs.device, torch.int64, 1)
@@ -105,6 +122,7 @@ def transfer_records(
             layer_id,
             to_peer,
             c4_layout,
+            0 if shard_rows is None else shard_rows,
         )
         stream = torch.cuda.current_stream(peer_ptrs.device)
         for t in (peer_ptrs, local_ptrs, peer_indices, local_indices):
@@ -124,9 +142,11 @@ def replay_misses(
     item_bytes,
     layer_id,
     c4_layout=False,
+    shard_rows=None,
 ):
     _contract(
-        peer_ptrs, local_ptrs, peer_slots, local_slots, item_bytes, layer_id, c4_layout
+        peer_ptrs, local_ptrs, peer_slots, local_slots, item_bytes, layer_id,
+        c4_layout, shard_rows,
     )
     if layer_id < 0:
         raise ValueError("Miss replay requires a selected layer")
@@ -156,6 +176,7 @@ def replay_misses(
             item_bytes,
             layer_id,
             c4_layout,
+            0 if shard_rows is None else shard_rows,
         )
         stream = torch.cuda.current_stream(peer_ptrs.device)
         for t in (peer_ptrs, local_ptrs, miss_src, miss_dst, miss_count, num_real_reqs):

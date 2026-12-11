@@ -70,6 +70,19 @@ __device__ void mpu_copy(int64_t peer, int64_t local, int64_t pslot, int64_t lsl
   if constexpr (ToPeer) __threadfence_system();
 }
 
+// Legacy pools provide one pointer per layer. Sharded linear pools provide
+// [shard, layer] pointers and keep the same global slot IDs in the miss plan.
+template <bool Sharded>
+__device__ int64_t mpu_peer_layer(
+    const int64_t* peer, int64_t layer, int64_t layers, int64_t shard_rows, int64_t& slot) {
+  if constexpr (Sharded) {
+    const auto shard = slot / shard_rows;
+    slot %= shard_rows;
+    return peer[shard * layers + layer];
+  }
+  return peer[layer];
+}
+
 __global__ void mpu_zero_kernel(const int64_t* ptrs, int64_t words) {
   auto* dst = reinterpret_cast<uint64_t*>(ptrs[blockIdx.y]);
   for (int64_t i = int64_t(blockIdx.x) * blockDim.x + threadIdx.x; i < words; i += int64_t(gridDim.x) * blockDim.x) {
@@ -84,7 +97,7 @@ void mpu_zero(tvm::ffi::TensorView ptrs, int64_t bytes) {
   host::LaunchKernel(grid, 256, device)(mpu_zero_kernel, static_cast<const int64_t*>(ptrs.data_ptr()), bytes / 8);
 }
 
-template <bool C4, bool ToPeer>
+template <bool C4, bool ToPeer, bool Sharded = false>
 __global__ void mpu_transfer_kernel(
     const int64_t* peer,
     const int64_t* local,
@@ -94,7 +107,9 @@ __global__ void mpu_transfer_kernel(
     int64_t pcap,
     int64_t lcap,
     int64_t words,
-    int64_t selected) {
+    int64_t selected,
+    int64_t layers,
+    int64_t shard_rows) {
   auto layer = selected < 0 ? blockIdx.y : selected;
   for (int64_t i = int64_t(blockIdx.x) * 8 + threadIdx.x / 32; i < count; i += int64_t(gridDim.x) * 8) {
     auto p = pi[i], l = li[i];
@@ -102,7 +117,8 @@ __global__ void mpu_transfer_kernel(
       asm volatile("trap;");
       return;
     }
-    mpu_copy<C4, ToPeer>(peer[layer], local[layer], p, l, words);
+    const auto peer_layer = mpu_peer_layer<Sharded>(peer, layer, layers, shard_rows, p);
+    mpu_copy<C4, ToPeer>(peer_layer, local[layer], p, l, words);
   }
 }
 
@@ -116,11 +132,13 @@ void mpu_transfer(
     int64_t bytes,
     int64_t selected,
     bool to_peer,
-    bool c4) {
+    bool c4,
+    int64_t shard_rows) {
   auto device = host::LaunchKernel::resolve_device(peer.device());
   auto count = pi.shape()[0];
   if (count == 0) return;
-  dim3 grid(std::min<int64_t>((count + 7) / 8, 65535), selected < 0 ? peer.shape()[0] : 1);
+  const auto layers = local.shape()[0];
+  dim3 grid(std::min<int64_t>((count + 7) / 8, 65535), selected < 0 ? layers : 1);
   auto launch = [&](auto kernel) {
     host::LaunchKernel(grid, 256, device)(
         kernel,
@@ -132,13 +150,20 @@ void mpu_transfer(
         pcap,
         lcap,
         bytes / 8,
-        selected);
+        selected,
+        layers,
+        shard_rows);
   };
   if (c4) {
     if (to_peer)
       launch(mpu_transfer_kernel<true, true>);
     else
       launch(mpu_transfer_kernel<true, false>);
+  } else if (shard_rows > 0) {
+    if (to_peer)
+      launch(mpu_transfer_kernel<false, true, true>);
+    else
+      launch(mpu_transfer_kernel<false, false, true>);
   } else {
     if (to_peer)
       launch(mpu_transfer_kernel<false, true>);
@@ -147,7 +172,7 @@ void mpu_transfer(
   }
 }
 
-template <bool C4>
+template <bool C4, bool Sharded = false>
 __global__ void mpu_replay_kernel(
     const int64_t* peer,
     const int64_t* local,
@@ -159,7 +184,9 @@ __global__ void mpu_replay_kernel(
     int64_t layer,
     int64_t pcap,
     int64_t lcap,
-    int64_t words) {
+    int64_t words,
+    int64_t layers,
+    int64_t shard_rows) {
   int bid = blockIdx.y;
   if (bid >= real[0]) return;
   auto count = counts[bid];
@@ -174,7 +201,8 @@ __global__ void mpu_replay_kernel(
       asm volatile("trap;");
       return;
     }
-    mpu_copy<C4, false>(peer[layer], local[layer], p, l, words);
+    const auto peer_layer = mpu_peer_layer<Sharded>(peer, layer, layers, shard_rows, p);
+    mpu_copy<C4, false>(peer_layer, local[layer], p, l, words);
   }
 }
 
@@ -189,7 +217,8 @@ void mpu_replay(
     int64_t lcap,
     int64_t bytes,
     int64_t layer,
-    bool c4) {
+    bool c4,
+    int64_t shard_rows) {
   if (src.shape()[0] == 0) return;
   auto device = host::LaunchKernel::resolve_device(peer.device());
   dim3 grid(4, src.shape()[0]);
@@ -206,10 +235,14 @@ void mpu_replay(
         layer,
         pcap,
         lcap,
-        bytes / 8);
+        bytes / 8,
+        local.shape()[0],
+        shard_rows);
   };
   if (c4)
     launch(mpu_replay_kernel<true>);
+  else if (shard_rows > 0)
+    launch(mpu_replay_kernel<false, true>);
   else
     launch(mpu_replay_kernel<false>);
 }

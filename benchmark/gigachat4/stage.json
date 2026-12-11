@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "id": "gigachat4-37b-a4b-1gpu-0mpu",
+  "id": "gigachat4-37b-a4b-1gpu-1mpu",
   "family": "gigachat4",
   "tp_size": 1,
   "attn_dp_size": 1,
   "ep_size": 1,
   "default_model": "ai-sage/GigaChat4-37B-A4B",
   "default_revision": "af4aac63c24348e7bcfce5c3b8fd57824364fb65",
-  "variant": "cpu",
+  "variant": "mpu",
   "selector": "gigachat4-trained-dsa-topk2048",
   "physical_budget_exact": false,
   "frozen_host_budget": true,
@@ -36,6 +36,16 @@
       },
       "ratio_key": "host_to_device_ratio"
     },
+    "mpu": {
+      "server_args": ["--enable-hisparse"],
+      "hisparse_config": {
+        "top_k": 2048, "device_buffer_size": 4096,
+        "host_to_device_ratio": 8, "backing_store": "mpu",
+        "mpu_device_ids": [1], "mpu_capacity_ratio": 2,
+        "mpu_memory_reserve_bytes": 1073741824
+      },
+      "ratio_key": "mpu_capacity_ratio"
+    },
     "hbm": {"server_args": [], "hisparse_config": {}}
   },
   "defaults": {
@@ -50,7 +60,7 @@
     "chunked_prefill_size": 2048,
     "prefill_max_requests": 1,
     "mem_fraction_static": 0.8,
-    "capacity_ratios": [2],
-    "cpu_capacity_ratio": 2
+    "capacity_ratios": [1, 2],
+    "cpu_capacity_ratio": 8
   }
 }
